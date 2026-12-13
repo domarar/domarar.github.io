@@ -1,6 +1,6 @@
 # Browser tests
 
-Automated checks for the domarar.is frontend redesign: 624 checks in eleven suites.
+Automated checks for the domarar.is frontend redesign: 699 checks in twelve suites.
 They are development tooling only. The site never loads anything from this folder.
 
 | Suite | File | Checks | Covers |
@@ -16,6 +16,7 @@ They are development tooling only. The site never loads anything from this folde
 | report | `report.test.js` | 38 | Leikskýrsla (js/match-report.js) on desktop + mobile: no LEIKJASAGA heading above the name; every score in Leikjasaga opens that match's report above the list; ×, Escape, browser back and swipe close it back to Leikjasaga at the same scroll position, with no stray history entries; keyboard focus; a played match without a report shows the teams and a note; homepage report unchanged (no history entry, ×, Escape, swipe); tighter space around Tímabil |
 | icons | `icons.test.js` | 32 | One shared SVG chevron (css/v3.css) on desktop + mobile: 18px, neutral grey, no text glyphs or decoration; down/up for dropdowns, the Allir leikir filter, search year sections, Sýna alla and ranking rows (turning up when open); right for competition links, Samanburður, Leikskýrsla, Dómaraprófíll, Leikjasaga; left for Til baka (Leikjasaga, referee profile); native selects still work |
 | profile | `profile.test.js` | 44 | Dómaraprófíll (desktop + mobile): competition stages merged for the profile only (Besta deild + Efri/Neðri hluti, Lengjudeild + Umspil, 2. deild kvenna + A/B/C úrslit, Mjólkurbikar + Undankeppni/Forkeppni/Aðalkeppni), no organiser prefixes, "Gatorade bikarinn" shortened, men's and women's kept apart – checked against a hand-written table for every name in the data; for several referees, every season and Öll: total = sum of rows = matches in the data, each role once per row, roles add up to the role cards; green active season, no Hlutverk heading or "Tímabilið" labels, the "Byggt á" note only when reports are missing, Deila hidden but kept; Spjöld og víti: Gul / Rauð / Víti per leik as three stacked full-width rows of equal size, values recomputed from the reports with the Hverjir dæma hvar? rules (two decimals), card icons without glow, the four totals kept underneath; statistical consistency: no double-counted dismissals (SECOND_YELLOW is one event, EXPULSION only for team officials), missed/saved penalties are separate PENALTY_FAILED events counted on both pages, profile values equal Hverjir dæma hvar? |
+| facts | `facts.test.js` | 75 | Dómarar 3.1: every official in the match data has a profile (all roles incl. observers and delegates – observer and Match Delegate: full role name Dómaraeftirlitsmaður, card label Eftirlitsmaður, the data unchanged, a match counted once per person; deep link, name menu, search, Hverjir dæma hvar?); initials without a photograph, no DÓMARI label, classification only when known; one role card per role (English/Icelandic merged), Spjöld og víti only for people who have been main referee; Fróðleikur checked against an independent recount from the archive and match reports for several people, every season and Öll (TOPP 5 with ties, tied records); all five facts count every on-field role (Dómari, AD1, AD2, Fjórði dómari, Vara aðstoðardómari), observer and delegate matches count for none; synthetic cases: competition ranking, roles, played/duplicate matches, Fullorðnir suffix and men's/women's teams, cards incl. team officials, awarded results and shoot-outs left out, thresholds; TOPP 5 toggle, every Fróðleikur match link (records and tied matches) opens Leikskýrsla in front of the profile (hit-tested), closing it keeps the profile's scroll and expanded lists, Escape closes only the topmost panel, desktop + mobile layout |
 
 ## Requirements
 
@@ -41,6 +42,7 @@ npm run test:nav     # 92 checks
 npm run test:report  # 38 checks
 npm run test:icons   # 32 checks
 npm run test:profile # 44 checks
+npm run test:facts # 75 checks
 ```
 
 ## Phone preview

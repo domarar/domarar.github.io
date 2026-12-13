@@ -266,10 +266,11 @@ body.v3 .rp-season-select {
 body.v3 .rp-grid {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-rows: auto 1fr;
+    grid-template-rows: auto 1fr auto;
     grid-template-areas:
         "summary competitions"
-        "events  competitions";
+        "events  competitions"
+        "facts   facts";
     align-items: start;
     gap: 16px;
     padding: 0 28px 28px;
@@ -278,6 +279,7 @@ body.v3 .rp-grid {
 body.v3 .rp-summary { grid-area: summary; }
 body.v3 .rp-events { grid-area: events; }
 body.v3 .rp-competitions { grid-area: competitions; }
+body.v3 .rp-facts { grid-area: facts; }
 
 body.v3 .rp-section {
     margin: 0;
@@ -521,7 +523,8 @@ body.v3 .rp-empty {
         grid-template-areas:
             "summary"
             "events"
-            "competitions";
+            "competitions"
+            "facts";
     }
 }
 
@@ -622,5 +625,220 @@ body.v3 .rp-empty {
     body.v3 .rp-comp-row {
         grid-template-columns: minmax(0, 1fr) 48px 30px;
         gap: 10px;
+    }
+}
+
+/* =====================================================
+   Dómarar 3.1
+   ===================================================== */
+
+/* Initials when there is no photograph (as on "Hverjir dæma hvar?") */
+body.v3 .rp-photo.is-initials {
+    display: grid;
+    place-items: center;
+}
+
+body.v3 .rp-photo-initials {
+    color: var(--v3-text-2);
+    font-size: 38px;
+    font-weight: 750;
+    letter-spacing: 0.02em;
+}
+
+/* ---- Fróðleikur ---- */
+body.v3 .rp-facts-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 8px;
+}
+
+body.v3 .rp-fact {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+    padding: 12px 14px;
+    border-radius: 14px;
+    background: var(--v3-surface-3);
+}
+
+body.v3 .rp-fact-label {
+    color: var(--v3-text-3);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.3;
+}
+
+body.v3 .rp-fact-main {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+}
+
+body.v3 button.rp-fact-main {
+    cursor: pointer;
+}
+
+body.v3 .rp-fact-value {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 8px;
+    row-gap: 2px;
+    color: var(--v3-text);
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.3;
+}
+
+body.v3 .rp-fact-tie,
+body.v3 .rp-fact-date {
+    color: var(--v3-text-3);
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+body.v3 .rp-fact-tag {
+    margin-left: 4px;
+    color: var(--v3-text-3);
+    font-size: 11px;
+    font-weight: 650;
+}
+
+body.v3 .rp-fact-count {
+    flex: none;
+    color: var(--v3-text);
+    font-size: 14px;
+    font-weight: 750;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+body.v3 .rp-fact-main .v3-chevron {
+    flex: none;
+}
+
+body.v3 button.rp-fact-main:hover .rp-fact-value,
+body.v3 .rp-fact-item.rp-fact-match:hover .rp-fact-name {
+    color: var(--v3-accent);
+}
+
+body.v3 .rp-fact-main:focus-visible,
+body.v3 .rp-fact-more:focus-visible,
+body.v3 .rp-fact-item.rp-fact-match:focus-visible {
+    outline: 2px solid var(--v3-accent);
+    outline-offset: 3px;
+    border-radius: 6px;
+}
+
+/* "Jafnt í 3 leikjum" */
+body.v3 .rp-fact-more {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    align-self: flex-start;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--v3-text-2);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+/* TOPP 5 and tied matches */
+body.v3 .rp-fact-list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin: 4px 0 0;
+    padding: 8px 0 0;
+    border-top: 1px solid var(--v3-border, rgba(255, 255, 255, 0.06));
+    list-style: none;
+}
+
+body.v3 .rp-fact-list[hidden] {
+    display: none;
+}
+
+body.v3 .rp-fact-item {
+    display: grid;
+    grid-template-columns: 22px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 0;
+    font-size: 13.5px;
+}
+
+body.v3 .rp-fact-rank {
+    color: var(--v3-text-3);
+    font-size: 12px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+body.v3 .rp-fact-name {
+    min-width: 0;
+    color: var(--v3-text-2);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+body.v3 .rp-fact-item.is-leader .rp-fact-name {
+    color: var(--v3-text);
+}
+
+body.v3 .rp-fact-item-count {
+    color: var(--v3-text);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Tied matches: whole row opens Leikskýrsla */
+body.v3 .rp-fact-list.is-matches .rp-fact-item {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    width: 100%;
+    margin: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-size: 13.5px;
+    text-align: left;
+    cursor: pointer;
+}
+
+@media (max-width: 900px) {
+    body.v3 .rp-facts-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 767px) {
+    body.v3 .rp-photo-initials {
+        font-size: 28px;
+    }
+
+    body.v3 .rp-fact {
+        padding: 11px 12px;
+    }
+
+    body.v3 .rp-fact-value {
+        font-size: 14.5px;
     }
 }

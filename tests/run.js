@@ -6,7 +6,7 @@
 // afterwards. It serves this tree's data/ folder, so both sides are compared on
 // identical data and only the frontend code differs.
 //
-// usage: node run.js [core|round3|vs|seasons|layout|stats|statsnav|nav|report|icons|profile]  (default: all suites)
+// usage: node run.js [core|round3|vs|seasons|layout|stats|statsnav|nav|report|icons|profile|facts]  (default: all suites)
 // env:   BASELINE_REF  git ref for the baseline
 //                      (default: merge-base of HEAD and origin/main)
 //        CHROME_PATH, PREVIEW_PORT, BASELINE_PORT – see config.js
@@ -17,7 +17,7 @@ const path = require("path");
 const { REPO_ROOT, DATA_DIR, PREVIEW_PORT, BASELINE_PORT } = require("./config");
 const { startServer } = require("./serve");
 
-const SUITES = { core: "core.test.js", round3: "round3.test.js", vs: "vs.test.js", seasons: "seasons.test.js", layout: "layout.test.js", stats: "stats.test.js", statsnav: "statsnav.test.js", nav: "nav.test.js", report: "report.test.js", icons: "icons.test.js", profile: "profile.test.js" };
+const SUITES = { core: "core.test.js", round3: "round3.test.js", vs: "vs.test.js", seasons: "seasons.test.js", layout: "layout.test.js", stats: "stats.test.js", statsnav: "statsnav.test.js", nav: "nav.test.js", report: "report.test.js", icons: "icons.test.js", profile: "profile.test.js", facts: "facts.test.js" };
 
 const git = (...args) => execFileSync("git", args, { cwd: REPO_ROOT, encoding: "utf8" }).trim();
 

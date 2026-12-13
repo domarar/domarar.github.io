@@ -53,7 +53,7 @@ const EXPECTED_NAMES = {
   "Bikarkeppni KSÍ - Mjólkurbikar kvenna | Undankeppni": "Mjólkurbikar kvenna",
   "Gatorade bikarinn - Bikarkeppni neðri deilda": "Gatorade bikarinn",
 };
-const SHORT_TO_CARD = { "Dómari": "Dómari", "AD1": "Aðstoðardómari 1", "AD2": "Aðstoðardómari 2", "4. dómari": "Fjórði dómari" };
+const SHORT_TO_CARD = { "Dómari": "Dómari", "AD1": "Aðstoðardómari 1", "AD2": "Aðstoðardómari 2", "4. dómari": "Fjórði dómari", "Vara AD": "Vara aðstoðardómari", "Eftirlitsmaður": "Eftirlitsmaður" };
 
 (async () => {
   const browser = await puppeteer.launch({ executablePath: CHROME_PATH, headless: "new", protocolTimeout: 300000 });

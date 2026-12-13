@@ -277,12 +277,14 @@ function metricLabel(metric) {
 function metricIcon(metric) {
   return metric === "penalty" ? "" : `<i class="stats-card-icon is-${metric}" aria-hidden="true"></i>`;
 }
-// The referee profile (only for officials who have one) and the match
-// history for the current season, competition and role.
+// The referee profile and the match history for the current season,
+// competition and role. Every official has a profile (Dómarar 3.1): the
+// names here come from the match data itself.
 function profileKey(name) {
-  if (typeof refereeProfiles === "undefined") return null;
+  if (!name) return null;
+  if (typeof refereeProfiles === "undefined") return name;
   const wanted = name.toLocaleLowerCase("is");
-  return Object.keys(refereeProfiles).find(key => key.toLocaleLowerCase("is") === wanted) || null;
+  return Object.keys(refereeProfiles).find(key => key.toLocaleLowerCase("is") === wanted) || name;
 }
 function actionsHtml(person) {
   const profile = profileKey(person.name);

@@ -1056,13 +1056,16 @@ if (search) {
     const searchYears = [...pastSearchGamesByYear.keys()]
         .sort((a, b) => b - a);
 
+    // Any official in the match data (3.1), whatever their roles
     const matchedProfileName =
-    Object.keys(refereeProfiles).find(name =>
-        name.toLowerCase() === search.toLowerCase()
-    );
+    typeof profilePersonName === "function"
+        ? profilePersonName(search)
+        : Object.keys(refereeProfiles).find(name =>
+            name.toLowerCase() === search.toLowerCase()
+        );
 
 const matchedProfile = matchedProfileName
-    ? refereeProfiles[matchedProfileName]
+    ? (refereeProfiles[matchedProfileName] || {})
     : null;
 
 const profileSection = matchedProfile
@@ -1073,11 +1076,9 @@ const profileSection = matchedProfile
     class="referee-profile-button"
     data-referee-profile="${matchedProfileName}"
 >
-    <img
-    class="referee-profile-button-image"
-    src="${matchedProfile.image || 'images/referees/photo-missing.jpg'}"
-    alt="${matchedProfileName}"
->
+    ${matchedProfile.image
+        ? `<img class="referee-profile-button-image" src="${matchedProfile.image}" alt="${matchedProfileName}">`
+        : `<span class="referee-profile-button-image is-initials" aria-hidden="true">${escapeHtml(profileInitials(matchedProfileName))}</span>`}
 
     <span class="referee-profile-button-text">
         <span class="referee-profile-button-name">
@@ -2732,7 +2733,8 @@ function handleV3DeepLink() {
     const params = new URLSearchParams(window.location.hash.slice(1));
     const profileName = params.get("profill");
 
-    if (profileName && refereeProfiles[profileName]) {
+    // Every official has a profile (3.1); an unknown name opens nothing
+    if (profileName) {
         if (params.get("fra") === "tolfraedi") {
             setRefereeProfileReturn("referee-stats.html");
         }

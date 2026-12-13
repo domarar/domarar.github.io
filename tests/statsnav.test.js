@@ -291,7 +291,7 @@ const overallCounts = (year, role) => {
     check("Allar keppnir with a role survives a reload", sameView(beforeReload, afterReload) && afterReload.role === "fourthOfficials", short(afterReload));
     await page.evaluate(() => document.querySelector('#statsRoleTabs [data-role="topTen"]').click()); await sleep(300);
 
-    // Officials without a profile only get Leikjasaga
+    // 3.1: every official has a profile – also those outside the photograph list
     const noProfile = await page.evaluate(() => {
       const has = n => Object.keys(refereeProfiles).some(k => k.toLowerCase() === n.toLowerCase());
       return [...document.querySelectorAll(".stats-row .stats-name")].map(e => e.textContent.trim()).find(n => !has(n)) || null;
@@ -299,7 +299,7 @@ const overallCounts = (year, role) => {
     if (noProfile) {
       await page.evaluate(n => [...document.querySelectorAll(".stats-row")].find(r => r.querySelector(".stats-name").textContent.trim() === n).querySelector(".stats-row-button").click(), noProfile); await sleep(200);
       const acts = await page.$$eval(".stats-row.is-open .stats-action", e => e.map(a => a.textContent.replace(/\s+/g, " ").trim()));
-      check("an official without a profile gets Leikjasaga only", acts.join("|") === "Leikjasaga", `${noProfile}: ${acts.join(", ")}`);
+      check("an official outside the photograph list gets Dómaraprófíll and Leikjasaga (3.1)", acts.join("|") === "Dómaraprófíll|Leikjasaga", `${noProfile}: ${acts.join(", ")}`);
     }
     await page.close();
   }

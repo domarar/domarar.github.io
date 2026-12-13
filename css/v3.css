@@ -3419,3 +3419,14 @@ body.v3 .v3-chevron.is-inline.is-right {
         transition: none;
     }
 }
+
+/* Dómarar 3.1: search profile button without a photograph – initials */
+body.v3-home .referee-profile-button-image.is-initials {
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    color: var(--v3-text-2);
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+}

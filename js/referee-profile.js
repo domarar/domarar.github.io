@@ -290,6 +290,77 @@ const refereeProfiles = {
     }
 
 };
+
+// -----------------------------------------------------
+// Dómarar 3.1 – one person, one career profile
+//
+// Every official in the match data has a profile, whatever their roles
+// (referee, assistant, fourth official, observer, match delegate) and
+// whether or not they are in refereeProfiles above. That list only adds
+// a photograph, a classification and FIFA status where they are known.
+// People are identified by their exact name, as in the data; uncertain
+// variants are never merged.
+// -----------------------------------------------------
+const PROFILE_ROLE_NAMES = {
+    "referee": "Dómari",
+    "dómari": "Dómari",
+    "assistant referee 1": "Aðstoðardómari 1",
+    "aðstoðardómari 1": "Aðstoðardómari 1",
+    "assistant referee 2": "Aðstoðardómari 2",
+    "aðstoðardómari 2": "Aðstoðardómari 2",
+    "fourth official": "Fjórði dómari",
+    "fjórði dómari": "Fjórði dómari",
+    "reserve assistant referee": "Vara aðstoðardómari",
+    "vara aðstoðardómari": "Vara aðstoðardómari",
+    "referee observer": "Dómaraeftirlitsmaður",
+    "dómaraeftirlitsmaður": "Dómaraeftirlitsmaður",
+    // Shown as Dómaraeftirlitsmaður too (user decision); the data keeps
+    // "Match Delegate". A match counts once per person whatever their roles.
+    "match delegate": "Dómaraeftirlitsmaður"
+};
+
+// The data's English and Icelandic names of a role are one role
+function profileRoleName(role) {
+    const text = String(role || "").replace(/\s+/g, " ").trim();
+    return PROFILE_ROLE_NAMES[text.toLowerCase()] || text;
+}
+
+function profileInfo(name) {
+    return (typeof refereeProfiles !== "undefined" && refereeProfiles[name]) || {};
+}
+
+// Same initials as the avatars on "Hverjir dæma hvar?"
+function profileInitials(name) {
+    return String(name || "").split(/\s+/).filter(Boolean).slice(0, 2).map(part => part[0]).join("").toUpperCase();
+}
+
+let profilePeopleCache = { games: null, size: -1, map: null };
+
+function profilePeople() {
+    const games = typeof allGames !== "undefined" && Array.isArray(allGames) ? allGames : [];
+    if (profilePeopleCache.map && profilePeopleCache.games === games && profilePeopleCache.size === games.length) {
+        return profilePeopleCache.map;
+    }
+    const map = new Map();
+    const addName = name => {
+        const canonical = String(name || "").trim();
+        if (canonical && !map.has(canonical.toLocaleLowerCase("is"))) map.set(canonical.toLocaleLowerCase("is"), canonical);
+    };
+    Object.keys(typeof refereeProfiles !== "undefined" ? refereeProfiles : {}).forEach(addName);
+    games.forEach(game => (game.officials || []).forEach(official => addName(official.name)));
+    profilePeopleCache = { games, size: games.length, map };
+    return map;
+}
+
+// The person's name as in the data (any letter case), or null
+function profilePersonName(name) {
+    return profilePeople().get(String(name || "").trim().toLocaleLowerCase("is")) || null;
+}
+
+function hasRefereeProfile(name) {
+    return Boolean(profilePersonName(name));
+}
+
 async function renderRefereeProfile(refereeName) {
     const profile = refereeProfiles[refereeName];
 
@@ -757,11 +828,14 @@ async function renderRefereeProfileV2(refereeName, selectedSeason) {
     gamesContainer.style.transform = "";
     gamesContainer.style.opacity = "";
 
-    const profile = refereeProfiles[refereeName];
+    // One person, one career profile: anyone in the match data
+    refereeName = profilePersonName(refereeName) || refereeName;
 
-    if (!profile) {
+    if (!hasRefereeProfile(refereeName)) {
         return;
     }
+
+    const profile = profileInfo(refereeName);
     // This referee's games per season
     const refereeGamesByYear = new Map(profileSeasons.map(year => [year, []]));
 
@@ -892,16 +966,7 @@ selectedRefereeGames.forEach(game => {
         return;
     }
 
-    const normalizedRole =
-        official.role === "Referee"
-            ? "Dómari"
-            : official.role === "Fourth Official"
-            ? "Fjórði dómari"
-            : official.role === "Assistant Referee 1"
-            ? "Aðstoðardómari 1"
-            : official.role === "Assistant Referee 2"
-            ? "Aðstoðardómari 2"
-            : official.role;
+    const normalizedRole = profileRoleName(official.role);
 
     roleCounts[normalizedRole] =
         (roleCounts[normalizedRole] || 0) + 1;
@@ -1011,12 +1076,7 @@ selectedRefereeGames.forEach(game => {
     if (official) {
         // One entry per role: "Referee" and "Dómari" (the data's English and
         // Icelandic names, seasons differ) are the same role, as on the cards
-        const role = {
-            "Referee": "Dómari",
-            "Fourth Official": "Fjórði dómari",
-            "Assistant Referee 1": "Aðstoðardómari 1",
-            "Assistant Referee 2": "Aðstoðardómari 2"
-        }[official.role] || official.role;
+        const role = profileRoleName(official.role);
 
         competitionCounts[competition].roles[role] =
             (competitionCounts[competition].roles[role] || 0) + 1;
@@ -1033,7 +1093,10 @@ selectedRefereeGames.forEach(game => {
     "Aðstoðardómari 2": "Aðstoðardómari 2",
 
     "Fourth Official": "Fjórði dómari",
-    "Fjórði dómari": "Fjórði dómari"
+    "Fjórði dómari": "Fjórði dómari",
+
+    "Vara aðstoðardómari": "Vara aðstoðardómari",
+    "Dómaraeftirlitsmaður": "Dómaraeftirlitsmaður"
 };
 const roleOrder = [
     "Dómari",
@@ -1043,7 +1106,9 @@ const roleOrder = [
     "Aðstoðardómari 1",
     "Assistant Referee 1",
     "Aðstoðardómari 2",
-    "Assistant Referee 2"
+    "Assistant Referee 2",
+    "Vara aðstoðardómari",
+    "Dómaraeftirlitsmaður"
 ];
 
 const roleStatsHTML = Object.entries(roleCounts)
@@ -1136,6 +1201,8 @@ const rpShortRole = role => {
     return label === "Aðstoðardómari 1" ? "AD1"
         : label === "Aðstoðardómari 2" ? "AD2"
         : label === "Fjórði dómari" ? "4. dómari"
+        : label === "Vara aðstoðardómari" ? "Vara AD"
+        : label === "Dómaraeftirlitsmaður" ? "Eftirlitsmaður"
         : label;
 };
 
@@ -1178,12 +1245,17 @@ const rpCompetitionRows = counts => {
 const rpRoleCards = Object.entries(roleCounts)
     .sort(([roleA], [roleB]) => roleOrder.indexOf(roleA) - roleOrder.indexOf(roleB))
     .filter(([, count]) => count > 0)
-    .map(([role, count]) => `
-        <div class="rp-stat">
-            <span class="rp-stat-label">${roleLabels[role] || role}</span>
+    .map(([role, count]) => {
+        // Short label on the card; the full role name stays readable
+        const full = roleLabels[role] || role;
+        const shortLabel = full === "Dómaraeftirlitsmaður" ? "Eftirlitsmaður" : full;
+        return `
+        <div class="rp-stat"${shortLabel !== full ? ` title="${full}"` : ""}>
+            <span class="rp-stat-label"${shortLabel !== full ? ` aria-label="${full}"` : ""}>${shortLabel}</span>
             <strong class="rp-stat-value">${count}</strong>
         </div>
-    `)
+    `;
+    })
     .join("");
 
 const rpEventCard = (icon, label, value, extraClass = "") => `
@@ -1193,6 +1265,44 @@ const rpEventCard = (icon, label, value, extraClass = "") => `
         <strong class="rp-event-value">${value}</strong>
     </div>
 `;
+
+// Spjöld og víti applies to people who have been main referee (any season)
+const rpEverReferee = refereeAllGames.some(game =>
+    (game.officials || []).some(official => official.name === refereeName && profileRoleName(official.role) === "Dómari")
+);
+
+// Fróðleikur (js/profile-facts.js) for the selected season. It counts every
+// on-field role, so it also needs the reports of the person's matches as
+// AD1, AD2, Fjórði dómari or Vara aðstoðardómari (main-referee reports are
+// already loaded above; Spjöld og víti keeps using only those).
+const rpReportsById = new Map(
+    refereeCenterGames
+        .map((game, index) => [String(game.id), refereeReports[index]])
+        .filter(([, report]) => report)
+);
+if (typeof ProfileFacts !== "undefined") {
+    const rpCenterIds = new Set(refereeCenterGames.map(game => String(game.id)));
+    const rpOtherGames = [...new Map(selectedRefereeGames
+        .filter(game => !rpCenterIds.has(String(game.id)) &&
+            (game.officials || []).some(official =>
+                official.name === refereeName &&
+                ProfileFacts.ON_FIELD_ROLES.has(String(official.role || "").replace(/\s+/g, " ").trim().toLowerCase())))
+        .map(game => [String(game.id), game])).values()];
+    const rpOtherReports = await Promise.all(rpOtherGames.map(async game => {
+        try {
+            const response = await fetch(`data/match-reports/${game.id}.json`);
+            return response.ok ? await response.json() : null;
+        } catch (error) {
+            return null;
+        }
+    }));
+    rpOtherGames.forEach((game, index) => {
+        if (rpOtherReports[index]) rpReportsById.set(String(game.id), rpOtherReports[index]);
+    });
+}
+const rpFactsHtml = typeof ProfileFacts !== "undefined"
+    ? ProfileFacts.render(ProfileFacts.compute(refereeName, selectedRefereeGames, rpReportsById))
+    : "";
 
 const rpFifaLabel =
     profile.fifaRole === "referee" ? "FIFA dómari"
@@ -1217,24 +1327,20 @@ const rpFifaLabel =
         </div>
 
         <header class="rp-hero">
-            <div class="rp-photo">
-                <img
-                    class="rp-photo-img"
-                    src="${profile.image || 'images/referees/photo-missing.jpg'}"
-                    alt="${refereeName}"
-                >
+            <div class="rp-photo${profile.image ? "" : " is-initials"}">
+                ${profile.image
+                    ? `<img class="rp-photo-img" src="${profile.image}" alt="${refereeName}">`
+                    : `<span class="rp-photo-initials" aria-hidden="true">${profileInitials(refereeName)}</span>`}
             </div>
 
             <div class="rp-identity">
-                <div class="rp-eyebrow">Dómari</div>
-
                 <h1>${refereeName}</h1>
 
-                <div class="rp-badges">
-                    <span class="rp-chip">
+                ${profile.category || profile.fifaRole ? `<div class="rp-badges">
+                    ${profile.category ? `<span class="rp-chip">
                         <img class="rp-chip-img" src="images/badges/ksi.png" alt="KSÍ">
-                        ${profile.category || "KSÍ"}
-                    </span>
+                        ${profile.category}
+                    </span>` : ""}
                     ${
                         profile.fifaRole === "referee"
                             ? `<span class="rp-chip"><img class="rp-chip-img" src="images/badges/fifa.png" alt="FIFA Referee">${rpFifaLabel}</span>`
@@ -1242,7 +1348,7 @@ const rpFifaLabel =
                             ? `<span class="rp-chip"><img class="rp-chip-img" src="images/badges/fifa-assistant.png" alt="FIFA Assistant Referee">${rpFifaLabel}</span>`
                             : ""
                     }
-                </div>
+                </div>` : ""}
             </div>
 
             <div class="rp-hero-total">
@@ -1284,7 +1390,7 @@ const rpFifaLabel =
                 </div>
             </section>
 
-            <section class="rp-section rp-events">
+            ${rpEverReferee ? `<section class="rp-section rp-events">
                 <h2 class="rp-section-title">Spjöld og víti <span>sem aðaldómari</span></h2>
                 <div class="rp-event-rates">
                     ${rpEventCard(`<span class="event-card-icon yellow-card"></span>`, "Gul / leik", rpPerGame(rpRateYellow), " is-highlight is-yellow")}
@@ -1305,7 +1411,7 @@ const rpFifaLabel =
                         : reportsWithEvents < refereeCenterGames.length
                         ? `<p class="rp-note">Byggt á ${reportsWithEvents} af ${refereeCenterGames.length} leikjum sem aðaldómari með leikskýrslu.</p>`
                         : ""}
-            </section>
+            </section>` : ""}
 
             <section class="rp-section rp-competitions">
                 <h2 class="rp-section-title">Keppnir</h2>
@@ -1317,6 +1423,8 @@ const rpFifaLabel =
                      production (css/referee-profile-card-v2.css hides them).
                      The season pills above cover the earlier seasons. -->
             </section>
+
+            ${rpFactsHtml}
 
         </div>
 
@@ -1498,6 +1606,9 @@ gamesContainer
         });
     });
 
+const rpFactsSection = gamesContainer.querySelector(".rp-facts");
+if (rpFactsSection && typeof ProfileFacts !== "undefined") ProfileFacts.bind(rpFactsSection);
+
 gamesContainer.querySelector(".referee-profile-card-v2")?.focus?.({ preventScroll: true });
 
 const shareButton =
@@ -1567,8 +1678,13 @@ if (shareButton) {
 }
 // v3: Escape closes the referee profile (same as "Til baka")
 document.addEventListener("keydown", event => {
-    if (event.key !== "Escape") return;
+    // Only the topmost panel closes: an Escape already handled (the report
+    // closing itself) or a report still open leaves the profile as it is,
+    // whatever order the listeners run in.
+    if (event.key !== "Escape" || event.defaultPrevented) return;
     if (document.querySelector(".st-overlay:not(.is-closing)")) return;
+    // A Leikskýrsla opened from Fróðleikur closes first (js/match-report.js)
+    if (window.MatchReport?.isOpen?.()) return;
 
     const back = document.querySelector(
         ".referee-profile-overlay-v2 .referee-profile-back"

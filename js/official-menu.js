@@ -36,9 +36,11 @@
 
   const isLink = element => element?.closest?.(".official-link") || null;
 
+  // Every official has a profile (Dómarar 3.1, js/referee-profile.js)
   const hasProfile = name =>
-    typeof refereeProfiles !== "undefined" &&
-    Object.prototype.hasOwnProperty.call(refereeProfiles, name);
+    typeof hasRefereeProfile === "function"
+      ? hasRefereeProfile(name)
+      : typeof refereeProfiles !== "undefined" && Object.prototype.hasOwnProperty.call(refereeProfiles, name);
 
   const ICONS = {
     games: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`,

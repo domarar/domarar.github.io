@@ -373,7 +373,8 @@ const SIM = simJson();
     await p.evaluate(() => document.querySelector(".referee-profile-button").click()); await sleep(3500);
     const prof = await p.evaluate(() => ({
       name: document.querySelector(".rp-identity h1")?.textContent.trim(),
-      photo: document.querySelector(".rp-photo-img")?.naturalWidth > 0,
+      // 3.1: the photograph when there is one, otherwise the initials avatar
+      photo: document.querySelector(".rp-photo-img")?.naturalWidth > 0 || /^[A-ZÁÐÉÍÓÚÝÞÆÖ]{2}$/.test(document.querySelector(".rp-photo-initials")?.textContent.trim() || ""),
       total: document.querySelector(".rp-stat.is-total .rp-stat-value")?.textContent.trim(),
       hero: document.querySelector(".rp-hero-total strong")?.textContent.trim(),
       events: document.querySelectorAll(".rp-event").length,
@@ -382,7 +383,7 @@ const SIM = simJson();
       overflow: document.querySelector(".rp-card").scrollWidth - document.querySelector(".rp-card").clientWidth,
       note: document.querySelector(".rp-note")?.textContent.trim(),
     }));
-    check(`profile ${label}: header with photo and name`, prof.name === "Vilhjálmur Alvar Þórarinsson" && prof.photo);
+    check(`profile ${label}: header with photo (or initials) and name`, prof.name === "Vilhjálmur Alvar Þórarinsson" && prof.photo);
     check(`profile ${label}: season total equals the search count for 2026`, prof.total === yearCounts["2026"], `${prof.total} vs ${yearCounts["2026"]}`);
     check(`profile ${label}: card/penalty stats, competitions, share kept`, prof.events === 7 && prof.comps > 0 && prof.share, prof.note);
     check(`profile ${label}: no sideways overflow`, prof.overflow <= 0, `${prof.overflow}px`);
