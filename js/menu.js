@@ -1,342 +1,56 @@
+// =====================================================
+// Header information button → Um Dómarar
+//
+// The (i) button in the header opens the Um Dómarar panel directly
+// (the former slide-out menu is gone: Leikir, Hverjir dæma hvar? and
+// Stöðutöflur live in the header / the phone's Staðan button).
+// Close: ×, a click on the backdrop or Escape.
+// =====================================================
+
 (() => {
 
-    const menuButton =
-        document.getElementById("menuButton");
+    const aboutButton = document.getElementById("aboutButton");
+    const aboutOverlay = document.getElementById("aboutOverlay");
+    const aboutClose = document.getElementById("aboutClose");
 
-    const menuOverlay =
-        document.getElementById("menuOverlay");
-
-    const menuClose =
-        document.getElementById("menuClose");
-
-
-    const aboutMenuButton =
-        document.getElementById("aboutMenuButton");
-
-    const aboutOverlay =
-        document.getElementById("aboutOverlay");
-
-    const aboutClose =
-        document.getElementById("aboutClose");
-
-
-    const privacyMenuButton =
-        document.getElementById("privacyMenuButton");
-
-    const privacyOverlay =
-        document.getElementById("privacyOverlay");
-
-    const privacyClose =
-        document.getElementById("privacyClose");
-
-
-    /* =========================================
-       MAIN MENU
-    ========================================== */
-
-    function openMenu() {
-
-        if (!menuOverlay) {
-            return;
-        }
-
-        menuOverlay.classList.add("open");
-
-        document.body.style.overflow =
-            "hidden";
-
-
-        if (menuButton) {
-            menuButton.setAttribute(
-                "aria-expanded",
-                "true"
-            );
-        }
+    function isOpen() {
+        return Boolean(aboutOverlay && aboutOverlay.classList.contains("open"));
     }
 
-
-    function closeMenu() {
-
-        if (!menuOverlay) {
-            return;
-        }
-
-        menuOverlay.classList.remove("open");
-
-
-        const infoOverlayOpen =
-            (
-                aboutOverlay &&
-                aboutOverlay.classList.contains("open")
-            )
-            ||
-            (
-                privacyOverlay &&
-                privacyOverlay.classList.contains("open")
-            );
-
-
-        if (!infoOverlayOpen) {
-            document.body.style.overflow = "";
-        }
-
-
-        if (menuButton) {
-            menuButton.setAttribute(
-                "aria-expanded",
-                "false"
-            );
-        }
-    }
-
-
-    /* =========================================
-       UM DÓMARAR
-    ========================================== */
-
-    function openAbout() {
-
-        if (!aboutOverlay) {
-            return;
-        }
-
-
-        if (menuOverlay) {
-            menuOverlay.classList.remove("open");
-        }
-
+    // keyboard: focus moves to × (and back to (i) on close)
+    function openAbout(event) {
+        if (!aboutOverlay) return;
 
         aboutOverlay.classList.add("open");
-
-        document.body.style.overflow =
-            "hidden";
+        document.body.style.overflow = "hidden";
+        aboutButton?.setAttribute("aria-expanded", "true");
+        // (after the fade-in starts: the panel is visibility: hidden until then)
+        if (event?.detail === 0) {
+            requestAnimationFrame(() => requestAnimationFrame(() => {
+                if (isOpen()) aboutClose?.focus({ preventScroll: true });
+            }));
+        }
     }
-
 
     function closeAbout() {
-
-        if (!aboutOverlay) {
-            return;
-        }
-
+        if (!isOpen()) return;
 
         aboutOverlay.classList.remove("open");
-
-        document.body.style.overflow =
-            "";
+        document.body.style.overflow = "";
+        aboutButton?.setAttribute("aria-expanded", "false");
+        aboutButton?.focus({ preventScroll: true });
     }
 
-
-    /* =========================================
-       PERSÓNUVERNDARSTEFNA
-    ========================================== */
-
-    function openPrivacy() {
-
-        if (!privacyOverlay) {
-            return;
-        }
-
-
-        if (menuOverlay) {
-            menuOverlay.classList.remove("open");
-        }
-
-
-        privacyOverlay.classList.add("open");
-
-        document.body.style.overflow =
-            "hidden";
-    }
-
-
-    function closePrivacy() {
-
-        if (!privacyOverlay) {
-            return;
-        }
-
-
-        privacyOverlay.classList.remove("open");
-
-        document.body.style.overflow =
-            "";
-    }
-
-
-    /* =========================================
-       BUTTON EVENTS
-    ========================================== */
-
-    if (menuButton) {
-
-        menuButton.addEventListener(
-            "click",
-            openMenu
-        );
-    }
-
-
-    if (menuClose) {
-
-        menuClose.addEventListener(
-            "click",
-            closeMenu
-        );
-    }
-
-
-    if (aboutMenuButton) {
-
-        aboutMenuButton.addEventListener(
-            "click",
-            function (event) {
-
-                event.preventDefault();
-                event.stopPropagation();
-
-                openAbout();
-
-            }
-        );
-    }
-
-
-    if (privacyMenuButton) {
-
-        privacyMenuButton.addEventListener(
-            "click",
-            function (event) {
-
-                event.preventDefault();
-                event.stopPropagation();
-
-                openPrivacy();
-
-            }
-        );
-    }
-
-
-    if (aboutClose) {
-
-        aboutClose.addEventListener(
-            "click",
-            closeAbout
-        );
-    }
-
-
-    if (privacyClose) {
-
-        privacyClose.addEventListener(
-            "click",
-            closePrivacy
-        );
-    }
-
-
-    /* =========================================
-       CLICK OUTSIDE
-    ========================================== */
-
-    if (menuOverlay) {
-
-        menuOverlay.addEventListener(
-            "click",
-            function (event) {
-
-                if (
-                    event.target === menuOverlay
-                ) {
-                    closeMenu();
-                }
-
-            }
-        );
-    }
-
-
-    if (aboutOverlay) {
-
-        aboutOverlay.addEventListener(
-            "click",
-            function (event) {
-
-                if (
-                    event.target === aboutOverlay
-                ) {
-                    closeAbout();
-                }
-
-            }
-        );
-    }
-
-
-    if (privacyOverlay) {
-
-        privacyOverlay.addEventListener(
-            "click",
-            function (event) {
-
-                if (
-                    event.target === privacyOverlay
-                ) {
-                    closePrivacy();
-                }
-
-            }
-        );
-    }
-
-
-    /* =========================================
-       ESCAPE
-    ========================================== */
-
-    document.addEventListener(
-        "keydown",
-        function (event) {
-
-            if (event.key !== "Escape") {
-                return;
-            }
-
-
-            if (
-                privacyOverlay &&
-                privacyOverlay.classList.contains("open")
-            ) {
-
-                closePrivacy();
-
-                return;
-            }
-
-
-            if (
-                aboutOverlay &&
-                aboutOverlay.classList.contains("open")
-            ) {
-
-                closeAbout();
-
-                return;
-            }
-
-
-            if (
-                menuOverlay &&
-                menuOverlay.classList.contains("open")
-            ) {
-
-                closeMenu();
-
-            }
-
-        }
-    );
+    aboutButton?.addEventListener("click", openAbout);
+    aboutClose?.addEventListener("click", closeAbout);
+
+    aboutOverlay?.addEventListener("click", event => {
+        if (event.target === aboutOverlay) closeAbout();
+    });
+
+    document.addEventListener("keydown", event => {
+        if (event.key === "Escape" && isOpen()) closeAbout();
+    });
 
 
     /* =========================================

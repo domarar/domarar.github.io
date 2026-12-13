@@ -1,0 +1,626 @@
+/* =====================================================
+   REFEREE PROFILE (v3)
+   Desktop: wide dialog, two-column stats.
+   Mobile: full-height sheet.
+   The hidden share card (#referee-share-card) is untouched.
+   ===================================================== */
+
+body.v3 .referee-profile-overlay-v2 {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 32px 24px;
+    background: rgba(5, 7, 9, 0.74);
+}
+
+body.v3 .rp-card {
+    position: relative;
+    width: min(960px, 100%);
+    max-height: min(880px, calc(100vh - 64px));
+    max-height: min(880px, calc(100dvh - 64px));
+    overflow-x: hidden;
+    overflow-y: auto;
+    padding: 0;
+    border: 0;
+    border-radius: 22px;
+    background: var(--v3-surface);
+    box-shadow: var(--v3-shadow-pop);
+    color: var(--v3-text);
+    scrollbar-width: thin;
+    scrollbar-color: var(--v3-surface-3) transparent;
+    outline: none;
+    transition: opacity 160ms ease;
+}
+
+body.v3 .rp-card::-webkit-scrollbar {
+    display: block;
+    width: 8px;
+}
+
+body.v3 .rp-card::-webkit-scrollbar-thumb {
+    border-radius: 8px;
+    background: var(--v3-surface-3);
+}
+
+body.v3 .rp-card.is-loading {
+    opacity: 0.6;
+    pointer-events: none;
+}
+
+/* ---- Top bar: back + share ---- */
+body.v3 .rp-topbar {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 18px;
+    background: var(--v3-surface);
+    border-bottom: 0;
+}
+
+body.v3 .rp-topbar .referee-profile-back,
+body.v3 .rp-topbar .referee-share-button {
+    width: auto;
+    height: 34px;
+    margin: 0;
+    padding: 0 15px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--v3-surface-2);
+    box-shadow: none;
+    color: var(--v3-text);
+    font: inherit;
+    font-size: 13.5px;
+    font-weight: 650;
+    cursor: pointer;
+    transform: none;
+    transition: background 120ms ease, color 120ms ease;
+}
+
+/* Deila is hidden for now (the share card and its handler stay) */
+body.v3 .rp-topbar .referee-share-button[hidden] {
+    display: none;
+}
+
+body.v3 .rp-topbar .referee-profile-back:hover,
+body.v3 .rp-topbar .referee-share-button:hover {
+    background: var(--v3-surface-3);
+    color: var(--v3-text);
+    transform: none;
+}
+
+/* ---- Hero ---- */
+body.v3 .rp-hero {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 24px;
+    margin: 0;
+    padding: 26px 28px 22px;
+}
+
+body.v3 .rp-photo {
+    width: 116px;
+    height: 116px;
+    overflow: hidden;
+    border-radius: 20px;
+    background: var(--v3-surface-3);
+    box-shadow: none;
+}
+
+body.v3 .rp-photo-img {
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: cover;
+    object-position: center 20%;
+}
+
+body.v3 .rp-identity {
+    min-width: 0;
+}
+
+body.v3 .rp-eyebrow {
+    color: var(--v3-text-3);
+    font-size: 12px;
+    font-weight: 750;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+body.v3 .rp-identity h1 {
+    margin: 4px 0 12px;
+    color: var(--v3-text);
+    font-size: 32px;
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: -0.015em;
+    overflow-wrap: anywhere;
+}
+
+body.v3 .rp-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+body.v3 .rp-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 30px;
+    padding: 0 12px 0 6px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--v3-surface-2);
+    color: var(--v3-text-2);
+    font-size: 12.5px;
+    font-weight: 650;
+}
+
+body.v3 .rp-chip-img {
+    width: 22px;
+    height: 22px;
+    object-fit: contain;
+}
+
+body.v3 .rp-hero-total {
+    min-width: 108px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 2px;
+    padding-left: 24px;
+    border-left: 0;
+}
+
+body.v3 .rp-hero-total strong {
+    color: var(--v3-text);
+    font-size: 52px;
+    font-weight: 800;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+}
+
+body.v3 .rp-hero-total span {
+    color: var(--v3-text-3);
+    font-size: 12.5px;
+    font-weight: 600;
+}
+
+/* ---- Season selection ---- */
+body.v3 .rp-seasons-bar {
+    display: flex;
+    align-items: center;
+    margin: 0;
+    padding: 0 28px 18px;
+    border: 0;
+    background: none;
+    box-shadow: none;
+}
+
+body.v3 .rp-seasons {
+    display: inline-flex;
+    padding: 4px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--v3-bg);
+}
+
+body.v3 .rp-season {
+    min-width: 62px;
+    height: 32px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--v3-text-2);
+    font: inherit;
+    font-size: 13.5px;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+}
+
+body.v3 .rp-season:hover {
+    color: var(--v3-text);
+}
+
+/* Selected season: the day selector's solid green pill with dark text */
+body.v3 .rp-season.is-active,
+body.v3 .rp-season.is-active:hover {
+    background: linear-gradient(180deg, #4fd97f, #36c266);
+    color: #07140c;
+    font-weight: 700;
+    box-shadow:
+        0 4px 14px rgba(62, 207, 110, 0.28),
+        inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+body.v3 .rp-season:focus-visible {
+    outline: 2px solid var(--v3-accent);
+    outline-offset: 2px;
+}
+
+body.v3 .rp-season.is-active:focus-visible {
+    outline-color: #ffffff;
+}
+
+/* The select stays in the DOM (existing handler) but the pills replace it */
+body.v3 .rp-season-select {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
+/* ---- Sections ---- */
+body.v3 .rp-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    grid-template-areas:
+        "summary competitions"
+        "events  competitions";
+    align-items: start;
+    gap: 16px;
+    padding: 0 28px 28px;
+}
+
+body.v3 .rp-summary { grid-area: summary; }
+body.v3 .rp-events { grid-area: events; }
+body.v3 .rp-competitions { grid-area: competitions; }
+
+body.v3 .rp-section {
+    margin: 0;
+    padding: 20px;
+    border: 0;
+    border-radius: 18px;
+    background: var(--v3-surface-2);
+}
+
+body.v3 .rp-section-title {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 0 0 14px;
+    color: var(--v3-text);
+    font-size: 15px;
+    font-weight: 750;
+}
+
+body.v3 .rp-section-title span {
+    color: var(--v3-text-3);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+/* Role stat cards */
+body.v3 .rp-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+}
+
+body.v3 .rp-stat {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 13px 14px;
+    border: 0;
+    border-radius: 14px;
+    background: var(--v3-surface-3);
+}
+
+/* Total: emphasised by size, not by a green outline */
+body.v3 .rp-stat.is-total {
+    background: var(--v3-text);
+}
+
+body.v3 .rp-stat.is-total .rp-stat-label {
+    color: rgba(11, 14, 17, 0.65);
+}
+
+body.v3 .rp-stat.is-total .rp-stat-value {
+    color: #0b0e11;
+}
+
+body.v3 .rp-stat-label {
+    color: var(--v3-text-2);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.25;
+}
+
+body.v3 .rp-stat-value {
+    color: var(--v3-text);
+    font-size: 26px;
+    font-weight: 800;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Card / penalty stats */
+body.v3 .rp-event-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+}
+
+/* Per-game rates: three full-width rows, stacked */
+body.v3 .rp-event-rates {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+/* Clean card indicators, as elsewhere on the site: no glow */
+body.v3 .rp-events .event-card-icon {
+    box-shadow: none;
+}
+
+body.v3 .rp-event.is-highlight {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 12px;
+    padding: 12px 16px;
+}
+
+body.v3 .rp-event.is-highlight .rp-event-label {
+    flex: 1;
+    text-align: left;
+    font-size: 13px;
+}
+
+body.v3 .rp-event.is-highlight .rp-event-value {
+    font-size: 26px;
+}
+
+body.v3 .rp-event {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 12px 6px;
+    border: 0;
+    border-radius: 14px;
+    background: var(--v3-surface-3);
+    text-align: center;
+}
+
+body.v3 .rp-event.is-highlight {
+    background: rgba(240, 199, 64, 0.1);
+}
+
+body.v3 .rp-event.is-highlight.is-red {
+    background: rgba(229, 72, 77, 0.1);
+}
+
+body.v3 .rp-event.is-highlight.is-penalty {
+    background: rgba(255, 255, 255, 0.05);
+}
+
+body.v3 .rp-event.is-highlight .rp-event-icon {
+    width: 22px;
+}
+
+body.v3 .rp-event-icon {
+    height: 22px;
+    display: grid;
+    place-items: center;
+}
+
+body.v3 .rp-event-label {
+    color: var(--v3-text-2);
+    font-size: 11.5px;
+    font-weight: 600;
+    line-height: 1.2;
+}
+
+body.v3 .rp-event-value {
+    color: var(--v3-text);
+    font-size: 21px;
+    font-weight: 800;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+}
+
+body.v3 .rp-note {
+    margin: 12px 0 0;
+    color: var(--v3-text-3);
+    font-size: 12px;
+    line-height: 1.45;
+}
+
+/* Competitions */
+body.v3 .rp-comp-table {
+    display: grid;
+    gap: 4px;
+}
+
+body.v3 .rp-comp-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 72px 34px;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 0;
+    border-bottom: 0;
+}
+
+body.v3 .rp-comp-main {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+body.v3 .rp-comp-name {
+    color: var(--v3-text);
+    font-size: 14px;
+    font-weight: 550;
+    line-height: 1.3;
+}
+
+body.v3 .rp-comp-roles {
+    color: var(--v3-text-3);
+    font-size: 12px;
+    font-weight: 500;
+}
+
+body.v3 .rp-comp-bar {
+    height: 6px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: var(--v3-surface-3);
+}
+
+body.v3 .rp-comp-bar span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: rgba(243, 245, 246, 0.55);
+}
+
+body.v3 .rp-comp-row:first-child .rp-comp-bar span {
+    background: var(--v3-accent);
+}
+
+body.v3 .rp-comp-count {
+    color: var(--v3-text);
+    font-size: 16px;
+    font-weight: 800;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+body.v3 .rp-empty {
+    margin: 4px 0;
+    color: var(--v3-text-3);
+    font-size: 13px;
+}
+
+/* Medium widths: single column */
+@media (max-width: 900px) {
+    body.v3 .rp-grid {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-areas:
+            "summary"
+            "events"
+            "competitions";
+    }
+}
+
+/* ---- Mobile: full-height sheet ---- */
+@media (max-width: 767px) {
+    body.v3 .referee-profile-overlay-v2 {
+        align-items: flex-end;
+        padding: 0;
+    }
+
+    body.v3 .rp-card {
+        width: 100%;
+        max-height: calc(100vh - 20px);
+        max-height: calc(100dvh - 20px);
+        border-radius: 22px 22px 0 0;
+        padding-bottom: env(safe-area-inset-bottom);
+    }
+
+    body.v3 .rp-topbar {
+        padding: 10px 12px;
+    }
+
+    body.v3 .rp-hero {
+        grid-template-columns: auto minmax(0, 1fr);
+        gap: 16px;
+        padding: 18px 16px 16px;
+    }
+
+    body.v3 .rp-photo {
+        width: 84px;
+        height: 84px;
+        border-radius: 16px;
+    }
+
+    body.v3 .rp-identity h1 {
+        margin-bottom: 10px;
+        font-size: 23px;
+    }
+
+    body.v3 .rp-chip {
+        height: 28px;
+        font-size: 12px;
+    }
+
+    body.v3 .rp-hero-total {
+        display: none;
+    }
+
+    body.v3 .rp-seasons-bar {
+        padding: 0 16px 14px;
+        overflow-x: auto;
+    }
+
+    body.v3 .rp-seasons {
+        width: 100%;
+    }
+
+    body.v3 .rp-season {
+        flex: 1;
+        min-width: 0;
+        padding: 0 6px;
+    }
+
+    body.v3 .rp-grid {
+        gap: 12px;
+        padding: 0 12px 20px;
+    }
+
+    body.v3 .rp-section {
+        padding: 16px;
+        border-radius: 16px;
+    }
+
+    body.v3 .rp-stats {
+        grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+    }
+
+    body.v3 .rp-stat {
+        padding: 11px 12px;
+    }
+
+    body.v3 .rp-stat-value {
+        font-size: 24px;
+    }
+
+    body.v3 .rp-event {
+        padding: 10px 4px;
+    }
+
+    body.v3 .rp-event-label {
+        font-size: 11px;
+    }
+
+    body.v3 .rp-event-value {
+        font-size: 19px;
+    }
+
+    body.v3 .rp-comp-row {
+        grid-template-columns: minmax(0, 1fr) 48px 30px;
+        gap: 10px;
+    }
+}

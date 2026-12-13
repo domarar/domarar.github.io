@@ -59,7 +59,8 @@ def event_counts(report):
             totals["yellow"] += 1
         elif event_type in {"RED", "SECOND_YELLOW", "EXPULSION"}:
             totals["red"] += 1
-        elif event_type == "PENALTY" and phase != "PEN":
+        elif event_type in {"PENALTY", "PENALTY_FAILED"} and phase != "PEN":
+            # every penalty awarded: scored (PENALTY) or saved/missed (PENALTY_FAILED)
             totals["penalty"] += 1
     return totals
 
@@ -196,7 +197,7 @@ def build_statistics(archive_path, reports_dir):
             "appearances": "Played matches only; referee and assistant roles counted separately.",
             "yellow": "YELLOW events.",
             "red": "RED, SECOND_YELLOW and EXPULSION events.",
-            "penalty": "PENALTY events outside penalty shoot-outs.",
+            "penalty": "Penalties awarded (PENALTY and PENALTY_FAILED events) outside penalty shoot-outs.",
         },
         "seasons": dict(sorted(seasons.items(), reverse=True)),
     }

@@ -1,0 +1,23 @@
+{
+  "name": "domarar-tests",
+  "private": true,
+  "description": "Browser regression tests for the domarar.is frontend (not part of the site).",
+  "scripts": {
+    "test": "node run.js",
+    "test:core": "node run.js core",
+    "test:round3": "node run.js round3",
+    "test:vs": "node run.js vs",
+    "serve": "node serve.js .. 8765",
+    "test:seasons": "node run.js seasons",
+    "test:layout": "node run.js layout",
+    "test:stats": "node run.js stats",
+    "test:statsnav": "node run.js statsnav",
+    "test:nav": "node run.js nav",
+    "test:report": "node run.js report",
+    "test:icons": "node run.js icons",
+    "test:profile": "node run.js profile"
+  },
+  "dependencies": {
+    "puppeteer-core": "^23.11.1"
+  }
+}

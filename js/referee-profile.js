@@ -625,7 +625,7 @@ const competitionStatsHTML = Object.entries(competitionCounts)
                 type="button"
                 class="referee-profile-back"
             >
-                ← Til baka
+                <span class="v3-chevron is-inline is-left" aria-hidden="true"></span> Til baka
             </button>
 
     </section>
@@ -643,7 +643,115 @@ if (backButton) {
     });
 }
 }
-async function renderRefereeProfileV2(refereeName, selectedSeason = "2026") {
+// v3: a profile opened from Hverjir dæma hvar? (index.html#profill=…&fra=tolfraedi)
+// returns there on "Til baka", Escape or swipe, to the same season,
+// competition, role, opened referee and scroll position. The statistics
+// page keeps that view in its URL (and in sessionStorage); stepping back
+// in history also lets the browser restore the page as it was.
+let refereeProfileReturnPage = null;
+
+function setRefereeProfileReturn(page) {
+    refereeProfileReturnPage = page;
+}
+
+function returnFromRefereeProfile() {
+    if (!refereeProfileReturnPage) return false;
+
+    let cameFromStats = false;
+
+    try {
+        const referrer = new URL(document.referrer);
+        cameFromStats =
+            referrer.origin === window.location.origin &&
+            referrer.pathname.endsWith("/" + refereeProfileReturnPage);
+    } catch (error) {
+        cameFromStats = false;
+    }
+
+    if (cameFromStats && window.history.length > 1) {
+        window.history.back();
+    } else {
+        let saved = null;
+
+        try {
+            saved = sessionStorage.getItem("domarar:stats-return");
+        } catch (error) {
+            saved = null;
+        }
+
+        window.location.assign(saved || refereeProfileReturnPage);
+    }
+
+    return true;
+}
+
+// Seasons offered in a profile: every season in the loaded data, newest
+// first, plus "all". The newest season is the default.
+function getProfileSeasons() {
+    const years = new Set();
+
+    allGames.forEach(game => {
+        const year = new Date(game.date).getFullYear();
+        if (Number.isFinite(year)) years.add(String(year));
+    });
+
+    return [...years].sort((a, b) => b.localeCompare(a));
+}
+
+// -----------------------------------------------------
+// Competition names on the profile (presentation only).
+// Stages of one competition count as that competition:
+//   "Besta deild karla - Efri hluti" / "- Neðri hluti" → Besta deild karla
+//   "Lengjudeild karla - Umspil"                       → Lengjudeild karla
+//   "2. deild kvenna - A úrslit"                       → 2. deild kvenna
+//   "Bikarkeppni KSÍ - Mjólkurbikar karla | Aðalkeppni" / "| Undankeppni"
+//                                                      → Mjólkurbikar karla
+// Organiser prefixes ("Íslandsmót KSÍ -", "Bikarkeppni KSÍ -", …) and the
+// season year are dropped; "karla" / "kvenna" stay, so men's and women's
+// competitions never merge. The match data itself is not changed.
+// -----------------------------------------------------
+const PROFILE_COMPETITION_PREFIX =
+    /^(?:Íslandsmót|Bikarkeppni|Deildabikarkeppni|Meistarakeppni)\s+KSÍ\s*-\s*/i;
+
+// " - <stage>" endings that name a stage, not a different competition
+const PROFILE_COMPETITION_STAGE =
+    /\s+-\s+(?:Efri hluti|Neðri hluti|Umspil(?:\s.*)?|[A-Z] úrslit|Úrslit(?:akeppni)?|Undankeppni|Forkeppni|Aðalkeppni|Riðill\s+\S+|\d+\.\s*umferð)$/i;
+
+function profileCompetitionName(name = "") {
+    let label = String(name || "")
+        .replace(/\s+/g, " ")
+        .trim()
+        .split(" | ")[0]                       // "… | Aðalkeppni" – a stage
+        .replace(PROFILE_COMPETITION_PREFIX, "")
+        .replace(/\s20\d{2}(?=\s[-|]|\s*$)/, "")
+        .trim();
+
+    let previous;
+    do {
+        previous = label;
+        label = label.replace(PROFILE_COMPETITION_STAGE, "").trim();
+    } while (label !== previous);
+
+    // A sub-title that only restates the competition: "Gatorade bikarinn"
+    label = label.replace(/^(Gatorade bikarinn)\s+-\s+Bikarkeppni neðri deilda$/i, "$1");
+
+    return label || String(name || "").trim();
+}
+
+async function renderRefereeProfileV2(refereeName, selectedSeason) {
+    // Seasons come from the data, so make sure every season is loaded.
+    if (typeof loadArchives === "function") {
+        await loadArchives().catch(() => {});
+    }
+
+    const profileSeasons = getProfileSeasons();
+
+    if (!selectedSeason || (selectedSeason !== "all" && !profileSeasons.includes(String(selectedSeason)))) {
+        selectedSeason = profileSeasons[0] || "all";
+    }
+
+    selectedSeason = String(selectedSeason);
+
 
     gamesContainer.style.transition = "";
     gamesContainer.style.transform = "";
@@ -654,82 +762,24 @@ async function renderRefereeProfileV2(refereeName, selectedSeason = "2026") {
     if (!profile) {
         return;
     }
-    const referee2026Games = allGames.filter(game => {
-    const gameDate = new Date(game.date);
+    // This referee's games per season
+    const refereeGamesByYear = new Map(profileSeasons.map(year => [year, []]));
 
-    if (gameDate.getFullYear() !== 2026) {
-        return false;
-    }
+    allGames.forEach(game => {
+        if (!(game.officials || []).some(official => official.name === refereeName)) return;
 
-    return (game.officials || []).some(official =>
-        official.name === refereeName
-    );
-});
-const referee2025Games = allGames.filter(game => {
-    const gameDate = new Date(game.date);
+        const year = String(new Date(game.date).getFullYear());
+        if (refereeGamesByYear.has(year)) refereeGamesByYear.get(year).push(game);
+    });
 
-    if (gameDate.getFullYear() !== 2025) {
-        return false;
-    }
-
-    return (game.officials || []).some(
-        official => official.name === refereeName
-    );
-});
-
-const referee2024Games = allGames.filter(game => {
-    const gameDate = new Date(game.date);
-
-    if (gameDate.getFullYear() !== 2024) {
-        return false;
-    }
-
-    return (game.officials || []).some(
-        official => official.name === refereeName
-    );
-});
-
-const referee2023Games = allGames.filter(game => {
-    const gameDate = new Date(game.date);
-
-    if (gameDate.getFullYear() !== 2023) {
-        return false;
-    }
-
-    return (game.officials || []).some(
-        official => official.name === refereeName
-    );
-});
-
-const refereeAllGames = [
-    ...referee2026Games,
-    ...referee2025Games,
-    ...referee2024Games,
-    ...referee2023Games
-];
+const refereeAllGames = profileSeasons.flatMap(year => refereeGamesByYear.get(year));
 
 const selectedRefereeGames =
-    selectedSeason === "2025"
-        ? referee2025Games
-        : selectedSeason === "2024"
-        ? referee2024Games
-        : selectedSeason === "2023"
-        ? referee2023Games
-        : selectedSeason === "all"
+    selectedSeason === "all"
         ? refereeAllGames
-        : referee2026Games;
+        : refereeGamesByYear.get(selectedSeason) || [];
 
 
-console.log(
-    "GUÐMUNDUR ROLES:",
-    referee2026Games.map(game => {
-        const official = (game.officials || []).find(
-            official => official.name === refereeName
-        );
-
-        return official?.role;
-    })
-);
 const refereeCenterGames = selectedRefereeGames.filter(game =>
     (game.officials || []).some(official =>
         official.name === refereeName &&
@@ -742,8 +792,6 @@ const refereeCenterGames = selectedRefereeGames.filter(game =>
 
 const refereeReports = await Promise.all(
     refereeCenterGames.map(async game => {
-        console.log("PROFILE GAME:", game);
-
         try {
             const response = await fetch(
                 `data/match-reports/${game.id}.json`
@@ -809,6 +857,29 @@ const reportsWithEvents =
 const yellowCardsPerGame =
     reportsWithEvents > 0
         ? (yellowCards / reportsWithEvents).toFixed(1)
+        : "–";
+
+// Per-game rows use the same counts as the totals and the rules from
+// Hverjir dæma hvar? (build_referee_stats.py): yellow = YELLOW; red =
+// RED + SECOND_YELLOW + EXPULSION (each dismissal is one event: a second
+// yellow is not also a RED, and EXPULSION is a team official); penalty =
+// every penalty awarded, PENALTY or PENALTY_FAILED, outside a shoot-out.
+let expulsions = 0;
+
+validRefereeReports.forEach(report => {
+    (report.events || []).forEach(event => {
+        if (event.eventType?.fcdName === "EXPULSION") expulsions += 1;
+    });
+});
+
+const rpRateYellow = yellowCards;
+const rpRateRed = redCards + secondYellowCards + expulsions;
+const rpRatePenalty = penalties;
+
+const rpPerGame = count =>
+    reportsWithEvents > 0
+        ? (Math.round((count / reportsWithEvents) * 100 + 1e-9) / 100)
+            .toLocaleString("is-IS", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
         : "–";
 const roleCounts = {};
 
@@ -921,7 +992,8 @@ const eventStatsHTML = `
 const competitionCounts = {};
 
 selectedRefereeGames.forEach(game => {
-    const competition = cleanCompetitionName(game.competition);
+    // stages of one competition count together (profileCompetitionName)
+    const competition = profileCompetitionName(game.competition);
 
     if (!competitionCounts[competition]) {
         competitionCounts[competition] = {
@@ -937,79 +1009,17 @@ selectedRefereeGames.forEach(game => {
     competitionCounts[competition].total += 1;
 
     if (official) {
-        competitionCounts[competition].roles[official.role] =
-            (competitionCounts[competition].roles[official.role] || 0) + 1;
-    }
-});
-const competitionCounts2025 = {};
+        // One entry per role: "Referee" and "Dómari" (the data's English and
+        // Icelandic names, seasons differ) are the same role, as on the cards
+        const role = {
+            "Referee": "Dómari",
+            "Fourth Official": "Fjórði dómari",
+            "Assistant Referee 1": "Aðstoðardómari 1",
+            "Assistant Referee 2": "Aðstoðardómari 2"
+        }[official.role] || official.role;
 
-referee2025Games.forEach(game => {
-    const competition = cleanCompetitionName(game.competition);
-
-    if (!competitionCounts2025[competition]) {
-        competitionCounts2025[competition] = {
-            total: 0,
-            roles: {}
-        };
-    }
-
-    const official = (game.officials || []).find(
-        official => official.name === refereeName
-    );
-
-    competitionCounts2025[competition].total += 1;
-
-    if (official) {
-        competitionCounts2025[competition].roles[official.role] =
-            (competitionCounts2025[competition].roles[official.role] || 0) + 1;
-    }
-});
-
-const competitionCounts2024 = {};
-
-referee2024Games.forEach(game => {
-    const competition = cleanCompetitionName(game.competition);
-
-    if (!competitionCounts2024[competition]) {
-        competitionCounts2024[competition] = {
-            total: 0,
-            roles: {}
-        };
-    }
-
-    const official = (game.officials || []).find(
-        official => official.name === refereeName
-    );
-
-    competitionCounts2024[competition].total += 1;
-
-    if (official) {
-        competitionCounts2024[competition].roles[official.role] =
-            (competitionCounts2024[competition].roles[official.role] || 0) + 1;
-    }
-});
-
-const competitionCounts2023 = {};
-
-referee2023Games.forEach(game => {
-    const competition = cleanCompetitionName(game.competition);
-
-    if (!competitionCounts2023[competition]) {
-        competitionCounts2023[competition] = {
-            total: 0,
-            roles: {}
-        };
-    }
-
-    const official = (game.officials || []).find(
-        official => official.name === refereeName
-    );
-
-    competitionCounts2023[competition].total += 1;
-
-    if (official) {
-        competitionCounts2023[competition].roles[official.role] =
-            (competitionCounts2023[competition].roles[official.role] || 0) + 1;
+        competitionCounts[competition].roles[role] =
+            (competitionCounts[competition].roles[role] || 0) + 1;
     }
 });
     const roleLabels = {
@@ -1096,50 +1106,6 @@ const competitionStatsHTML = Object.entries(competitionCounts)
         </div>
     `)
     .join("");
-    const competitionStats2025HTML = Object.entries(competitionCounts2025)
-    .sort(([, a], [, b]) => b.total - a.total)
-    .map(([competition, data]) => `
-        <div class="referee-competition-row">
-            <span class="referee-competition-name">
-                ${competition}
-            </span>
-
-            <strong class="referee-competition-count">
-                ${data.total}
-            </strong>
-        </div>
-    `)
-    .join("");
-
-const competitionStats2024HTML = Object.entries(competitionCounts2024)
-    .sort(([, a], [, b]) => b.total - a.total)
-    .map(([competition, data]) => `
-        <div class="referee-competition-row">
-            <span class="referee-competition-name">
-                ${competition}
-            </span>
-
-            <strong class="referee-competition-count">
-                ${data.total}
-            </strong>
-        </div>
-    `)
-    .join("");
-
-const competitionStats2023HTML = Object.entries(competitionCounts2023)
-    .sort(([, a], [, b]) => b.total - a.total)
-    .map(([competition, data]) => `
-        <div class="referee-competition-row">
-            <span class="referee-competition-name">
-                ${competition}
-            </span>
-
-            <strong class="referee-competition-count">
-                ${data.total}
-            </strong>
-        </div>
-    `)
-    .join("");
     const shareRoleStatsHTML = Object.entries(roleCounts)
     .sort(([roleA], [roleB]) => {
         return roleOrder.indexOf(roleA) - roleOrder.indexOf(roleB);
@@ -1162,171 +1128,197 @@ const competitionStats2023HTML = Object.entries(competitionCounts2023)
         `;
     })
     .join("");
+// ---------- v3 profile presentation (same values as above) ----------
+
+const rpShortRole = role => {
+    const label = roleLabels[role] || role;
+
+    return label === "Aðstoðardómari 1" ? "AD1"
+        : label === "Aðstoðardómari 2" ? "AD2"
+        : label === "Fjórði dómari" ? "4. dómari"
+        : label;
+};
+
+const rpSeasonLabel =
+    selectedSeason === "all" ? "Öll tímabil" : `Tímabilið ${selectedSeason}`;
+
+const rpCompetitionRows = counts => {
+    const entries = Object.entries(counts)
+        .sort(([, a], [, b]) => b.total - a.total);
+
+    if (entries.length === 0) {
+        return `<p class="rp-empty">Engir leikir skráðir.</p>`;
+    }
+
+    const max = entries[0][1].total || 1;
+
+    return entries.map(([competition, data]) => {
+        const roles = Object.entries(data.roles)
+            .sort(([a], [b]) => {
+                const ia = roleOrder.indexOf(a);
+                const ib = roleOrder.indexOf(b);
+                return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+            })
+            .map(([role, count]) => `${rpShortRole(role)} ${count}`)
+            .join(" · ");
+
+        return `
+            <div class="rp-comp-row">
+                <div class="rp-comp-main">
+                    <span class="rp-comp-name">${competition}</span>
+                    <span class="rp-comp-roles">${roles}</span>
+                </div>
+                <span class="rp-comp-bar" aria-hidden="true"><span style="width:${Math.max(4, Math.round((data.total / max) * 100))}%"></span></span>
+                <strong class="rp-comp-count">${data.total}</strong>
+            </div>
+        `;
+    }).join("");
+};
+
+const rpRoleCards = Object.entries(roleCounts)
+    .sort(([roleA], [roleB]) => roleOrder.indexOf(roleA) - roleOrder.indexOf(roleB))
+    .filter(([, count]) => count > 0)
+    .map(([role, count]) => `
+        <div class="rp-stat">
+            <span class="rp-stat-label">${roleLabels[role] || role}</span>
+            <strong class="rp-stat-value">${count}</strong>
+        </div>
+    `)
+    .join("");
+
+const rpEventCard = (icon, label, value, extraClass = "") => `
+    <div class="rp-event${extraClass}">
+        <span class="rp-event-icon">${icon}</span>
+        <span class="rp-event-label">${label}</span>
+        <strong class="rp-event-value">${value}</strong>
+    </div>
+`;
+
+const rpFifaLabel =
+    profile.fifaRole === "referee" ? "FIFA dómari"
+    : profile.fifaRole === "assistant" ? "FIFA aðstoðardómari"
+    : "";
+
     gamesContainer.innerHTML = `
     <div class="referee-profile-overlay-v2">
 
-    <section class="referee-profile-card-v2">
+    <section class="referee-profile-card-v2 rp-card" role="dialog" aria-modal="true" aria-label="${refereeName}" tabindex="-1">
 
-            <div class="referee-profile-header-v2">
+        <div class="rp-topbar">
+            <button type="button" class="referee-profile-back"><span class="v3-chevron is-inline is-left" aria-hidden="true"></span> Til baka</button>
 
-    <img
-        class="referee-profile-image-v2"
-        src="${profile.image || 'images/referees/photo-missing.jpg'}"
-        alt="${refereeName}"
-    >
-
-    <div class="referee-profile-heading-v2">
-
-        <div class="referee-profile-label-v2">
-            DÓMARI
+            <!-- Deila: hidden for now; the share card and its handler stay -->
+            <button
+                type="button"
+                class="referee-share-button"
+                data-referee-name="${refereeName}"
+                hidden
+            >Deila</button>
         </div>
 
-        <h1>${refereeName}</h1>
+        <header class="rp-hero">
+            <div class="rp-photo">
+                <img
+                    class="rp-photo-img"
+                    src="${profile.image || 'images/referees/photo-missing.jpg'}"
+                    alt="${refereeName}"
+                >
+            </div>
 
-        <div class="referee-profile-badges-v2">
+            <div class="rp-identity">
+                <div class="rp-eyebrow">Dómari</div>
 
-    <img
-        class="referee-badge-logo-v2"
-        src="images/badges/ksi.png"
-        alt="KSÍ"
-    >
+                <h1>${refereeName}</h1>
 
-    ${
-    profile.fifaRole === "referee"
-        ? `
-            <img
-                class="referee-fifa-badge-v2"
-                src="images/badges/fifa.png"
-                alt="FIFA Referee 2026"
-            >
-        `
-        : profile.fifaRole === "assistant"
-        ? `
-            <img
-                class="referee-fifa-badge-v2"
-                src="images/badges/fifa-assistant.png"
-                alt="FIFA Assistant Referee 2026"
-            >
-        `
-        : ""
-}
+                <div class="rp-badges">
+                    <span class="rp-chip">
+                        <img class="rp-chip-img" src="images/badges/ksi.png" alt="KSÍ">
+                        ${profile.category || "KSÍ"}
+                    </span>
+                    ${
+                        profile.fifaRole === "referee"
+                            ? `<span class="rp-chip"><img class="rp-chip-img" src="images/badges/fifa.png" alt="FIFA Referee">${rpFifaLabel}</span>`
+                            : profile.fifaRole === "assistant"
+                            ? `<span class="rp-chip"><img class="rp-chip-img" src="images/badges/fifa-assistant.png" alt="FIFA Assistant Referee">${rpFifaLabel}</span>`
+                            : ""
+                    }
+                </div>
+            </div>
 
-</div>
+            <div class="rp-hero-total">
+                <strong>${selectedRefereeGames.length}</strong>
+                <span>${selectedSeason === "all" ? "leikir alls" : `leikir ${selectedSeason}`}</span>
+            </div>
+        </header>
 
-    </div>
+        <div class="rp-seasons-bar">
+            <div class="rp-seasons" role="group" aria-label="Tímabil">
+                ${[...profileSeasons, "all"].map(season => `
+                    <button
+                        type="button"
+                        class="rp-season${season === selectedSeason ? " is-active" : ""}"
+                        data-profile-season="${season}"
+                        aria-pressed="${season === selectedSeason}"
+                    >${season === "all" ? "Öll" : season}</button>
+                `).join("")}
+            </div>
 
-</div>
-            <div class="referee-season-card">
+            <label class="rp-season-select">
+                <span>Tímabilið</span>
+                <select id="refereeSeasonSelect">
+                    ${profileSeasons.map(year => `<option value="${year}">${year}</option>`).join("")}
+                    <option value="all">Öll tímabil</option>
+                </select>
+            </label>
+        </div>
 
-    <div class="referee-profile-season">
-    <label class="referee-profile-season-select">
-        <span>Tímabilið</span>
+        <div class="rp-grid">
 
-        <select id="refereeSeasonSelect">
-    <option value="2026">2026</option>
-    <option value="2025">2025</option>
-    <option value="2024">2024</option>
-    <option value="2023">2023</option>
-    <option value="all">Öll tímabil</option>
-</select>
-    </label>
-</div>
-        <div class="referee-profile-summary-v2">
-    ${roleStatsHTML}
+            <section class="rp-section rp-summary" aria-label="Hlutverk · ${rpSeasonLabel}">
+                <div class="rp-stats">
+                    <div class="rp-stat is-total">
+                        <span class="rp-stat-label">Leikir alls</span>
+                        <strong class="rp-stat-value">${selectedRefereeGames.length}</strong>
+                    </div>
+                    ${rpRoleCards}
+                </div>
+            </section>
 
-    <div class="referee-summary-item-v2">
-        <span class="referee-summary-label-v2 referee-summary-label-full-v2">
-    Leikir alls
-</span>
+            <section class="rp-section rp-events">
+                <h2 class="rp-section-title">Spjöld og víti <span>sem aðaldómari</span></h2>
+                <div class="rp-event-rates">
+                    ${rpEventCard(`<span class="event-card-icon yellow-card"></span>`, "Gul / leik", rpPerGame(rpRateYellow), " is-highlight is-yellow")}
+                    ${rpEventCard(`<span class="event-card-icon red-card"></span>`, "Rauð / leik", rpPerGame(rpRateRed), " is-highlight is-red")}
+                    ${rpEventCard(`<span class="penalty-stat-icon"><span class="penalty-box"></span><span class="penalty-spot"></span><span class="penalty-ball"></span></span>`, "Víti / leik", rpPerGame(rpRatePenalty), " is-highlight is-penalty")}
+                </div>
+                <div class="rp-event-grid">
+                    ${rpEventCard(`<span class="event-card-icon yellow-card"></span>`, "Gul spjöld", yellowCards)}
+                    ${rpEventCard(`<span class="second-yellow-symbol"><span class="event-card-icon yellow-card"></span><span class="event-card-icon red-card"></span></span>`, "Seinna gula", secondYellowCards)}
+                    ${rpEventCard(`<span class="event-card-icon red-card"></span>`, "Rauð spjöld", redCards)}
+                    ${rpEventCard(`<span class="penalty-stat-icon"><span class="penalty-box"></span><span class="penalty-spot"></span><span class="penalty-ball"></span></span>`, "Víti", penalties)}
+                </div>
+                ${/* A note only when something is missing: every report there → none */
+                    refereeCenterGames.length === 0
+                        ? `<p class="rp-note">Engir leikir sem aðaldómari á tímabilinu.</p>`
+                        : reportsWithEvents === 0
+                        ? `<p class="rp-note">Engar leikskýrslur aðgengilegar fyrir leiki sem aðaldómari.</p>`
+                        : reportsWithEvents < refereeCenterGames.length
+                        ? `<p class="rp-note">Byggt á ${reportsWithEvents} af ${refereeCenterGames.length} leikjum sem aðaldómari með leikskýrslu.</p>`
+                        : ""}
+            </section>
 
-<span class="referee-summary-label-v2 referee-summary-label-mobile-v2">
-    ALLS
-</span>
+            <section class="rp-section rp-competitions">
+                <h2 class="rp-section-title">Keppnir</h2>
 
-        <strong class="referee-summary-number-v2">
-            ${selectedRefereeGames.length}
-        </strong>
-    </div>
-</div>
-        <div class="referee-event-section">
-    <h2>Leikjatölfræði</h2>
-    ${eventStatsHTML}
-</div>
+                <div class="rp-comp-table">
+                    ${rpCompetitionRows(competitionCounts)}
+                </div>
+                <!-- Historical-season toggles stay unpublished, as in
+                     production (css/referee-profile-card-v2.css hides them).
+                     The season pills above cover the earlier seasons. -->
+            </section>
 
-    
-        <div class="referee-competitions">
-    <h2>Keppnir</h2>
-
-    <div class="referee-competition-table">
-        ${competitionStatsHTML}
-    </div>
-
-    <button
-        type="button"
-        class="referee-history-toggle"
-        data-year="2025"
-    >
-        2025 ↓
-    </button>
-
-    <div
-        class="referee-history-competitions"
-        data-history-year="2025"
-        hidden
-    >
-        ${competitionStats2025HTML}
-    </div>
-
-    <button
-        type="button"
-        class="referee-history-toggle"
-        data-year="2024"
-    >
-        2024 ↓
-    </button>
-
-    <div
-        class="referee-history-competitions"
-        data-history-year="2024"
-        hidden
-    >
-        ${competitionStats2024HTML}
-    </div>
-
-    <button
-    type="button"
-    class="referee-history-toggle"
-    data-year="2023"
->
-    2023 ↓
-</button>
-
-<div
-    class="referee-history-competitions"
-    data-history-year="2023"
-    hidden
->
-    ${competitionStats2023HTML}
-</div>
-</div>
-    <div class="referee-profile-actions-v2">
-
-    <button
-        type="button"
-        class="referee-profile-back"
-    >
-        ← Til baka
-    </button>
-
-    <button
-        type="button"
-        class="referee-share-button"
-        data-referee-name="${refereeName}"
-    >
-        Deila
-    </button>
-
-</div>
+        </div>
 
 </section>
 
@@ -1367,7 +1359,7 @@ const competitionStats2023HTML = Object.entries(competitionCounts2023)
     </div>
 
     <div class="referee-share-season">
-        Tímabilið 2026
+        ${rpSeasonLabel}
     </div>
 
     <div class="referee-share-role-stats">
@@ -1462,6 +1454,7 @@ const backButton =
 
 if (backButton) {
     backButton.addEventListener("click", () => {
+        if (returnFromRefereeProfile()) return;
         document.body.classList.remove("modal-open");
         renderGamesForSelectedDay();
     });
@@ -1484,12 +1477,28 @@ historyToggles.forEach(button => {
 
         section.hidden = !isHidden;
 
-        button.textContent =
-            isHidden
-                ? `${year} ↑`
-                : `${year} ↓`;
+        // v3: the toggle keeps its markup (year, count, chevron)
+        button.classList.toggle("is-open", isHidden);
+        button.setAttribute("aria-expanded", String(isHidden));
     });
 });
+
+// v3: season pills drive the same re-render as the season select
+gamesContainer
+    .querySelectorAll("[data-profile-season]")
+    .forEach(button => {
+        button.addEventListener("click", () => {
+            const season = button.dataset.profileSeason;
+            if (season === selectedSeason) return;
+
+            const card = gamesContainer.querySelector(".referee-profile-card-v2");
+            card?.classList.add("is-loading");
+
+            renderRefereeProfileV2(refereeName, season);
+        });
+    });
+
+gamesContainer.querySelector(".referee-profile-card-v2")?.focus?.({ preventScroll: true });
 
 const shareButton =
     gamesContainer.querySelector(".referee-share-button");
@@ -1556,3 +1565,14 @@ if (shareButton) {
     });
 }
 }
+// v3: Escape closes the referee profile (same as "Til baka")
+document.addEventListener("keydown", event => {
+    if (event.key !== "Escape") return;
+    if (document.querySelector(".st-overlay:not(.is-closing)")) return;
+
+    const back = document.querySelector(
+        ".referee-profile-overlay-v2 .referee-profile-back"
+    );
+
+    back?.click();
+});

@@ -166,7 +166,8 @@ jobs:
               "Mjólkurbikar kvenna",
               "Deildabikar karla",
               "Deildabikar kvenna",
-              "Gatorade bikarinn 2026 - Bikarkeppni neðri deilda",
+              # Any season: the name carries the year ("Gatorade bikarinn 2026 - …")
+              "Gatorade bikarinn",
           )
 
           filtered_matches = []
@@ -349,6 +350,8 @@ jobs:
 
             
 
+      # The current season (Iceland uses UTC). A season without matches yet
+      # does not replace the previous season's standings.json.
       - name: Generate standings
         run: |
           python generate_standings.py
@@ -362,7 +365,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          git add data/games.json data/match-reports/ data/standings.json data/referee-stats.json
+          git add data/games.json data/match-reports/ data/standings*.json data/referee-stats.json
 
           if git diff --cached --quiet; then
             echo "No game or match report changes"

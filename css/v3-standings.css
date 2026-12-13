@@ -1,0 +1,809 @@
+/* =====================================================
+   STANDINGS PANEL (v3)
+   Menu (all competitions) and table views share one panel.
+   Desktop: centred dialog.  Mobile: bottom sheet.
+   Loaded after css/standings.css; scoped to body.v3.
+   ===================================================== */
+
+body.v3 .st-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 32px 24px;
+    background: rgba(5, 7, 9, 0.72);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    animation: st-fade 160ms ease-out;
+}
+
+body.v3 .st-overlay.is-closing {
+    opacity: 0;
+    pointer-events: none; /* never swallow clicks while fading out */
+    transition: opacity 180ms ease;
+}
+
+@keyframes st-fade {
+    from { opacity: 0; }
+}
+
+body.v3 .st-panel {
+    width: min(720px, 100%);
+    max-height: min(820px, calc(100vh - 64px));
+    max-height: min(820px, calc(100dvh - 64px));
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border: 0;
+    border-radius: 22px;
+    background: var(--v3-surface);
+    box-shadow: var(--v3-shadow-pop);
+    color: var(--v3-text);
+    transition: transform 220ms ease;
+}
+
+body.v3 .st-panel.is-table {
+    width: min(860px, 100%);
+}
+
+/* ---- Head ---- */
+body.v3 .st-head {
+    flex: none;
+    padding: 20px 22px 16px;
+    border-bottom: 0;
+    background: var(--v3-surface);
+}
+
+body.v3 .st-grabber {
+    display: none;
+}
+
+body.v3 .st-head-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+}
+
+body.v3 .st-head-text {
+    flex: 1;
+    min-width: 0;
+}
+
+body.v3 .st-label {
+    margin-bottom: 4px;
+    color: var(--v3-text-3);
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+body.v3 .st-title {
+    margin: 0;
+    color: var(--v3-text);
+    font-size: 22px;
+    font-weight: 750;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+}
+
+body.v3 .st-back,
+body.v3 .st-close {
+    flex: none;
+    width: 36px;
+    height: 36px;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--v3-surface-2);
+    color: var(--v3-text-2);
+    font: inherit;
+    font-size: 22px;
+    line-height: 1;
+    cursor: pointer;
+    transition: background 120ms ease, color 120ms ease;
+}
+
+body.v3 .st-back {
+    font-size: 24px;
+    padding-bottom: 2px;
+}
+
+body.v3 .st-back:hover,
+body.v3 .st-close:hover {
+    background: var(--v3-surface-3);
+    color: var(--v3-text);
+}
+
+body.v3 .st-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-top: 14px;
+}
+
+body.v3 .st-seasons {
+    display: inline-flex;
+    padding: 4px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--v3-bg);
+}
+
+body.v3 .st-season {
+    min-width: 58px;
+    height: 30px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--v3-text-2);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+}
+
+body.v3 .st-season:hover {
+    color: var(--v3-text);
+}
+
+/* Active season: the same solid green pill as the homepage day selector */
+body.v3 .st-season.is-active {
+    background: linear-gradient(180deg, #4fd97f, #36c266);
+    color: #07140c;
+    font-weight: 700;
+    box-shadow:
+        0 4px 14px rgba(62, 207, 110, 0.28),
+        inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+body.v3 .st-season:focus-visible {
+    outline: 2px solid var(--v3-accent);
+    outline-offset: 2px;
+}
+
+body.v3 .st-season.is-active:focus-visible {
+    outline-color: #ffffff;
+}
+
+/* Competition list: seasons (left) and close (right) on one row */
+body.v3 .st-head.is-menu {
+    padding: 16px 18px 12px 22px;
+}
+
+body.v3 .st-head.is-menu .st-head-row {
+    align-items: center;
+    justify-content: space-between;
+}
+
+body.v3 .st-head.is-menu .st-seasons {
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+body.v3 .st-head.is-menu .st-seasons::-webkit-scrollbar {
+    display: none;
+}
+
+body.v3 .st-head.is-menu .st-season {
+    flex: none;
+}
+
+/* Less air between the season row and Karlar / Konur */
+body.v3 .standings-menu-card .st-groups {
+    padding-top: 6px;
+}
+
+body.v3 .st-select {
+    position: relative;
+    flex: 1 1 240px;
+    min-width: 0;
+}
+
+body.v3 .st-select::after {
+    content: "";
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    width: var(--v3-chevron-size);
+    height: var(--v3-chevron-size);
+    background: var(--v3-chevron-color);
+    -webkit-mask: var(--v3-chevron-down) center / var(--v3-chevron-size) var(--v3-chevron-size) no-repeat;
+    mask: var(--v3-chevron-down) center / var(--v3-chevron-size) var(--v3-chevron-size) no-repeat;
+    transform: translateY(-50%);
+    pointer-events: none;
+}
+
+body.v3 .st-select select {
+    width: 100%;
+    height: 38px;
+    padding: 0 36px 0 14px;
+    border: 0;
+    border-radius: 12px;
+    background: var(--v3-surface-2);
+    color: var(--v3-text);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    appearance: none;
+    -webkit-appearance: none;
+    cursor: pointer;
+}
+
+body.v3 .st-select select:hover {
+    background: var(--v3-surface-3);
+}
+
+body.v3 .st-select option,
+body.v3 .st-select optgroup {
+    background: var(--v3-surface-2);
+    color: var(--v3-text);
+}
+
+body.v3 .st-visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
+/* ---- Body ---- */
+body.v3 .st-body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+}
+
+/* ---- Menu: grouped competitions ---- */
+body.v3 .st-groups {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 28px;
+    padding: 18px 22px 22px;
+}
+
+body.v3 .st-group-cups {
+    grid-column: 1 / -1;
+}
+
+body.v3 .st-group-cups .st-group-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 28px;
+}
+
+body.v3 .st-group-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 6px 0 6px;
+    color: var(--v3-text-2);
+    font-size: 12px;
+    font-weight: 750;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+body.v3 .st-group-title::before {
+    content: none;
+}
+
+body.v3 .st-parent {
+    border-top: 0;
+    margin-top: 2px;
+}
+
+body.v3 .st-parent-label {
+    padding: 12px 10px 4px;
+    color: var(--v3-text);
+    font-size: 14.5px;
+    font-weight: 700;
+}
+
+body.v3 .st-item {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border: 0;
+    border-radius: 12px;
+    background: transparent;
+    color: var(--v3-text);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: background 120ms ease;
+}
+
+body.v3 .st-item:hover,
+body.v3 .st-item:focus-visible {
+    background: var(--v3-surface-2);
+}
+
+body.v3 .st-item:focus-visible {
+    outline-offset: -2px;
+}
+
+body.v3 .st-item-text {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+body.v3 .st-item-name {
+    font-size: 14.5px;
+    font-weight: 600;
+    line-height: 1.3;
+}
+
+body.v3 .st-item-meta {
+    overflow: hidden;
+    color: var(--v3-text-3);
+    font-size: 12.5px;
+    font-weight: 500;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+body.v3 .st-item-chevron {
+    flex: none;
+    color: var(--v3-text-3);
+    font-size: 20px;
+    line-height: 1;
+}
+
+body.v3 .st-item:hover .st-item-chevron {
+    color: var(--v3-text);
+}
+
+body.v3 .st-children {
+    margin: 0 0 6px 12px;
+    padding-left: 8px;
+    border-left: 0;
+}
+
+body.v3 .st-item.is-child {
+    padding-top: 7px;
+    padding-bottom: 7px;
+}
+
+body.v3 .st-item.is-child .st-item-name {
+    color: var(--v3-text-2);
+    font-size: 13.5px;
+    font-weight: 650;
+}
+
+/* ---- Table ---- */
+body.v3 .st-table-wrap {
+    padding: 6px 14px 4px;
+}
+
+body.v3 .st-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+}
+
+body.v3 .st-table th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    height: 36px;
+    padding: 0 8px;
+    border-bottom: 0;
+    background: var(--v3-surface);
+    color: var(--v3-text-3);
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-align: left;
+    text-transform: uppercase;
+}
+
+body.v3 .st-table abbr {
+    text-decoration: none;
+    cursor: help;
+}
+
+/* Rows separated by alternating tone, not lines */
+body.v3 .st-table td {
+    height: 46px;
+    padding: 0 8px;
+    border-bottom: 0;
+    color: var(--v3-text-2);
+}
+
+body.v3 .st-row:nth-child(odd) td {
+    background: rgba(255, 255, 255, 0.022);
+}
+
+body.v3 .st-table td:first-child {
+    border-radius: 10px 0 0 10px;
+}
+
+body.v3 .st-table td:last-child {
+    border-radius: 0 10px 10px 0;
+}
+
+body.v3 .st-table .st-num {
+    width: 44px;
+    text-align: right;
+}
+
+body.v3 .st-table .st-goals {
+    width: 64px;
+}
+
+body.v3 .st-table .st-gd {
+    width: 52px;
+}
+
+body.v3 .st-table .st-points {
+    width: 52px;
+    color: var(--v3-text);
+    font-weight: 800;
+}
+
+body.v3 .st-table td.st-points {
+    font-size: 15px;
+}
+
+body.v3 .st-col-pos {
+    position: relative;
+    width: 44px;
+    text-align: center !important;
+}
+
+body.v3 .st-pos {
+    display: inline-grid;
+    place-items: center;
+    min-width: 24px;
+    height: 24px;
+    padding: 0 4px;
+    border-radius: 6px;
+    color: var(--v3-text-2);
+    font-size: 13px;
+    font-weight: 700;
+}
+
+/* Qualification / relegation zones: coloured position badge
+   + edge marker, explained in the legend below the table */
+body.v3 .st-mark-europe-blue { --st-mark: #4cc9f0; }
+body.v3 .st-mark-europe-green,
+body.v3 .st-mark-promotion { --st-mark: #3ecf6e; }
+body.v3 .st-mark-playoff { --st-mark: #e0b040; }
+body.v3 .st-mark-relegation { --st-mark: #ef5b5f; }
+
+body.v3 .st-row.st-mark .st-pos {
+    background: color-mix(in srgb, var(--st-mark) 24%, transparent);
+    box-shadow: none;
+    color: var(--v3-text);
+}
+
+body.v3 .st-row.st-mark .st-col-pos::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 10px;
+    bottom: 10px;
+    width: 3px;
+    border-radius: 0 3px 3px 0;
+    background: var(--st-mark);
+}
+
+body.v3 .st-team {
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+body.v3 .st-col-team {
+    max-width: 0; /* lets the name column absorb the remaining width */
+    width: 100%;
+}
+
+body.v3 .st-logo {
+    flex: none;
+    width: 26px;
+    height: 26px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    color: var(--v3-text-2);
+    font-size: 10px;
+    font-weight: 750;
+}
+
+body.v3 .st-logo.is-initials {
+    background: var(--v3-surface-3);
+}
+
+body.v3 .st-logo img {
+    width: 26px;
+    height: 26px;
+    object-fit: contain;
+}
+
+body.v3 .st-team-name {
+    min-width: 0;
+    overflow: hidden;
+    color: var(--v3-text);
+    font-size: 14.5px;
+    font-weight: 550;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+body.v3 .st-live {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: var(--v3-accent-soft);
+    color: var(--v3-accent-text);
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+}
+
+body.v3 .st-live-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--v3-accent);
+}
+
+/* Teams from the match the table was opened from */
+body.v3 .st-row.is-highlight td {
+    background: var(--v3-surface-3);
+    color: var(--v3-text);
+}
+
+body.v3 .st-row.is-highlight .st-team-name {
+    color: var(--v3-accent-text);
+    font-weight: 750;
+}
+
+body.v3 .st-row:hover td {
+    background: var(--v3-surface-2);
+}
+
+body.v3 .st-row.is-highlight:hover td {
+    background: var(--v3-surface-3);
+}
+
+body.v3 .st-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 18px;
+    margin: 10px 22px 0;
+    padding: 10px 0 0;
+    border-top: 0;
+    color: var(--v3-text-2);
+    font-size: 12.5px;
+}
+
+body.v3 .st-legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+}
+
+body.v3 .st-legend-color {
+    width: 12px;
+    height: 12px;
+    border-radius: 4px;
+    background: var(--st-mark);
+    box-shadow: none;
+}
+
+body.v3 .st-footnote {
+    margin: 10px 22px 18px;
+    color: var(--v3-text-3);
+    font-size: 12px;
+}
+
+body.v3 .st-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    margin: 22px;
+    padding: 22px;
+    border: 0;
+    border-radius: 16px;
+    background: var(--v3-surface-2);
+    color: var(--v3-text-2);
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+body.v3 .st-empty strong {
+    color: var(--v3-text);
+    font-size: 15px;
+}
+
+body.v3 .st-link-button {
+    margin-top: 6px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--v3-accent-text);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 650;
+    cursor: pointer;
+}
+
+body.v3 .st-link-button:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+
+/* ---- Mobile: bottom sheet ---- */
+@media (max-width: 767px) {
+    body.v3 .st-overlay {
+        align-items: flex-end;
+        padding: 0;
+    }
+
+    body.v3 .st-panel,
+    body.v3 .st-panel.is-table {
+        width: 100%;
+        max-height: calc(100vh - 28px);
+        max-height: calc(100dvh - 28px);
+        border-radius: 22px 22px 0 0;
+        padding-bottom: env(safe-area-inset-bottom);
+        animation: st-rise 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    body.v3 .st-overlay.is-closing .st-panel {
+        transform: translateY(40px);
+    }
+
+    @keyframes st-rise {
+        from { transform: translateY(60px); }
+    }
+
+    body.v3 .st-head {
+        padding: 6px 14px 12px;
+        touch-action: none;
+    }
+
+    body.v3 .st-grabber {
+        display: block;
+        width: 38px;
+        height: 4px;
+        margin: 0 auto 10px;
+        border-radius: 999px;
+        background: var(--v3-line-strong);
+    }
+
+    body.v3 .st-title {
+        font-size: 19px;
+    }
+
+    body.v3 .st-head.is-menu {
+        padding: 6px 12px 10px 14px;
+    }
+
+    body.v3 .st-head.is-menu .st-season {
+        min-width: 52px;
+        padding: 0 10px;
+    }
+
+    body.v3 .st-back,
+    body.v3 .st-close {
+        width: 34px;
+        height: 34px;
+    }
+
+    body.v3 .st-controls {
+        gap: 8px;
+        margin-top: 12px;
+    }
+
+    body.v3 .st-select {
+        flex-basis: 100%;
+    }
+
+    body.v3 .st-groups,
+    body.v3 .st-group-cups .st-group-list {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    body.v3 .st-groups {
+        padding: 10px 12px 20px;
+        gap: 6px;
+    }
+
+    body.v3 .standings-menu-card .st-groups {
+        padding-top: 2px;
+    }
+
+    body.v3 .st-table-wrap {
+        padding: 2px 6px 0;
+    }
+
+    /* Mobile keeps the original columns: # Lið L +/- Stig */
+    body.v3 .st-table .st-detail {
+        display: none;
+    }
+
+    body.v3 .st-table th,
+    body.v3 .st-table td {
+        padding: 0 6px;
+    }
+
+    body.v3 .st-table td {
+        height: 44px;
+    }
+
+    body.v3 .st-table .st-num {
+        width: 34px;
+    }
+
+    body.v3 .st-table .st-gd,
+    body.v3 .st-table .st-points {
+        width: 42px;
+    }
+
+    body.v3 .st-col-pos {
+        width: 36px;
+    }
+
+    body.v3 .st-team {
+        gap: 8px;
+    }
+
+    body.v3 .st-logo,
+    body.v3 .st-logo img {
+        width: 24px;
+        height: 24px;
+    }
+
+    body.v3 .st-team-name {
+        font-size: 14px;
+    }
+
+    body.v3 .st-legend {
+        margin: 6px 14px 0;
+    }
+
+    body.v3 .st-footnote {
+        display: none;
+    }
+
+    body.v3 .st-legend {
+        margin-bottom: 18px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    body.v3 .st-overlay,
+    body.v3 .st-panel {
+        animation: none !important;
+        transition: none !important;
+    }
+}

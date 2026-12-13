@@ -6,27 +6,41 @@ from collections import defaultdict
 from datetime import datetime, timezone, timedelta
 
 
-YEAR = sys.argv[1] if len(sys.argv) > 1 else "2026"
-
-ARCHIVE_FILE = Path(f"data/archive-{YEAR}.json")
-
-CURRENT_GAMES_FILE = (
-    Path("data/games.json")
-    if YEAR == "2026"
-    else None
+# Season to generate. Defaults to the current year (Iceland uses UTC), so a
+# new season needs no code change: `python generate_standings.py 2024`
+# regenerates an old one.
+YEAR = (
+    sys.argv[1]
+    if len(sys.argv) > 1
+    else str(datetime.now(timezone.utc).year)
 )
 
-SPLIT_FIXTURES_FILE = (
-    Path("data/archive.json")
-    if YEAR == "2026"
-    else None
-)
+if not re.fullmatch(r"20\d{2}", YEAR):
+    raise SystemExit(f"Invalid season: {YEAR}")
 
-OUTPUT_FILE = (
-    Path("data/standings.json")
-    if YEAR == "2026"
-    else Path(f"data/standings-{YEAR}.json")
-)
+DATA_DIR = Path("data")
+
+ARCHIVE_FILE = DATA_DIR / f"archive-{YEAR}.json"
+
+# Fresh KSÍ data (a few days around today). Only its games from YEAR are
+# used, so it never leaks into another season.
+CURRENT_GAMES_FILE = DATA_DIR / "games.json"
+
+# All seasons' fixtures; filtered to YEAR for split-league membership.
+SPLIT_FIXTURES_FILE = DATA_DIR / "archive.json"
+
+MATCH_REPORTS_DIR = DATA_DIR / "match-reports"
+
+# One file per season. standings.json is a copy of the newest season with
+# a table (kept for pages that read it directly), and standings-index.json
+# lists every season with a table for the season selector.
+OUTPUT_FILE = DATA_DIR / f"standings-{YEAR}.json"
+LATEST_FILE = DATA_DIR / "standings.json"
+INDEX_FILE = DATA_DIR / "standings-index.json"
+
+
+def is_season_game(game):
+    return str(game.get("date") or "").startswith(f"{YEAR}-")
 
 
 # ============================================================
@@ -46,6 +60,13 @@ def clean_competition_name(name):
     return name.strip()
 
 
+# Second phases that continue the regular-season table (KSÍ carries the
+# points over): the Besta deild split and the 2. deild kvenna final groups.
+SPLIT_SUFFIX = re.compile(
+    r" - (Efri hluti|Neðri hluti|[A-Z] úrslit)$"
+)
+
+
 def get_split_base_competition(competition):
     """
     Examples:
@@ -55,14 +76,15 @@ def get_split_base_competition(competition):
 
     Besta deild kvenna - Neðri hluti
         -> Besta deild kvenna
+
+    2. deild kvenna - A úrslit
+        -> 2. deild kvenna
     """
 
-    for suffix in (
-        " - Efri hluti",
-        " - Neðri hluti",
-    ):
-        if competition.endswith(suffix):
-            return competition[:-len(suffix)].strip()
+    match = SPLIT_SUFFIX.search(competition)
+
+    if match:
+        return competition[:match.start()].strip()
 
     return None
 
@@ -145,6 +167,62 @@ def game_is_live(game):
 
 
 # ============================================================
+# AWARDED RESULTS
+# ============================================================
+
+def result_from_match_report(game):
+    """
+    KSÍ's fixture feed leaves the score empty for an awarded result
+    (e.g. a 3–0 forfeit), while the match report carries the official
+    result. KSÍ's own standings count these matches.
+    """
+
+    if game.get("status") != "PLAYED":
+        return None
+
+    report_file = MATCH_REPORTS_DIR / f"{game.get('id')}.json"
+
+    if not report_file.exists():
+        return None
+
+    try:
+        with open(report_file, "r", encoding="utf-8") as f:
+            report = json.load(f)
+    except (OSError, ValueError):
+        return None
+
+    if report.get("liveStatus") != "PLAYED":
+        return None
+
+    home = (report.get("homeTeamResult") or {}).get("current")
+    away = (report.get("awayTeamResult") or {}).get("current")
+
+    if isinstance(home, int) and isinstance(away, int):
+        return home, away
+
+    return None
+
+
+def with_official_result(game):
+    if (
+        game.get("homeScore") is not None
+        and game.get("awayScore") is not None
+    ):
+        return game
+
+    result = result_from_match_report(game)
+
+    if not result:
+        return game
+
+    return {
+        **game,
+        "homeScore": result[0],
+        "awayScore": result[1],
+    }
+
+
+# ============================================================
 # DATA LOADING
 # ============================================================
 
@@ -163,15 +241,12 @@ def load_all_games():
         for game in archive_data.get("games", []):
             game_id = game.get("id")
 
-            if game_id is not None:
+            if game_id is not None and is_season_game(game):
                 games_by_id[game_id] = game
 
     # Fresh/current KSÍ data overwrites old versions
     # of the same match.
-    if (
-        CURRENT_GAMES_FILE
-        and CURRENT_GAMES_FILE.exists()
-    ):
+    if CURRENT_GAMES_FILE.exists():
         with open(
             CURRENT_GAMES_FILE,
             "r",
@@ -182,17 +257,17 @@ def load_all_games():
         for game in current_data.get("games", []):
             game_id = game.get("id")
 
-            if game_id is not None:
+            if game_id is not None and is_season_game(game):
                 games_by_id[game_id] = game
 
-    return list(games_by_id.values())
+    return [
+        with_official_result(game)
+        for game in games_by_id.values()
+    ]
 
 
 def load_split_fixture_games():
-    if (
-        not SPLIT_FIXTURES_FILE
-        or not SPLIT_FIXTURES_FILE.exists()
-    ):
+    if not SPLIT_FIXTURES_FILE.exists():
         return []
 
     with open(
@@ -572,22 +647,75 @@ def generate_standings():
             competition
         ] = table
 
+    if not output and not OUTPUT_FILE.exists():
+        # A season without results yet (e.g. in January): no empty file.
+        print(f"No results for {YEAR} yet; no standings file written")
+    else:
+        write_json(OUTPUT_FILE, output)
+
+        print(
+            "Standings generated successfully: "
+            f"{OUTPUT_FILE}"
+        )
+
+    update_season_index()
+
+
+# ============================================================
+# SEASON INDEX
+# ============================================================
+
+def write_json(path, data):
+    # LF line endings on every platform, so a local run matches CI.
     with open(
-        OUTPUT_FILE,
+        path,
         "w",
         encoding="utf-8",
+        newline="\n",
     ) as f:
         json.dump(
-            output,
+            data,
             f,
             ensure_ascii=False,
             indent=2,
         )
 
-    print(
-        "Standings generated successfully: "
-        f"{OUTPUT_FILE}"
+
+def update_season_index():
+    """
+    List every season that has at least one table, newest first, and keep
+    standings.json as a copy of the newest one. A new season without
+    matches yet (e.g. in January) does not replace the previous season.
+    """
+
+    seasons = {}
+
+    for path in DATA_DIR.glob("standings-*.json"):
+        match = re.fullmatch(r"standings-(\d{4})\.json", path.name)
+
+        if not match:
+            continue
+
+        with open(path, "r", encoding="utf-8") as f:
+            data = json.load(f)
+
+        if any(isinstance(table, list) and table for table in data.values()):
+            seasons[match.group(1)] = data
+
+    ordered = sorted(seasons, reverse=True)
+
+    write_json(
+        INDEX_FILE,
+        {
+            "current": ordered[0] if ordered else None,
+            "seasons": ordered,
+        },
     )
+
+    if ordered:
+        write_json(LATEST_FILE, seasons[ordered[0]])
+
+    print(f"Standings seasons: {', '.join(ordered) or 'none'}")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,297 @@
+"use strict";
+
+// =====================================================
+// DÓMARAR v3 – DESKTOP SIDEBAR
+//
+// Read-only. Everything here is derived from data the
+// site already loads:
+//   - upcomingGames / allGames  (data/games.json via app.js)
+//   - refereeProfiles           (js/referee-profile.js)
+//
+// Layout: from 1440px Dómarar dagsins sits in the left column
+// (#sidebar-left) and Næstu leikir in the right (#sidebar);
+// from 1100px to 1439px both panels share the right column.
+// Referee statistics live on Hverjir dæma hvar?, not here.
+//
+// Standings and the competition list are not repeated here:
+// standings stay one click away (menu, Stöðutöflur, the
+// competition link on every card) and the competition
+// chips above the day selector filter the day's matches.
+//
+// Nothing is calculated that the data does not already
+// contain; we only count, filter and sort.
+// =====================================================
+
+(function () {
+
+    const sidebar = document.getElementById("sidebar");
+
+    if (!sidebar) return;
+
+    const desktopQuery = window.matchMedia("(min-width: 1100px)");
+
+    // Three columns only where they fit without squeezing the cards.
+    const wideQuery = window.matchMedia("(min-width: 1440px)");
+    const leftSidebar = document.getElementById("sidebar-left");
+
+    let showAllReferees = false;
+    let renderQueued = false;
+
+
+    // -------------------------------------------------
+    // Helpers
+    // -------------------------------------------------
+
+    function getInitials(name = "") {
+        const parts = name.trim().split(/\s+/).filter(Boolean);
+
+        if (parts.length === 0) return "?";
+
+        const first = parts[0].charAt(0);
+        const last = parts.length > 1 ? parts[parts.length - 1].charAt(0) : "";
+
+        return (first + last).toUpperCase();
+    }
+
+    function createAvatar(name) {
+        const profile =
+            typeof refereeProfiles !== "undefined"
+                ? refereeProfiles[name]
+                : null;
+
+        if (profile?.image) {
+            return `<img class="sb-avatar" src="${escapeHtml(profile.image)}" alt="" loading="lazy">`;
+        }
+
+        return `<span class="sb-avatar sb-avatar-initials" aria-hidden="true">${escapeHtml(getInitials(name))}</span>`;
+    }
+
+    function getSelectedDayGames() {
+        const dateKey = getDateKey(getDateForOffset(selectedDayOffset));
+
+        return upcomingGames
+            .filter(game => getGameDateKey(game.date) === dateKey)
+            .filter(game =>
+                selectedGender === "all" || game.gender === selectedGender
+            )
+            .sort((a, b) => new Date(a.date) - new Date(b.date));
+    }
+
+    function getTabIndexForGame(game) {
+        const key = getGameDateKey(game.date);
+
+        return [-2, -1, 0, 1, 2].findIndex(
+            offset => getDateKey(getDateForOffset(offset)) === key
+        );
+    }
+
+    // Genitive weekday names: "Dómarar laugardagsins"
+    const WEEKDAY_GENITIVE = [
+        "sunnudagsins", "mánudagsins", "þriðjudagsins", "miðvikudagsins",
+        "fimmtudagsins", "föstudagsins", "laugardagsins"
+    ];
+
+    // The heading follows the selected day, so it is obvious
+    // when another day than today is shown.
+    function getDayPanelTitle() {
+        if (selectedDayOffset === 0) return "Dómarar dagsins";
+        if (selectedDayOffset === 1) return "Dómarar á morgun";
+        if (selectedDayOffset === -1) return "Dómarar í gær";
+
+        return `Dómarar ${WEEKDAY_GENITIVE[getDateForOffset(selectedDayOffset).getDay()]}`;
+    }
+
+    function panel(title, body, options = {}) {
+        return `
+            <section class="sb-panel${options.className ? " " + options.className : ""}">
+                <header class="sb-panel-head">
+                    <h2 class="sb-panel-title">${title}</h2>
+                    ${options.meta ? `<span class="sb-panel-meta">${options.meta}</span>` : ""}
+                </header>
+                ${body}
+            </section>
+        `;
+    }
+
+
+    // -------------------------------------------------
+    // Panel: the selected day's referees, in kickoff order
+    // -------------------------------------------------
+
+    function renderDayPanel() {
+        const games = getSelectedDayGames();
+        const dateText = formatIcelandicDate(
+            getDateForOffset(selectedDayOffset).toISOString()
+        );
+
+        const referees = games
+            .map(game => ({
+                game,
+                referee: (game.officials || []).find(
+                    official =>
+                        (official.role || "").trim().toLowerCase() === "dómari"
+                )
+            }))
+            .filter(item => item.referee?.name)
+            .sort((a, b) =>
+                new Date(a.game.date) - new Date(b.game.date) ||
+                a.referee.name.localeCompare(b.referee.name, "is")
+            );
+
+        const visibleLimit = 8;
+        const canCollapse = referees.length > visibleLimit + 1;
+
+        const refereeList = referees.length
+            ? `
+                <ul class="sb-referee-list${canCollapse && !showAllReferees ? " is-collapsed" : ""}">
+                    ${referees.map(({ game, referee }, index) => `
+                        <li${canCollapse && index >= visibleLimit ? ' class="sb-extra"' : ""}>
+                            <button
+                                type="button"
+                                class="sb-referee"
+                                data-search-term="${escapeHtml(referee.name)}"
+                            >
+                                ${createAvatar(referee.name)}
+                                <span class="sb-referee-text">
+                                    <span class="sb-referee-name">${escapeHtml(referee.name)}</span>
+                                    <span class="sb-referee-game">
+                                        ${escapeHtml(game.home)} – ${escapeHtml(game.away)}
+                                    </span>
+                                </span>
+                                <span class="sb-referee-time">${formatTime(game.date)}</span>
+                            </button>
+                        </li>
+                    `).join("")}
+                </ul>
+                ${
+                    canCollapse
+                        ? `<div class="sb-links">
+                               <button type="button" class="sb-link" data-sb-toggle-referees>
+                                   ${showAllReferees ? 'Sýna færri <span class="v3-chevron is-inline is-up" aria-hidden="true"></span>' : `Sýna alla (${referees.length}) <span class="v3-chevron is-inline" aria-hidden="true"></span>`}
+                               </button>
+                           </div>`
+                        : ""
+                }
+            `
+            : `<p class="sb-empty">${
+                games.length
+                    ? "Dómarar hafa ekki verið birtir fyrir leiki dagsins."
+                    : "Engir dómarar skráðir þennan dag."
+            }</p>`;
+
+        return panel(
+            escapeHtml(getDayPanelTitle()),
+            refereeList,
+            { meta: escapeHtml(dateText), className: "sb-panel-day" }
+        );
+    }
+
+
+    // -------------------------------------------------
+    // Panel: upcoming matches
+    // -------------------------------------------------
+
+    function renderUpcomingPanel() {
+        const now = new Date();
+        const selectedKey = getDateKey(getDateForOffset(selectedDayOffset));
+
+        const upcoming = upcomingGames
+            .filter(game => new Date(game.date) >= now)
+            .filter(game => getGameDateKey(game.date) !== selectedKey)
+            .filter(game =>
+                selectedGender === "all" || game.gender === selectedGender
+            )
+            .sort((a, b) => new Date(a.date) - new Date(b.date))
+            .slice(0, 5);
+
+        const body = upcoming.length
+            ? `
+                <ul class="sb-list">
+                    ${upcoming.map(game => {
+                        const tabIndex = getTabIndexForGame(game);
+                        const tag = tabIndex >= 0 ? "button" : "div";
+                        const attrs = tabIndex >= 0
+                            ? `type="button" data-jump-tab="${tabIndex}"`
+                            : "";
+
+                        return `
+                            <li>
+                                <${tag} class="sb-upcoming" ${attrs}>
+                                    <span class="sb-upcoming-when">
+                                        <span>${formatIcelandicDate(game.date)}</span>
+                                        <strong>${formatTime(game.date)}</strong>
+                                    </span>
+                                    <span class="sb-upcoming-teams">
+                                        ${escapeHtml(game.home)} – ${escapeHtml(game.away)}
+                                    </span>
+                                    <span class="sb-upcoming-comp">
+                                        ${escapeHtml(cleanCompetitionName(game.competition))}
+                                    </span>
+                                </${tag}>
+                            </li>
+                        `;
+                    }).join("")}
+                </ul>
+            `
+            : `<p class="sb-empty">Engir leikir eru skráðir hjá KSÍ næstu daga.</p>`;
+
+        return panel("Næstu leikir", body);
+    }
+
+
+    // -------------------------------------------------
+    // Render
+    // -------------------------------------------------
+
+    function renderSidebar() {
+        renderQueued = false;
+
+        if (!desktopQuery.matches) {
+            sidebar.innerHTML = "";
+            if (leftSidebar) leftSidebar.innerHTML = "";
+            return;
+        }
+
+        const useLeft = Boolean(leftSidebar) && wideQuery.matches;
+
+        if (leftSidebar) leftSidebar.innerHTML = useLeft ? renderDayPanel() : "";
+
+        sidebar.innerHTML =
+            (useLeft ? "" : renderDayPanel()) +
+            renderUpcomingPanel();
+    }
+
+    function queueRender() {
+        if (renderQueued) return;
+
+        renderQueued = true;
+        requestAnimationFrame(renderSidebar);
+    }
+
+
+    // Re-render whenever app.js re-renders the games list
+    // (day change, gender/competition filter, search, data load).
+    new MutationObserver(queueRender).observe(
+        document.getElementById("games-container"),
+        { childList: true }
+    );
+
+    desktopQuery.addEventListener("change", queueRender);
+    wideQuery.addEventListener("change", queueRender);
+
+
+    // -------------------------------------------------
+    // Sidebar-only interactions
+    // -------------------------------------------------
+
+    document.addEventListener("click", event => {
+        if (event.target.closest("[data-sb-toggle-referees]")) {
+            showAllReferees = !showAllReferees;
+            renderSidebar();
+        }
+    });
+
+
+    queueRender();
+
+})();

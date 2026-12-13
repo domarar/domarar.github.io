@@ -1,0 +1,3421 @@
+/* =====================================================
+   DÓMARAR 3.0 – shared styles
+
+   Loaded after the existing stylesheets. Everything is
+   scoped to body.v3 (all pages that opt in) or
+   body.v3-home (the match page), so the existing overlays
+   (match report, referee profile, standings, VS card)
+   keep their current styles.
+   ===================================================== */
+
+
+/* -----------------------------------------------------
+   TOKENS
+----------------------------------------------------- */
+
+body.v3 {
+    /* Iteration 5: separation through surface steps, not outlines.
+       bg (page) → surface (cards) → surface-2 (inset panels, soft
+       buttons) → surface-3 (active / selected). */
+    --v3-bg: #0b0e11;
+    --v3-surface: #14181c;
+    --v3-surface-hover: #171c21;
+    --v3-surface-2: #1b2026;
+    --v3-surface-3: #252b32;
+    --v3-header: rgba(16, 19, 23, 0.86);
+    /* Lines are kept only for data tables (standings). */
+    --v3-line: rgba(255, 255, 255, 0.06);
+    --v3-line-strong: rgba(255, 255, 255, 0.12);
+    --v3-shadow-pop: 0 20px 50px rgba(0, 0, 0, 0.5);
+    /* Round 2: higher-contrast secondary text.
+       On #15191d: text-2 ≈ 10:1, text-3 ≈ 6:1 (WCAG AA ≥ 4.5). */
+    --v3-text: #f3f5f6;
+    --v3-text-2: #c3cad0;
+    --v3-text-3: #949da5;
+    --v3-accent: #3ecf6e;
+    --v3-accent-text: #6ee293;
+    --v3-accent-soft: rgba(62, 207, 110, 0.12);
+    --v3-accent-line: rgba(62, 207, 110, 0.42);
+    --v3-radius: 18px;
+    --v3-radius-md: 14px;
+    --v3-radius-sm: 10px;
+    --v3-dock-height: 60px;
+    --v3-font:
+        -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI",
+        Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+
+/* -----------------------------------------------------
+   BASE – removes the stadium photo on every v3 page
+----------------------------------------------------- */
+
+html:has(body.v3),
+body.v3 {
+    background: #0b0e11;
+}
+
+body.v3 {
+    color: var(--v3-text);
+    font-family: var(--v3-font);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+}
+
+body.v3::before {
+    content: none;
+    display: none;
+    background: none;
+}
+
+/* Keyboard focus: one clear ring everywhere. Outlines were
+   removed from the containers, never from focus. */
+body.v3 :focus-visible {
+    outline: 2px solid var(--v3-accent);
+    outline-offset: 2px;
+}
+
+
+/* =====================================================
+   MATCH PAGE (index.html)
+   ===================================================== */
+
+body.v3-home {
+    padding-bottom: 0 !important;
+}
+
+body.v3-home .bottom-nav {
+    display: none !important;
+}
+
+
+/* -----------------------------------------------------
+   HEADER
+----------------------------------------------------- */
+
+body.v3 .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 70;
+    margin: 0;
+    display: block;
+    padding-top: env(safe-area-inset-top);
+    background: var(--v3-header);
+    border-bottom: 0;
+    backdrop-filter: saturate(140%) blur(16px);
+    -webkit-backdrop-filter: saturate(140%) blur(16px);
+}
+
+body.v3 .site-header-inner {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 12px 32px;
+    display: flex;
+    align-items: center;
+    gap: 32px;
+}
+
+body.v3 .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: inherit;
+    text-decoration: none;
+}
+
+body.v3 .brand-logo {
+    width: 42px;
+    height: 42px;
+    border-radius: 10px;
+    box-shadow: none;
+    flex-shrink: 0;
+}
+
+body.v3 .brand-logo img {
+    width: 42px;
+    height: 42px;
+    border-radius: 10px;
+}
+
+body.v3 .brand h1 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: 0.09em;
+    line-height: 1.1;
+}
+
+body.v3 .brand p {
+    margin: 2px 0 0;
+    color: var(--v3-text-3);
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.01em;
+}
+
+body.v3 .site-nav {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+body.v3 .site-nav-link {
+    appearance: none;
+    padding: 8px 14px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--v3-text-2);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    text-decoration: none;
+    cursor: pointer;
+    transition: color 140ms ease, background 140ms ease;
+}
+
+body.v3 .site-nav-link:hover {
+    color: var(--v3-text);
+    background: rgba(255, 255, 255, 0.04);
+}
+
+body.v3 .site-nav-link.active {
+    color: var(--v3-text);
+    background: var(--v3-surface-2);
+    box-shadow: none;
+}
+
+/* (i): opens Um Dómarar. Same box and place as the former menu button;
+   a plain outlined icon, no background or border. */
+body.v3 .info-button {
+    display: grid;
+    place-items: center;
+    flex: none;
+    margin-left: auto;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--v3-radius-sm);
+    background: transparent;
+    color: var(--v3-text-2);
+    cursor: pointer;
+    transition: color 140ms ease;
+}
+
+body.v3 .info-button:hover,
+body.v3 .info-button[aria-expanded="true"] {
+    color: var(--v3-text);
+}
+
+body.v3 .info-button:focus-visible {
+    outline: 2px solid var(--v3-accent);
+    outline-offset: 2px;
+}
+
+body.v3 .info-icon {
+    width: 24px;
+    height: 24px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.75;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+body.v3 .info-icon .info-icon-dot {
+    fill: currentColor;
+    stroke-width: 1.5;
+}
+
+/* Wide desktops: the header follows the homepage's three columns
+   (300px | matches | 300px), so the logo sits on the page's left edge,
+   "Leikir" starts where the match cards start and the (i) button ends
+   on the right edge. Both main pages use the same grid, so nothing moves
+   when switching sections. */
+@media (min-width: 1440px) {
+    body.v3 .site-header-inner {
+        display: grid;
+        grid-template-columns: 300px minmax(0, 1fr) 300px;
+        column-gap: 28px;
+        max-width: 1720px;
+    }
+
+    body.v3 .info-button {
+        justify-self: end;
+        margin-left: 0;
+    }
+}
+
+
+/* -----------------------------------------------------
+   LAYOUT
+----------------------------------------------------- */
+
+body.v3-home .layout {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 28px 32px 48px;
+}
+
+body.v3-home .app {
+    width: auto;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    min-width: 0;
+    /* style.css gives .app z-index: 1 (to sit above the old photo).
+       That would trap overlays rendered inside it (referee profile)
+       beneath the sticky header, so release the stacking context. */
+    z-index: auto;
+}
+
+body.v3-home .sidebar {
+    display: none;
+}
+
+@media (min-width: 1100px) {
+    body.v3-home .layout {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 320px;
+        gap: 32px;
+        align-items: start;
+    }
+
+    body.v3-home .sidebar {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        min-width: 0;
+    }
+}
+
+@media (max-width: 1099px) {
+    body.v3-home .layout {
+        max-width: 760px;
+    }
+}
+
+/* Tablet: the same links, a little tighter */
+@media (min-width: 768px) and (max-width: 1099px) {
+    body.v3 .site-header-inner {
+        gap: 20px;
+    }
+
+    body.v3 .site-nav-link {
+        padding: 8px 12px;
+    }
+}
+
+/* Three-column homepage on wide desktops.
+   The left column is only shown where all three columns fit
+   without squeezing the match cards; below 1440px the page
+   falls back to the normal two-column / tablet / mobile layout. */
+body.v3-home .sidebar-left {
+    display: none;
+}
+
+@media (min-width: 1440px) {
+    body.v3-home .layout {
+        max-width: 1720px;
+        grid-template-columns: 300px minmax(0, 1fr) 300px;
+        grid-template-areas: "left main right";
+        gap: 28px;
+    }
+
+    body.v3-home .app {
+        grid-area: main;
+    }
+
+    body.v3-home #sidebar {
+        grid-area: right;
+    }
+
+    body.v3-home .sidebar-left {
+        grid-area: left;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        min-width: 0;
+    }
+
+    /* body.v3.v3-home: beats the later 1400px footer rule */
+    body.v3.v3-home .site-header-inner,
+    body.v3.v3-home .site-footer {
+        max-width: 1720px;
+    }
+}
+
+
+/* -----------------------------------------------------
+   SEARCH
+----------------------------------------------------- */
+
+body.v3-home .search-row {
+    margin: 0 0 14px;
+}
+
+body.v3-home .search-box {
+    height: 50px;
+    padding: 0 16px;
+    border: 0;
+    border-radius: var(--v3-radius-md);
+    background: var(--v3-surface);
+    transition: background-color 140ms ease, box-shadow 140ms ease;
+}
+
+body.v3-home .search-box:hover {
+    background: var(--v3-surface-hover);
+    border-color: transparent;
+}
+
+/* Typing: lighter field plus a visible focus ring */
+body.v3-home .search-box:has(input:focus) {
+    border-color: transparent;
+    background: var(--v3-surface-2);
+    box-shadow: 0 0 0 2px var(--v3-accent-line);
+}
+
+body.v3-home .search-box input:focus-visible {
+    outline: none;
+}
+
+body.v3-home .search-box span {
+    color: var(--v3-text-3);
+    font-size: 19px;
+}
+
+body.v3-home .search-box input {
+    font-size: 16px;
+    color: var(--v3-text);
+}
+
+/* The field must stay dark when typing, autofilling or when the
+   browser restores a previous value: native search inputs and the
+   autofill highlight otherwise paint a light background. */
+body.v3 {
+    color-scheme: dark;
+}
+
+body.v3-home .search-box input,
+body.v3-home .search-box input:focus {
+    -webkit-appearance: none;
+    appearance: none;
+    background: transparent;
+    background-color: transparent;
+    caret-color: var(--v3-accent);
+}
+
+body.v3-home .search-box input:-webkit-autofill,
+body.v3-home .search-box input:-webkit-autofill:hover,
+body.v3-home .search-box input:-webkit-autofill:focus,
+body.v3-home .search-box input:autofill {
+    -webkit-text-fill-color: var(--v3-text);
+    -webkit-box-shadow: 0 0 0 1000px var(--v3-surface-2) inset;
+    box-shadow: 0 0 0 1000px var(--v3-surface-2) inset;
+    caret-color: var(--v3-accent);
+    transition: background-color 600000s 0s, color 600000s 0s;
+}
+
+body.v3-home .search-box input::placeholder {
+    color: var(--v3-text-3);
+}
+
+body.v3-home .search-suggestions {
+    background: var(--v3-surface-2);
+    border: 0;
+    border-radius: var(--v3-radius-md);
+    box-shadow: var(--v3-shadow-pop);
+}
+
+body.v3-home .search-backdrop {
+    background: rgba(0, 0, 0, 0.5);
+}
+
+
+/* -----------------------------------------------------
+   CONTROLS: gender + standings + competition filter
+----------------------------------------------------- */
+
+body.v3-home .top-controls-row {
+    margin: 0 0 12px;
+    gap: 8px;
+}
+
+body.v3-home .gender-dropdown-button,
+body.v3-home .standings-main-button {
+    height: 36px;
+    border: 0;
+    border-radius: var(--v3-radius-sm);
+    background: var(--v3-surface);
+    color: var(--v3-text);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+body.v3-home .gender-dropdown-button {
+    width: auto;
+    min-width: 128px;
+    padding: 0 12px 0 14px;
+    gap: 10px;
+}
+
+body.v3-home .gender-dropdown-button > span:first-child {
+    text-align: left;
+}
+
+body.v3-home .gender-dropdown-button:hover,
+body.v3-home .standings-main-button:hover {
+    background: var(--v3-surface-2);
+}
+
+body.v3-home .gender-dropdown-arrow {
+    border-color: var(--v3-text-3);
+}
+
+body.v3-home .gender-dropdown-menu {
+    width: 160px;
+    background: var(--v3-surface-2);
+    border: 0;
+    border-radius: var(--v3-radius-md);
+    box-shadow: var(--v3-shadow-pop);
+}
+
+body.v3-home .gender-dropdown-option {
+    font-weight: 600;
+    border-radius: 8px;
+}
+
+body.v3-home .gender-dropdown-option.active {
+    background: var(--v3-surface-3);
+    color: var(--v3-text);
+}
+
+body.v3-home .standings-main-button {
+    padding: 0 12px;
+}
+
+body.v3-home .standings-main-button::before {
+    color: var(--v3-text-3);
+    font-size: 14px;
+}
+
+body.v3-home .standings-main-button .standings-button-arrow {
+    color: var(--v3-text-3);
+}
+
+/* On desktop the header nav already offers Stöðutöflur */
+@media (min-width: 1100px) {
+    body.v3-home .top-controls-row .standings-main-button {
+        display: none;
+    }
+}
+
+body.v3-home .competition-filter {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0 0 14px;
+}
+
+body.v3-home .competition-filter[hidden] {
+    display: none;
+}
+
+body.v3-home .competition-chip {
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 34px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--v3-surface);
+    color: var(--v3-text-2);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background 140ms ease, color 140ms ease;
+}
+
+body.v3-home .competition-chip:hover {
+    color: var(--v3-text);
+    background: var(--v3-surface-2);
+}
+
+/* Selected: inverted (light) chip instead of a green outline */
+body.v3-home .competition-chip.active,
+body.v3-home .competition-chip.active:hover {
+    background: var(--v3-text);
+    color: #0b0e11;
+}
+
+body.v3-home .competition-chip-count {
+    color: var(--v3-text-3);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+}
+
+body.v3-home .competition-chip.active .competition-chip-count {
+    color: rgba(11, 14, 17, 0.6);
+}
+
+
+/* -----------------------------------------------------
+   DATE TABS – desktop / tablet: segmented control
+----------------------------------------------------- */
+
+body.v3-home .date-tabs {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 0;
+    margin: 0 0 24px;
+    padding: 5px;
+    border: 0;
+    border-radius: var(--v3-radius-md);
+    background: var(--v3-surface);
+    overflow: hidden;
+}
+
+body.v3-home .date-tab {
+    position: relative;
+    z-index: 1;
+    padding: 10px 4px;
+    border: 0;
+    border-radius: var(--v3-radius-sm);
+    background: transparent;
+    color: var(--v3-text-2);
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+body.v3-home .date-tab strong {
+    font-weight: 600;
+    font-size: 14px;
+}
+
+body.v3-home .date-tab span {
+    margin-top: 2px;
+    color: var(--v3-text-3);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+}
+
+body.v3-home .date-tab:not(.active):hover {
+    background: rgba(255, 255, 255, 0.03);
+    color: var(--v3-text);
+    border-color: transparent;
+}
+
+body.v3-home .date-tab.active,
+body.v3-home .date-tab.active:hover {
+    background: transparent;
+    border-color: transparent;
+    color: var(--v3-text);
+    border-radius: var(--v3-radius-sm) !important;
+}
+
+/* Selected day: a solid green pill (the site accent) with dark text –
+   the strongest element in the picker. A gentle top-to-bottom shade
+   and a soft green glow keep it from looking flat. */
+body.v3-home .date-tab.active strong {
+    color: #07140c;
+    font-weight: 700;
+}
+
+body.v3-home .date-tab.active span {
+    color: rgba(7, 20, 12, 0.72);
+    font-weight: 600;
+}
+
+/* The "Í dag" dot turns dark on the green pill */
+body.v3-home .date-tab.today-tab.active strong::after {
+    background: #07140c;
+}
+
+body.v3-home .date-tab.today-tab::before,
+body.v3-home .date-tab.today-tab.active::before {
+    content: none;
+    display: none;
+}
+
+/* "Í dag" marker */
+body.v3-home .date-tab.today-tab strong::after {
+    content: "";
+    display: inline-block;
+    width: 5px;
+    height: 5px;
+    margin-left: 5px;
+    vertical-align: middle;
+    border-radius: 50%;
+    background: var(--v3-accent);
+}
+
+body.v3-home .date-tab-active-indicator {
+    top: 5px;
+    background: linear-gradient(180deg, #4fd97f 0%, #36c266 100%);
+    box-shadow:
+        0 4px 14px rgba(62, 207, 110, 0.28),
+        inset 0 1px 0 rgba(255, 255, 255, 0.22);
+    border-radius: var(--v3-radius-sm);
+}
+
+/* Inside the clipped segmented control the ring sits inside */
+/* Search results belong to no day: no tab is active, so the
+   highlight is hidden until a day is chosen again (as in
+   production, choosing a day leaves the search). */
+body.v3-home.is-searching .date-tab-active-indicator {
+    opacity: 0;
+}
+
+body.v3-home .date-tab:focus-visible {
+    outline: 2px solid var(--v3-accent);
+    outline-offset: -2px;
+    border-radius: var(--v3-radius-sm);
+}
+
+/* A green ring would vanish on the green pill */
+body.v3-home .date-tab.active:focus-visible {
+    outline-color: #ffffff;
+}
+
+
+/* -----------------------------------------------------
+   DAY HEADER + COMPETITION GROUPS
+----------------------------------------------------- */
+
+body.v3-home .day-header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 0 0 16px;
+}
+
+body.v3-home .day-title {
+    margin: 0;
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+}
+
+body.v3-home .day-title-date {
+    color: var(--v3-text-3);
+    font-size: 14px;
+    font-weight: 500;
+    letter-spacing: 0;
+}
+
+/* Phone-only second line of the day heading (see MOBILE) */
+body.v3-home .day-subline {
+    display: none;
+}
+
+body.v3-home .day-count {
+    color: var(--v3-text-3);
+    font-size: 13px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+/* ---- Desktop day filter: "Allir leikir" on the right of the heading ---- */
+@media (min-width: 768px) {
+    body.v3-home .day-header:has(.day-filter) {
+        gap: 10px;
+        position: relative;
+        z-index: 20;
+        align-items: center;
+        justify-content: flex-start;
+    }
+
+    body.v3-home .day-header:has(.day-filter) .day-count::before {
+        content: "·";
+        margin-right: 10px;
+        color: var(--v3-text-3);
+    }
+}
+
+body.v3-home .day-filter {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-left: auto;
+}
+
+body.v3-home .day-filter-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 36px;
+    max-width: 320px;
+    padding: 0 12px;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    background: var(--v3-surface);
+    color: var(--v3-text);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+body.v3-home .day-filter-button:hover,
+body.v3-home .day-filter.open .day-filter-button {
+    background: var(--v3-surface-2);
+}
+
+body.v3-home .day-filter-icon {
+    width: 15px;
+    height: 15px;
+    flex: 0 0 auto;
+    fill: none;
+    stroke: var(--v3-text-3);
+    stroke-width: 1.8;
+    stroke-linecap: round;
+}
+
+body.v3-home .day-filter-label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+body.v3-home .day-filter-arrow {
+    width: 6px;
+    height: 6px;
+    flex: 0 0 auto;
+    margin: -3px 2px 0 2px;
+    border-right: 1.6px solid var(--v3-text-3);
+    border-bottom: 1.6px solid var(--v3-text-3);
+    transform: rotate(45deg);
+    transition: transform 140ms ease;
+}
+
+body.v3-home .day-filter.open .day-filter-arrow {
+    margin-top: 3px;
+    transform: rotate(-135deg);
+}
+
+/* Active filter: green, with a one-click reset next to it */
+body.v3-home .day-filter.is-active .day-filter-button {
+    border-color: rgba(62, 207, 110, 0.32);
+    background: rgba(62, 207, 110, 0.12);
+    color: var(--v3-accent-text);
+}
+
+body.v3-home .day-filter.is-active .day-filter-button:hover,
+body.v3-home .day-filter.is-active.open .day-filter-button {
+    background: rgba(62, 207, 110, 0.18);
+}
+
+body.v3-home .day-filter.is-active .day-filter-icon,
+body.v3-home .day-filter.is-active .day-filter-arrow {
+    stroke: var(--v3-accent-text);
+    border-color: var(--v3-accent-text);
+}
+
+body.v3-home .day-filter-clear {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--v3-text-3);
+    cursor: pointer;
+}
+
+body.v3-home .day-filter-clear svg {
+    width: 14px;
+    height: 14px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+}
+
+body.v3-home .day-filter-clear:hover {
+    background: var(--v3-surface-2);
+    color: var(--v3-text);
+}
+
+body.v3-home .day-filter-menu {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    width: 310px;
+    max-height: min(70vh, 520px);
+    overflow-y: auto;
+    padding: 6px;
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: var(--v3-radius-md);
+    background: var(--v3-surface-2);
+    box-shadow: var(--v3-shadow-pop);
+}
+
+body.v3-home .day-filter-menu[hidden] {
+    display: none;
+}
+
+body.v3-home .day-filter-heading {
+    margin: 0;
+    padding: 12px 10px 4px;
+    color: var(--v3-text-3);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+body.v3-home .day-filter-option {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 38px;
+    padding: 6px 10px;
+    border: 0;
+    border-radius: 9px;
+    background: transparent;
+    color: var(--v3-text-2);
+    font: inherit;
+    font-size: 13.5px;
+    font-weight: 550;
+    text-align: left;
+    cursor: pointer;
+}
+
+body.v3-home .day-filter-option:hover,
+body.v3-home .day-filter-option:focus-visible {
+    background: var(--v3-surface-3);
+    color: var(--v3-text);
+    outline: none;
+}
+
+body.v3-home .day-filter-option-label {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+body.v3-home .day-filter-option-count {
+    color: var(--v3-text-3);
+    font-size: 12.5px;
+    font-variant-numeric: tabular-nums;
+}
+
+body.v3-home .day-filter-check {
+    width: 16px;
+    height: 16px;
+    flex: 0 0 auto;
+    border: 1.5px solid var(--v3-text-3);
+    border-radius: 50%;
+}
+
+body.v3-home .day-filter-option.is-selected {
+    color: var(--v3-text);
+    font-weight: 650;
+}
+
+body.v3-home .day-filter-option.is-selected .day-filter-check {
+    border-color: var(--v3-accent);
+    background: var(--v3-accent)
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4.5 8.2l2.3 2.3 4.7-4.9' fill='none' stroke='%2307140c' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+        center / 14px no-repeat;
+}
+
+body.v3-home .day-filter-option.is-selected .day-filter-option-count {
+    color: var(--v3-accent-text);
+}
+
+/* Desktop: search, then the day selector, then the cards. The gender
+   dropdown and competition chips are folded into the day filter. */
+@media (min-width: 768px) {
+    body.v3-home .top-controls-row,
+    body.v3-home .competition-filter {
+        display: none !important;
+    }
+}
+
+/* Without the header nav (768–1099px), keep Stöðutöflur next to search */
+@media (min-width: 768px) and (max-width: 1099px) {
+    body.v3-home .search-bar .standings-icon-button {
+        display: flex;
+    }
+
+    body.v3-home .search-bar .standings-icon-button:hover {
+        background: var(--v3-surface-2);
+    }
+}
+
+/* Matches stay grouped and ordered by competition, but without a
+   heading per group: every card names its competition. Groups add no
+   space of their own, so the gap between cards is the same everywhere
+   (the card's bottom margin). */
+body.v3-home .competition-group {
+    margin-top: 0;
+}
+
+
+/* -----------------------------------------------------
+   GAME CARD  (production card structure, v3 styling)
+
+   Phones (and any card narrower than 640px):
+   ┌ 19:15 · mið. 9. des.                     ⌖ Venue ┐
+   │              Competition ›                       │
+   │   (logo)           2 – 1            (logo)       │
+   │   Home team     Leikskýrsla →      Away team     │
+   │   Dómari  Name                                   │
+   │   AD1     Name  …  (one row per official)        │
+
+   Wide cards (≥ 640px):
+   ┌ 19:15 · mið. 9. des.   ● Competition ›   ⌖ Venue ┐
+   │        (logo)          2 – 1          (logo)     │
+   │        Home team    Leikskýrsla →   Away team    │
+   │                   DÓMARATEYMI                    │
+   │     ┌ DÓMARI              Main referee     ┐     │
+   │     └                                      ┘     │
+   │       Aðstoðardómari 1    Name                   │
+   │       Aðstoðardómari 2    Name  …                │
+
+   No outlines and one surface for the whole card: the
+   card is raised from the page by tone, and its parts
+   are grouped by spacing and typography only. Only the
+   score and the logos are heavy; everything else is
+   regular/medium weight in softer tones.
+----------------------------------------------------- */
+
+body.v3-home .fixture-card {
+    margin: 0 0 12px;
+    overflow: hidden;
+    border: 0;
+    border-radius: var(--v3-radius);
+    /* One surface, with a faint green light from the top edge */
+    background-color: var(--v3-surface);
+    background-image: radial-gradient(
+        120% 70% at 50% 0%,
+        rgba(62, 207, 110, 0.065),
+        transparent 70%
+    );
+    box-shadow: none;
+    transition: background-color 160ms ease;
+    /* The card lays itself out by its own width (desktop column,
+       tablet, search results) rather than the viewport. */
+    container-type: inline-size;
+    container-name: card;
+}
+
+body.v3-home .fixture-card:hover {
+    background-color: var(--v3-surface-hover);
+}
+
+/* A container cannot style itself, so the layout grid lives
+   on the inner wrapper. */
+body.v3-home .fixture-inner {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+}
+
+body.v3-home .fixture-main {
+    min-width: 0;
+    padding: 16px 20px 20px;
+}
+
+body.v3-home .fixture-meta {
+    width: 100%;
+    padding: 0;
+}
+
+/* ---- Time · date · venue ---- */
+body.v3-home .fixture-meta-top {
+    display: flex;
+    justify-content: flex-start;
+    align-items: baseline;
+    gap: 8px;
+    min-width: 0;
+}
+
+body.v3-home .fixture-when {
+    flex: none;
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    min-width: 0;
+}
+
+body.v3-home .fixture-time {
+    flex: none;
+    padding: 0;
+    background: none;
+    /* Kickoff: the card's headline, white for every match */
+    color: var(--v3-text);
+    font-size: 22px;
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: -0.01em;
+    font-variant-numeric: tabular-nums;
+    text-align: left;
+    white-space: nowrap;
+}
+
+
+body.v3-home .fixture-date {
+    flex: none;
+    display: block;
+    color: var(--v3-text-2);
+    font-size: 14px;
+    font-weight: 550;
+    white-space: nowrap;
+}
+
+body.v3-home .fixture-date::before {
+    content: "·";
+    margin-right: 8px;
+    color: var(--v3-text-3);
+}
+
+body.v3-home .fixture-venue {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    align-self: center;
+    gap: 5px;
+    color: var(--v3-text-2);
+    font-size: 13.5px;
+    font-weight: 500;
+    text-align: right;
+}
+
+body.v3-home .fixture-venue span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+body.v3-home .fixture-venue svg {
+    width: 14px;
+    height: 14px;
+    flex: none;
+    color: var(--v3-accent-text);
+}
+
+/* ---- Competition (opens standings) ---- */
+body.v3-home .fixture-competition-row {
+    display: flex;
+    justify-content: center;
+    width: 100%;
+    margin: 10px 0 0;
+}
+
+body.v3-home .fixture-competition-line {
+    display: none;
+}
+
+body.v3-home .fixture-competition {
+    display: block;
+    min-width: 0;
+    max-width: 88%;
+    padding: 4px 10px;
+    border: 0;
+    border-radius: 999px;
+    background: none;
+    color: var(--v3-text);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.3;
+    text-align: center;
+    text-wrap: balance;
+    cursor: pointer;
+    transition: background-color 140ms ease, color 140ms ease;
+}
+
+body.v3-home .fixture-competition:hover {
+    background: var(--v3-surface-2);
+    color: var(--v3-text);
+}
+
+/* Green dot before the competition, as on the original card */
+body.v3-home .fixture-competition .standings-trigger-dot {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    margin: 0 8px 0 0;
+    border-radius: 50%;
+    background: var(--v3-accent);
+    vertical-align: 0.12em;
+}
+
+body.v3-home .fixture-competition .standings-trigger-text {
+    min-width: 0;
+}
+
+body.v3-home .fixture-competition .standings-trigger-chevron {
+    display: inline;
+    margin-left: 5px;
+    color: var(--v3-accent-text);
+    font-size: 15px;
+    line-height: 1;
+}
+
+/* ---- Teams: home | score / VS | away ---- */
+body.v3-home .teams {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(112px, auto) minmax(0, 1fr);
+    align-items: start;
+    gap: 12px;
+    width: 100%;
+    padding: 16px 0 0;
+    text-align: center;
+}
+
+body.v3-home .team,
+body.v3-home .team-home {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    text-align: center;
+}
+
+body.v3-home .team-logo {
+    width: 64px;
+    height: 64px;
+    margin: 0;
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    color: var(--v3-text-2);
+    font-size: 20px;
+    font-weight: 750;
+}
+
+body.v3-home .team-logo:not(:has(img)) {
+    background: var(--v3-surface-3);
+}
+
+body.v3-home .team-logo img {
+    width: 62px;
+    height: 62px;
+    object-fit: contain;
+    filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.35));
+}
+
+body.v3-home .team-name {
+    max-width: 100%;
+    color: var(--v3-text);
+    font-size: 15.5px;
+    font-weight: 600;
+    line-height: 1.25;
+    overflow-wrap: normal;
+    word-break: normal;
+}
+
+/* Centre column: score or VS, then Leikskýrsla */
+body.v3-home .versus,
+body.v3-home .versus.score {
+    width: auto;
+    min-width: 112px;
+    min-height: 64px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    color: var(--v3-text);
+    font-size: 13px;
+    text-align: center;
+}
+
+body.v3-home .fixture-result-text {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+}
+
+body.v3-home .versus.score .fixture-result-text {
+    color: var(--v3-text);
+    font-size: 40px;
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.01em;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+body.v3-home .match-card-penalty-score {
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: var(--v3-surface-2);
+    color: var(--v3-text-2);
+    font-size: 11.5px;
+    font-weight: 500;
+    letter-spacing: 0;
+}
+
+body.v3-home .vs-button {
+    width: 48px;
+    height: 48px;
+    border: 0;
+    background: var(--v3-surface-2);
+    color: var(--v3-text-2);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    transform: none;
+    transition: background-color 140ms ease, color 140ms ease;
+}
+
+body.v3-home .vs-button:hover {
+    background: var(--v3-surface-3);
+    color: var(--v3-text);
+    transform: none;
+}
+
+/* Upcoming matches: "Samanburður →" alone in the centre column, centred
+   between the two teams, in exactly the Leikskýrsla pill style (dark fill,
+   secondary text, green arrow). It is also the .vs-button, so the
+   selectors below outrank the old round VS button styles. */
+body.v3-home .versus.is-upcoming {
+    align-self: stretch;
+    justify-content: center;
+}
+
+body.v3-home .vs-button.vs-compare-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    width: auto;
+    height: 30px;
+    margin: 0;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--v3-surface-2);
+    box-shadow: none;
+    color: var(--v3-text-2);
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 500;
+    letter-spacing: 0;
+    white-space: nowrap;
+    cursor: pointer;
+    transform: none;
+    transition: background-color 140ms ease, color 140ms ease;
+}
+
+body.v3-home .vs-compare-arrow {
+    color: var(--v3-accent-text);
+    transition: transform 140ms ease;
+}
+
+body.v3-home .vs-button.vs-compare-button:hover {
+    background: var(--v3-surface-3);
+    color: var(--v3-text);
+    transform: none;
+}
+
+body.v3-home .vs-button.vs-compare-button:active {
+    transform: none;
+}
+
+body.v3-home .vs-button.vs-compare-button:hover .vs-compare-arrow {
+    transform: translateX(2px);
+}
+
+body.v3-home .vs-button.vs-compare-button:focus-visible {
+    outline: 2px solid var(--v3-accent);
+    outline-offset: 2px;
+}
+
+/* Leikskýrsla: a soft filled pill, no outline */
+body.v3-home .match-report-button,
+body.v3-home .versus .match-report-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 30px;
+    margin: 0;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--v3-surface-2);
+    box-shadow: none;
+    color: var(--v3-text-2);
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+    transform: none;
+    transition: background-color 140ms ease;
+}
+
+body.v3-home .match-report-button:hover {
+    transform: none;
+    background: var(--v3-surface-3);
+    color: var(--v3-text);
+}
+
+body.v3-home .match-report-arrow {
+    width: auto;
+    height: auto;
+    background: transparent;
+    color: var(--v3-accent-text);
+    transition: transform 140ms ease;
+}
+
+body.v3-home .match-report-button:hover .match-report-arrow {
+    background: transparent;
+    transform: translateX(2px);
+}
+
+/* ---- Officials: same surface as the match, rows separated by spacing ---- */
+body.v3-home .officials {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: 2px;
+    margin: 0;
+    padding: 2px 20px 18px;
+    border: 0;
+    background: none;
+}
+
+body.v3-home .official-row {
+    position: relative;
+    display: grid;
+    grid-template-columns: 150px minmax(0, 1fr);
+    align-items: baseline;
+    column-gap: 14px;
+    min-width: 0;
+    margin: 0;
+    padding: 5px 0;
+    border: 0;
+    font-size: 13px;
+}
+
+body.v3-home .official-role {
+    color: var(--v3-text-3);
+    font-size: 12.5px;
+    font-weight: 500;
+    letter-spacing: 0;
+    text-transform: none;
+    line-height: 1.35;
+}
+
+/* Full role on desktop; the short label is for phones */
+body.v3-home .official-role .role-short {
+    display: none;
+}
+
+/* "DÓMARATEYMI": the referee team's own heading – centred, spaced
+   capitals in the accent green. Shown by the wide-card and phone
+   layouts; the padding balances the trailing letter-spacing. */
+body.v3-home .officials-title {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding-left: 0.22em;
+    color: var(--v3-accent-text);
+    font-size: 12.5px;
+    font-weight: 750;
+    letter-spacing: 0.22em;
+    line-height: 1.2;
+    text-transform: uppercase;
+}
+
+/* Officials in a softer tone and regular weight … */
+body.v3-home .official-name {
+    color: var(--v3-text-2);
+    font-size: 14.5px;
+    font-weight: 450;
+    line-height: 1.35;
+    letter-spacing: 0;
+}
+
+/* … the main referee a step up: green role (the card's one
+   accent), full-white name, medium weight. */
+body.v3-home .official-row.is-referee {
+    padding-bottom: 8px;
+}
+
+body.v3-home .official-row.is-referee .official-role {
+    color: var(--v3-accent-text);
+    font-weight: 600;
+}
+
+body.v3-home .official-row.is-referee .official-role::before {
+    content: none;
+}
+
+body.v3-home .official-row.is-referee .official-name {
+    color: var(--v3-text);
+    font-weight: 600;
+}
+
+body.v3-home .official-link {
+    appearance: none;
+    width: fit-content;
+    max-width: 100%;
+    padding: 0;
+    border: 0;
+    border-radius: 4px;
+    background: none;
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+    text-decoration: underline;
+    text-decoration-color: transparent;
+    text-underline-offset: 3px;
+    transition: color 120ms ease, text-decoration-color 120ms ease;
+}
+
+body.v3-home .official-link:hover,
+body.v3-home .official-link[aria-expanded="true"] {
+    color: var(--v3-accent-text);
+    text-decoration-color: var(--v3-accent-line);
+}
+
+/* ---- Official name action menu (js/official-menu.js) ----
+   Floats in <body> (position: fixed) so no card clips it. */
+body.v3-home .official-menu {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 85;
+    min-width: 188px;
+    padding: 6px;
+    border: 0;
+    border-radius: 14px;
+    background: var(--v3-surface-3);
+    box-shadow:
+        0 18px 44px rgba(0, 0, 0, 0.55),
+        0 2px 8px rgba(0, 0, 0, 0.35);
+    color: var(--v3-text);
+    opacity: 0;
+    transform: translateY(4px) scale(0.98);
+    transform-origin: left bottom;
+    transition: opacity 120ms ease, transform 120ms ease;
+}
+
+body.v3-home .official-menu[data-placement="bottom"] {
+    transform: translateY(-4px) scale(0.98);
+    transform-origin: left top;
+}
+
+body.v3-home .official-menu.is-open {
+    opacity: 1;
+    transform: none;
+}
+
+body.v3-home .official-menu[hidden] {
+    display: none;
+}
+
+/* Invisible bridge over the gap between the name and the menu,
+   so the pointer can travel into the menu without closing it. */
+body.v3-home .official-menu::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: var(--official-menu-bridge, 14px);
+}
+
+body.v3-home .official-menu[data-placement="top"]::before {
+    top: 100%;
+}
+
+body.v3-home .official-menu[data-placement="bottom"]::before {
+    bottom: 100%;
+}
+
+body.v3-home .official-menu-item {
+    width: 100%;
+    min-height: 38px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 12px 6px 10px;
+    border: 0;
+    border-radius: 10px;
+    background: none;
+    color: var(--v3-text);
+    font: inherit;
+    font-size: 13.5px;
+    font-weight: 500;
+    line-height: 1.25;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 100ms ease;
+}
+
+body.v3-home .official-menu-item svg {
+    width: 17px;
+    height: 17px;
+    flex: none;
+    color: var(--v3-text-3);
+}
+
+body.v3-home .official-menu-item:hover,
+body.v3-home .official-menu-item:focus-visible {
+    background: rgba(255, 255, 255, 0.07);
+}
+
+body.v3-home .official-menu-item:hover svg,
+body.v3-home .official-menu-item:focus-visible svg {
+    color: var(--v3-accent-text);
+}
+
+body.v3-home .official-menu-item:focus-visible {
+    outline: 2px solid var(--v3-accent);
+    outline-offset: -2px;
+}
+
+
+body.v3-home .official-menu-item.is-loading {
+    cursor: progress;
+}
+
+body.v3-home .official-menu-item.is-loading svg {
+    animation: official-menu-pulse 0.9s ease-in-out infinite alternate;
+}
+
+@keyframes official-menu-pulse {
+    to { opacity: 0.3; }
+}
+
+/* Touch: finger-sized rows */
+@media (pointer: coarse) {
+    body.v3-home .official-menu {
+        min-width: 212px;
+    }
+
+    body.v3-home .official-menu-item {
+        min-height: 46px;
+        font-size: 15px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    body.v3-home .official-menu {
+        transition: none;
+    }
+
+    body.v3-home .official-menu-item.is-loading svg {
+        animation: none;
+    }
+}
+
+/* No referee team: one calm, explanatory row */
+body.v3-home .official-row-pending {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    grid-column: 1 / -1;
+    padding: 6px 0;
+}
+
+body.v3-home .official-pending-icon {
+    width: 32px;
+    height: 32px;
+    flex: none;
+    padding: 7px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--v3-surface-3);
+    color: var(--v3-text-3);
+}
+
+body.v3-home .official-pending-text {
+    min-width: 0;
+}
+
+body.v3-home .official-pending-title {
+    color: var(--v3-text-2);
+    font-size: 13px;
+    font-weight: 550;
+    line-height: 1.35;
+}
+
+body.v3-home .official-row-pending .official-name {
+    color: var(--v3-text-3);
+    font-size: 12.5px;
+    font-weight: 500;
+}
+
+
+/* ---- Wide cards (≥ 640px): centred match, the referee team stacked below ---- */
+@container card (min-width: 640px) {
+    body.v3-home .fixture-main {
+        padding: 18px 26px 4px;
+    }
+
+    /* time · date | competition | venue on one line */
+    body.v3-home .fixture-meta {
+        display: grid;
+        grid-template-columns: minmax(170px, 1fr) minmax(0, auto) minmax(170px, 1fr);
+        align-items: center;
+        column-gap: 16px;
+    }
+
+    body.v3-home .fixture-meta-top {
+        display: contents;
+    }
+
+    body.v3-home .fixture-when {
+        grid-column: 1;
+        grid-row: 1;
+        justify-self: start;
+    }
+
+    /* Desktop header: larger and more confident throughout; the kickoff
+       time stays the strongest element. */
+    body.v3-home .fixture-time {
+        font-size: 30px;
+        letter-spacing: -0.015em;
+    }
+
+    body.v3-home .fixture-when {
+        gap: 10px;
+    }
+
+    body.v3-home .fixture-date {
+        color: var(--v3-text);
+        font-size: 16.5px;
+        font-weight: 600;
+    }
+
+    body.v3-home .fixture-date::before {
+        margin-right: 10px;
+    }
+
+    body.v3-home .fixture-competition-row {
+        grid-column: 2;
+        grid-row: 1;
+        width: auto;
+        min-width: 0;
+        margin: 0;
+    }
+
+    body.v3-home .fixture-competition {
+        max-width: 100%;
+        font-size: 17px;
+        font-weight: 650;
+    }
+
+    body.v3-home .fixture-competition .standings-trigger-dot {
+        width: 8px;
+        height: 8px;
+        margin-right: 9px;
+    }
+
+    body.v3-home .fixture-competition .standings-trigger-chevron {
+        font-size: 17px;
+    }
+
+    body.v3-home .fixture-venue {
+        grid-column: 3;
+        grid-row: 1;
+        justify-self: end;
+        max-width: 100%;
+        gap: 6px;
+        color: var(--v3-text);
+        font-size: 16px;
+        font-weight: 550;
+    }
+
+    body.v3-home .fixture-venue svg {
+        width: 16px;
+        height: 16px;
+    }
+
+    /* The match itself, centred with a comfortable measure */
+    body.v3-home .teams {
+        max-width: 620px;
+        margin: 0 auto;
+        padding-top: 12px;
+    }
+
+    /* Referee team: the phone's stacked list, centred under the
+       match. Full role names in their own column, so every name
+       starts on the same line – the main referee's included. */
+    body.v3-home .officials {
+        width: 100%;
+        max-width: 600px;
+        margin: 0 auto;
+        gap: 0;
+        padding: 26px 28px 28px;
+    }
+
+    body.v3-home .officials-title {
+        display: flex;
+        margin-bottom: 14px;
+    }
+
+    body.v3-home .official-row {
+        grid-template-columns: 172px minmax(0, 1fr);
+        align-items: baseline;
+        padding: 10px 0;
+    }
+
+    body.v3-home .official-role {
+        font-size: 13.5px;
+        font-weight: 550;
+    }
+
+    body.v3-home .official-name {
+        color: var(--v3-text);
+        font-size: 17px;
+        font-weight: 550;
+        line-height: 1.3;
+        overflow-wrap: break-word;
+    }
+
+    /* Main referee: soft filled row, green DÓMARI, larger bolder name.
+       The negative margin keeps the role and name columns in line
+       with the rows below. */
+    body.v3-home .official-row.is-referee {
+        margin: 0 -16px 8px;
+        padding: 14px 16px;
+        border-radius: 18px;
+        background: var(--v3-surface-2);
+    }
+
+    body.v3-home .official-row.is-referee .official-role {
+        font-size: 11.5px;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+    }
+
+    body.v3-home .official-row.is-referee .official-name {
+        font-size: 20px;
+        font-weight: 700;
+        line-height: 1.25;
+    }
+
+    body.v3-home .official-row-pending {
+        justify-content: center;
+        padding: 0;
+        text-align: left;
+    }
+}
+
+/* ---- Narrow cards (phones) ---- */
+@container card (max-width: 480px) {
+    body.v3-home .fixture-main {
+        padding: 14px 16px 18px;
+    }
+
+    body.v3-home .fixture-time {
+        font-size: 21px;
+    }
+
+    body.v3-home .fixture-date {
+        font-size: 13.5px;
+    }
+
+    body.v3-home .fixture-venue {
+        font-size: 13px;
+    }
+
+    body.v3-home .fixture-competition-row {
+        margin-top: 8px;
+    }
+
+    body.v3-home .fixture-competition {
+        max-width: 94%;
+    }
+
+    body.v3-home .teams {
+        grid-template-columns: minmax(0, 1fr) minmax(92px, auto) minmax(0, 1fr);
+        gap: 8px;
+        padding-top: 12px;
+    }
+
+    body.v3-home .team-logo {
+        width: 56px;
+        height: 56px;
+    }
+
+    body.v3-home .team-logo img {
+        width: 54px;
+        height: 54px;
+    }
+
+    body.v3-home .team-name {
+        font-size: 14.5px;
+    }
+
+    body.v3-home .versus,
+    body.v3-home .versus.score {
+        min-width: 92px;
+        min-height: 56px;
+        gap: 9px;
+    }
+
+    body.v3-home .versus.score .fixture-result-text {
+        font-size: 34px;
+    }
+
+    body.v3-home .vs-button {
+        width: 44px;
+        height: 44px;
+    }
+
+    body.v3-home .match-report-button,
+    body.v3-home .versus .match-report-button {
+        height: 30px;
+        padding: 0 11px;
+        font-size: 12px;
+    }
+
+    body.v3-home .vs-button.vs-compare-button {
+        width: auto;
+        height: 30px;
+        padding: 0 11px;
+        font-size: 12px;
+    }
+
+    body.v3-home .officials {
+        padding: 0 16px 16px;
+    }
+}
+
+/* Very small phones: the venue moves to its own line */
+@container card (max-width: 340px) {
+    body.v3-home .fixture-meta-top {
+        flex-wrap: wrap;
+        row-gap: 4px;
+    }
+
+    body.v3-home .fixture-venue {
+        flex-basis: 100%;
+        justify-content: flex-start;
+        text-align: left;
+    }
+
+    body.v3-home .team-logo {
+        width: 48px;
+        height: 48px;
+    }
+
+    body.v3-home .team-logo img {
+        width: 46px;
+        height: 46px;
+    }
+
+    body.v3-home .versus.score .fixture-result-text {
+        font-size: 30px;
+    }
+
+    body.v3-home .teams {
+        grid-template-columns: minmax(0, 1fr) minmax(80px, auto) minmax(0, 1fr);
+        gap: 6px;
+    }
+
+    body.v3-home .versus,
+    body.v3-home .versus.score {
+        min-width: 80px;
+    }
+
+    body.v3-home .team-name {
+        font-size: 13.5px;
+    }
+
+    body.v3-home .match-report-button,
+    body.v3-home .versus .match-report-button {
+        gap: 4px;
+        padding: 0 9px;
+        font-size: 11.5px;
+    }
+
+    body.v3-home .vs-button.vs-compare-button {
+        gap: 4px;
+        padding: 0 9px;
+        font-size: 11.5px;
+    }
+}
+
+
+/* -----------------------------------------------------
+   EMPTY DAY + MESSAGES
+----------------------------------------------------- */
+
+body.v3-home .empty-day {
+    margin-top: 14px;
+    padding: 44px 24px;
+    border: 0;
+    border-radius: var(--v3-radius);
+    background: var(--v3-surface);
+    text-align: center;
+}
+
+body.v3-home .empty-day-icon {
+    width: 34px;
+    height: 34px;
+    color: var(--v3-text-3);
+}
+
+body.v3-home .empty-day-title {
+    margin: 12px 0 6px;
+    font-size: 17px;
+    font-weight: 700;
+}
+
+body.v3-home .empty-day-text {
+    max-width: 440px;
+    margin: 0 auto;
+    color: var(--v3-text-2);
+    font-size: 14px;
+    line-height: 1.55;
+}
+
+body.v3-home .empty-day-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    margin-top: 20px;
+}
+
+body.v3-home .empty-day-action {
+    appearance: none;
+    height: 38px;
+    padding: 0 16px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--v3-surface-2);
+    color: var(--v3-text);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+body.v3-home .empty-day-action:hover {
+    background: var(--v3-surface-3);
+}
+
+body.v3-home .empty-day-action.is-primary {
+    background: var(--v3-accent);
+    color: #07140c;
+    font-weight: 700;
+}
+
+body.v3-home .empty-day-action.is-primary:hover {
+    background: #52d97f;
+}
+
+body.v3-home .empty-day-note {
+    color: var(--v3-text-2);
+    font-size: 13px;
+}
+
+body.v3-home .loading-message {
+    margin: 24px 0;
+    color: var(--v3-text-3);
+    font-size: 14px;
+    text-align: center;
+}
+
+
+/* -----------------------------------------------------
+   SEARCH RESULTS
+----------------------------------------------------- */
+
+body.v3-home .search-section-title {
+    margin: 0 0 10px;
+    color: var(--v3-text-2);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+body.v3-home .search-timeline-section {
+    margin-bottom: 18px;
+}
+
+body.v3-home .search-year-toggle {
+    min-height: 50px;
+    padding: 0 18px;
+    border: 0;
+    border-radius: var(--v3-radius-md);
+    background: var(--v3-surface);
+    box-shadow: none;
+}
+
+body.v3-home .search-year-toggle:hover {
+    background: var(--v3-surface-hover);
+}
+
+body.v3-home .search-year-toggle.is-open {
+    background: var(--v3-surface-2);
+    box-shadow: none;
+}
+
+body.v3-home .search-year-count {
+    background: var(--v3-surface-3);
+    color: var(--v3-text-2);
+    border-radius: 999px;
+}
+
+body.v3-home .search-year-chevron {
+    color: var(--v3-text-3);
+}
+
+body.v3-home .search-year-games {
+    margin-top: 12px;
+}
+
+body.v3-home .show-more-search-games {
+    border: 0;
+    border-radius: 999px;
+    background: var(--v3-surface-2);
+    color: var(--v3-text);
+    font-weight: 600;
+}
+
+body.v3-home .show-more-search-games:hover {
+    background: var(--v3-surface-3);
+}
+
+body.v3-home .referee-profile-entry {
+    justify-content: flex-start;
+    margin-bottom: 16px;
+}
+
+body.v3-home .referee-profile-button {
+    width: 100%;
+    min-width: 0;
+    padding: 14px 16px;
+    border: 0;
+    border-radius: var(--v3-radius);
+    background: var(--v3-surface);
+    box-shadow: none;
+    color: var(--v3-text);
+}
+
+body.v3-home .referee-profile-button:hover {
+    background: var(--v3-surface-hover);
+    transform: none;
+}
+
+/* No green glow: photo, chevron and text in neutral tones */
+body.v3-home .referee-profile-button-image {
+    width: 48px;
+    height: 48px;
+    flex-basis: 48px;
+    border: 0;
+    box-shadow: none;
+    background: var(--v3-surface-3);
+}
+
+body.v3-home .referee-profile-button-name {
+    color: var(--v3-text);
+    font-size: 15.5px;
+    font-weight: 750;
+}
+
+body.v3-home .referee-profile-button-subtitle {
+    color: var(--v3-text-3);
+    opacity: 1;
+}
+
+body.v3-home .referee-profile-button-chevron {
+    color: var(--v3-text-3);
+    opacity: 1;
+}
+
+
+/* -----------------------------------------------------
+   SIDEBAR (desktop only)
+----------------------------------------------------- */
+
+body.v3-home .sb-panel {
+    padding: 18px;
+    border: 0;
+    border-radius: var(--v3-radius);
+    background: var(--v3-surface);
+}
+
+body.v3-home .sb-panel-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+body.v3-home .sb-panel-title {
+    margin: 0;
+    color: var(--v3-text-3);
+    font-size: 11.5px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+body.v3-home .sb-panel-meta {
+    color: var(--v3-text-3);
+    font-size: 12px;
+}
+
+
+body.v3-home .sb-empty {
+    margin: 0;
+    color: var(--v3-text-3);
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+body.v3-home .sb-referee-list,
+body.v3-home .sb-list {
+    margin: 0 -8px;
+    padding: 0;
+    list-style: none;
+}
+
+body.v3-home .sb-referee-list.is-collapsed .sb-extra {
+    display: none;
+}
+
+body.v3-home .sb-referee,
+body.v3-home .sb-upcoming {
+    appearance: none;
+    width: 100%;
+    display: grid;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 8px;
+    border: 0;
+    border-radius: var(--v3-radius-sm);
+    background: transparent;
+    color: var(--v3-text);
+    font: inherit;
+    text-align: left;
+}
+
+body.v3-home button.sb-referee,
+body.v3-home button.sb-upcoming {
+    cursor: pointer;
+}
+
+body.v3-home button.sb-referee:hover,
+body.v3-home button.sb-upcoming:hover {
+    background: rgba(255, 255, 255, 0.04);
+}
+
+body.v3-home .sb-referee {
+    grid-template-columns: 34px minmax(0, 1fr) auto;
+}
+
+body.v3-home .sb-avatar {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    object-fit: cover;
+    background: var(--v3-surface-3);
+}
+
+body.v3-home .sb-avatar-initials {
+    display: grid;
+    place-items: center;
+    color: var(--v3-text-2);
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+}
+
+body.v3-home .sb-referee-text {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+body.v3-home .sb-referee-name {
+    font-size: 13.5px;
+    font-weight: 550;
+    line-height: 1.3;
+}
+
+body.v3-home .sb-referee-game {
+    overflow: hidden;
+    color: var(--v3-text-3);
+    font-size: 12px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+body.v3-home .sb-referee-time {
+    color: var(--v3-text-2);
+    font-size: 12px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+body.v3-home .sb-upcoming {
+    grid-template-columns: 1fr;
+    gap: 2px;
+}
+
+body.v3-home .sb-upcoming-when {
+    display: flex;
+    justify-content: space-between;
+    color: var(--v3-text-3);
+    font-size: 12px;
+}
+
+body.v3-home .sb-upcoming-when strong {
+    color: var(--v3-text-2);
+    font-variant-numeric: tabular-nums;
+}
+
+body.v3-home .sb-upcoming-teams {
+    font-size: 13.5px;
+    font-weight: 500;
+}
+
+body.v3-home .sb-upcoming-comp {
+    color: var(--v3-text-3);
+    font-size: 12px;
+}
+
+
+body.v3-home .sb-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin-top: 10px;
+}
+
+body.v3-home .sb-link {
+    appearance: none;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--v3-accent-text);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+body.v3-home .sb-link:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+
+/* -----------------------------------------------------
+   FOOTER
+----------------------------------------------------- */
+
+body.v3-home .site-footer {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 28px 32px 40px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    border-top: 0;
+    color: var(--v3-text-3);
+    font-size: 12px;
+}
+
+
+/* -----------------------------------------------------
+   SEARCH BAR (round 2)
+   Desktop/tablet: plain search field.
+   Mobile: field + filter icon inside, standings icon beside.
+----------------------------------------------------- */
+
+body.v3-home .search-bar {
+    display: flex;
+    align-items: stretch;
+    gap: 8px;
+}
+
+body.v3-home .search-bar .search-box {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+body.v3-home .search-filter-button,
+body.v3-home .standings-icon-button {
+    display: none;
+}
+
+body.v3-home .search-filter-button {
+    position: absolute;
+    top: 50%;
+    right: 6px;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    place-items: center;
+    transform: translateY(-50%);
+    border: 0;
+    border-radius: var(--v3-radius-sm);
+    background: transparent;
+    color: var(--v3-text-2);
+    cursor: pointer;
+}
+
+body.v3-home .search-filter-button svg {
+    width: 21px;
+    height: 21px;
+}
+
+body.v3-home .search-filter-button:active {
+    background: rgba(255, 255, 255, 0.06);
+}
+
+body.v3-home .search-filter-button.is-active {
+    color: var(--v3-accent-text);
+}
+
+body.v3-home .filter-dot {
+    position: absolute;
+    top: 6px;
+    right: 5px;
+    width: 8px;
+    height: 8px;
+    border: 2px solid var(--v3-surface);
+    border-radius: 50%;
+    background: var(--v3-accent);
+    opacity: 0;
+    transform: scale(0.4);
+    transition: opacity 140ms ease, transform 140ms ease;
+}
+
+body.v3-home .search-filter-button.is-active .filter-dot {
+    opacity: 1;
+    transform: scale(1);
+}
+
+body.v3-home .standings-icon-button {
+    flex: 0 0 56px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--v3-radius-md);
+    background: var(--v3-surface);
+    color: var(--v3-text);
+    font: inherit;
+    cursor: pointer;
+}
+
+body.v3-home .standings-icon-button svg {
+    width: 19px;
+    height: 19px;
+    color: var(--v3-text-2);
+}
+
+body.v3-home .standings-icon-button span {
+    color: var(--v3-text-2);
+    font-size: 10px;
+    font-weight: 650;
+    letter-spacing: 0.02em;
+    line-height: 1;
+}
+
+body.v3-home .standings-icon-button:active {
+    background: var(--v3-surface-2);
+}
+
+
+/* -----------------------------------------------------
+   FILTER BOTTOM SHEET (mobile)
+----------------------------------------------------- */
+
+body.v3-home .filter-sheet-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 900;
+    background: rgba(0, 0, 0, 0.55);
+    opacity: 0;
+    transition: opacity 220ms ease;
+}
+
+body.v3-home .filter-sheet-backdrop.is-open {
+    opacity: 1;
+}
+
+body.v3-home .filter-sheet-backdrop[hidden],
+body.v3-home .filter-sheet[hidden] {
+    display: none;
+}
+
+body.v3-home .filter-sheet {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 910;
+    display: flex;
+    flex-direction: column;
+    max-height: min(82vh, 82dvh);
+    padding:
+        0
+        max(16px, env(safe-area-inset-right))
+        calc(14px + env(safe-area-inset-bottom))
+        max(16px, env(safe-area-inset-left));
+    border-top: 0;
+    border-radius: 22px 22px 0 0;
+    background: var(--v3-surface);
+    box-shadow: 0 -16px 40px rgba(0, 0, 0, 0.45);
+    transform: translateY(100%);
+    transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+    overscroll-behavior: contain;
+}
+
+body.v3-home .filter-sheet.is-open {
+    transform: translateY(0);
+}
+
+body.v3-home .sheet-grabber {
+    width: 38px;
+    height: 4px;
+    margin: 8px auto 4px;
+    border-radius: 2px;
+    background: rgba(255, 255, 255, 0.22);
+}
+
+body.v3-home .sheet-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 4px 0 8px;
+}
+
+body.v3-home .sheet-title {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 750;
+}
+
+body.v3-home .sheet-close {
+    width: 36px;
+    height: 36px;
+    margin-right: -8px;
+    border: 0;
+    border-radius: var(--v3-radius-sm);
+    background: transparent;
+    color: var(--v3-text-2);
+    font-size: 26px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+body.v3-home .sheet-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    overflow-y: auto;
+    padding-bottom: 4px;
+}
+
+body.v3-home .sheet-section {
+    min-height: 0;
+}
+
+body.v3-home .sheet-section-title {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 10px;
+    margin: 0 0 8px;
+    color: var(--v3-text-2);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+body.v3-home .sheet-section-title span {
+    color: var(--v3-text-3);
+    font-weight: 500;
+    letter-spacing: 0;
+    text-transform: none;
+}
+
+body.v3-home .sheet-segment {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4px;
+    padding: 4px;
+    border: 0;
+    border-radius: var(--v3-radius-md);
+    background: var(--v3-bg);
+}
+
+body.v3-home .sheet-segment button {
+    height: 40px;
+    border: 0;
+    border-radius: var(--v3-radius-sm);
+    background: transparent;
+    color: var(--v3-text-2);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 650;
+    cursor: pointer;
+}
+
+body.v3-home .sheet-segment button.is-checked {
+    background: var(--v3-surface-3);
+    color: var(--v3-text);
+    box-shadow: none;
+}
+
+body.v3-home .sheet-options {
+    border: 0;
+    border-radius: var(--v3-radius-md);
+    background: var(--v3-surface-2);
+    overflow: hidden;
+}
+
+body.v3-home .sheet-option {
+    width: 100%;
+    min-height: 46px;
+    display: grid;
+    grid-template-columns: 20px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    padding: 0 14px;
+    border: 0;
+    background: transparent;
+    color: var(--v3-text);
+    font: inherit;
+    font-size: 14.5px;
+    font-weight: 550;
+    text-align: left;
+    cursor: pointer;
+}
+
+body.v3-home .sheet-option:focus-visible {
+    outline-offset: -2px;
+}
+
+body.v3-home .sheet-option.is-empty .sheet-option-label {
+    color: var(--v3-text-2);
+}
+
+body.v3-home .sheet-option.is-checked {
+    background: var(--v3-surface-3);
+}
+
+body.v3-home .sheet-radio {
+    width: 18px;
+    height: 18px;
+    border: 2px solid var(--v3-text-3);
+    border-radius: 50%;
+}
+
+body.v3-home .sheet-option.is-checked .sheet-radio {
+    border-color: var(--v3-accent);
+    box-shadow: inset 0 0 0 3px var(--v3-surface-3);
+    background: var(--v3-accent);
+}
+
+body.v3-home .sheet-option-count {
+    color: var(--v3-text-3);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+}
+
+body.v3-home .sheet-empty {
+    margin: 0;
+    padding: 14px;
+    border: 0;
+    border-radius: var(--v3-radius-md);
+    background: var(--v3-surface-2);
+    color: var(--v3-text-2);
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+body.v3-home .sheet-actions {
+    display: grid;
+    grid-template-columns: 1fr 2fr;
+    gap: 10px;
+    padding-top: 14px;
+}
+
+body.v3-home .sheet-button {
+    height: 48px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--v3-surface-3);
+    color: var(--v3-text);
+    font: inherit;
+    font-size: 15px;
+    font-weight: 650;
+    cursor: pointer;
+}
+
+body.v3-home .sheet-button.is-primary {
+    background: var(--v3-accent);
+    color: #08130c;
+    font-weight: 750;
+}
+
+body.v3-home .sheet-button-count {
+    font-weight: 600;
+    opacity: 0.75;
+    font-variant-numeric: tabular-nums;
+}
+
+body.v3-home.sheet-open {
+    overflow: hidden;
+}
+
+
+/* -----------------------------------------------------
+   OVERLAYS: match report, VS card, previous match
+   Surfaces only (colour, borders, radius). Layout and
+   behaviour stay in style.css / vs-card.css.
+----------------------------------------------------- */
+
+body.v3-home .match-report-modal,
+body.referee-stats-page .match-report-modal,
+body.v3-home .vs-card,
+body.v3-home .previous-match-card {
+    border: 0;
+    border-radius: 22px;
+    background: var(--v3-surface);
+    box-shadow: var(--v3-shadow-pop);
+}
+
+body.v3-home .match-report-overlay,
+body.referee-stats-page .match-report-overlay,
+body.v3-home .vs-card-overlay,
+body.v3-home .previous-match-overlay {
+    background: rgba(5, 7, 9, 0.74);
+}
+
+/* Timeline: soft event tiles; the minute and phase badges
+   mask the centre line with the modal colour. */
+body.v3-home .match-report-timeline,
+body.referee-stats-page .match-report-timeline {
+    border-top: 0;
+}
+
+body.v3-home .match-report-event,
+body.referee-stats-page .match-report-event {
+    border-bottom: 0;
+}
+
+body.v3-home .timeline-event-card,
+body.referee-stats-page .timeline-event-card {
+    border: 0;
+    background: var(--v3-surface-2);
+    box-shadow: none;
+}
+
+@media (hover: hover) {
+    body.v3-home .timeline-event-card:hover,
+    body.referee-stats-page .timeline-event-card:hover {
+        transform: none;
+        background: var(--v3-surface-3);
+        box-shadow: none;
+    }
+}
+
+body.v3-home .timeline-minute,
+body.referee-stats-page .timeline-minute {
+    background: var(--v3-surface);
+}
+
+body.v3-home .timeline-phase-marker,
+body.referee-stats-page .timeline-phase-marker {
+    border: 0;
+    background: var(--v3-surface-3);
+}
+
+body.v3-home .referee-event-stat,
+body.referee-stats-page .referee-event-stat {
+    border: 0;
+    background: var(--v3-surface-2);
+}
+
+/* VS card + previous match: spacing instead of rules */
+body.v3-home .vs-card-form-section,
+body.v3-home .vs-card-h2h-section,
+body.v3-home .previous-match-venue {
+    border-top: 0;
+}
+
+body.v3-home .vs-card-h2h-match,
+body.v3-home .previous-match-official-row,
+body.v3-home .previous-match-event-row {
+    border-bottom: 0;
+}
+
+body.v3-home .vs-card-h2h-match {
+    padding-left: 10px;
+    padding-right: 10px;
+    border-radius: 12px;
+    background: var(--v3-surface-2);
+}
+
+body.v3-home .vs-form-point::after {
+    border: 0;
+    background: var(--v3-surface-3);
+}
+
+/* Neutral labels; green stays for results */
+body.v3-home .vs-card-versus {
+    color: var(--v3-text-3);
+}
+
+body.v3-home .previous-match-competition {
+    color: var(--v3-text-2);
+}
+
+body.v3-home .previous-match-official-row span {
+    color: var(--v3-text-3);
+}
+
+
+body.v3-home .previous-match-events h3 {
+    color: var(--v3-text-2);
+}
+
+
+/* -----------------------------------------------------
+   ABOUT
+----------------------------------------------------- */
+
+
+body.v3-home .menu-panel {
+    background: var(--v3-surface);
+    border-left: 0;
+    box-shadow: -24px 0 60px rgba(0, 0, 0, 0.45);
+}
+
+body.v3-home .about-card {
+    background: var(--v3-surface);
+    border: 0;
+    border-radius: 22px;
+    box-shadow: var(--v3-shadow-pop);
+}
+
+body.v3-home .about-card p {
+    color: var(--v3-text-2);
+}
+
+body.v3-home .about-card strong {
+    color: var(--v3-text);
+}
+
+body.v3-home .about-meta {
+    margin-top: 22px;
+    padding-top: 0;
+    border-top: 0;
+    color: var(--v3-text-3);
+    font-size: 13px;
+}
+
+
+/* =====================================================
+   MOBILE (≤ 767px)
+   ===================================================== */
+
+@media (max-width: 767px) {
+
+    body.v3-home {
+        --v3-page-x: 14px;
+        /* Room for the floating date bar, its gap above the screen
+           edge (or the iPhone home indicator) and some air */
+        padding-bottom:
+            calc(var(--v3-dock-height) + max(10px, env(safe-area-inset-bottom)) + 14px)
+            !important;
+    }
+
+
+    /* ---- Compact header ---- */
+    body.v3 .site-header-inner {
+        padding: 8px var(--v3-page-x);
+        padding-left: max(var(--v3-page-x), env(safe-area-inset-left));
+        padding-right: max(var(--v3-page-x), env(safe-area-inset-right));
+        gap: 12px;
+    }
+
+    body.v3 .brand {
+        gap: 10px;
+    }
+
+    body.v3 .brand-logo,
+    body.v3 .brand-logo img {
+        width: 34px;
+        height: 34px;
+        border-radius: 8px;
+    }
+
+    body.v3 .brand h1 {
+        font-size: 15.5px;
+    }
+
+    body.v3 .brand p {
+        margin-top: 1px;
+        font-size: 11.5px;
+    }
+
+    body.v3 .info-button {
+        margin-right: -6px;
+    }
+
+    /* ---- Section tabs under the brand row: Leikir | Hverjir dæma hvar?
+       Compact segmented control; the active section is the site's solid
+       green pill. Stöðutöflur stays on its own controls (the standings
+       button). ---- */
+    body.v3 .site-header-inner {
+        flex-wrap: wrap;
+        row-gap: 8px;
+    }
+
+    body.v3 .site-nav {
+        order: 3;
+        flex: 0 0 100%;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0;
+        padding: 3px;
+        border-radius: 14px;
+        background: var(--v3-surface);
+    }
+
+    body.v3 .site-nav [data-open-standings],
+    body.v3 .site-nav a[href$="#stodutoflur"] {
+        display: none;
+    }
+
+    body.v3 .site-nav-link {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 0;
+        height: 34px;
+        padding: 0 8px;
+        border-radius: 11px;
+        color: var(--v3-text-2);
+        font-size: 13.5px;
+        font-weight: 650;
+        white-space: nowrap;
+    }
+
+    body.v3 .site-nav-link:hover {
+        background: transparent;
+    }
+
+    body.v3 .site-nav-link.active,
+    body.v3 .site-nav-link.active:hover {
+        background: linear-gradient(180deg, #4fd97f 0%, #36c266 100%);
+        color: #07140c;
+        font-weight: 700;
+        box-shadow:
+            0 4px 14px rgba(62, 207, 110, 0.28),
+            inset 0 1px 0 rgba(255, 255, 255, 0.22);
+    }
+
+    body.v3 .site-nav-link:focus-visible {
+        outline: 2px solid var(--v3-accent);
+        outline-offset: -2px;
+    }
+
+    body.v3 .site-nav-link.active:focus-visible {
+        outline-color: #ffffff;
+    }
+
+    /* ---- Consistent page padding ---- */
+    body.v3-home .layout {
+        padding: 12px var(--v3-page-x) 16px;
+        padding-left: max(var(--v3-page-x), env(safe-area-inset-left));
+        padding-right: max(var(--v3-page-x), env(safe-area-inset-right));
+    }
+
+    /* ---- Single compact search row ---- */
+    body.v3-home .search-row {
+        margin-bottom: 14px;
+    }
+
+    body.v3-home .search-box {
+        height: 48px;
+        padding: 0 46px 0 12px;
+    }
+
+    body.v3-home .search-box input {
+        padding-right: 34px;
+    }
+
+    body.v3-home .search-clear {
+        right: 46px;
+        width: 28px;
+        height: 28px;
+        font-size: 20px;
+    }
+
+    body.v3-home .search-filter-button {
+        display: grid;
+    }
+
+    body.v3-home .standings-icon-button {
+        display: flex;
+    }
+
+    /* Filters live in the bottom sheet on mobile */
+    body.v3-home .top-controls-row,
+    body.v3-home .competition-filter {
+        display: none !important;
+    }
+
+    /* Info footer lives in "Um Dómarar" on mobile */
+    body.v3-home .site-footer {
+        display: none;
+    }
+
+    /* ---- Fixed bottom date bar: a floating, rounded app bar ----
+       Inset from the screen edges and lifted above the bottom edge –
+       on iPhones with a home indicator it sits just above it (safe
+       area). Its own tone, a hairline edge and a soft shadow keep it
+       apart from the scrolling cards. */
+    body.v3-home .date-tabs {
+        /* app.js sets position: relative inline */
+        position: fixed !important;
+        left: max(12px, env(safe-area-inset-left));
+        right: max(12px, env(safe-area-inset-right));
+        bottom: max(10px, env(safe-area-inset-bottom));
+        z-index: 60;
+        margin: 0;
+        /* the selected-day pill's top offset below must match */
+        padding: 5px;
+        min-height: 0;
+        border: 1px solid rgba(255, 255, 255, 0.07);
+        border-radius: 22px;
+        background: #1a1f25;
+        box-shadow:
+            0 12px 32px rgba(0, 0, 0, 0.55),
+            0 2px 8px rgba(0, 0, 0, 0.35);
+        overflow: visible;
+    }
+
+    body.v3-home .date-tab {
+        padding: 7px 2px;
+        min-height: 48px;
+        border-radius: 17px;
+    }
+
+    body.v3-home .date-tab.active,
+    body.v3-home .date-tab.active:hover {
+        border-radius: 17px !important;
+    }
+
+    body.v3-home .date-tab:focus-visible {
+        border-radius: 17px;
+    }
+
+    body.v3-home .date-tab strong {
+        font-size: 13px;
+    }
+
+    body.v3-home .date-tab span {
+        color: var(--v3-text-2);
+        font-size: 11.5px;
+    }
+
+    /* Selected day: the same green pill, rounded to the bar */
+    body.v3-home .date-tab-active-indicator {
+        top: 5px;
+        border-radius: 17px;
+    }
+
+    /* Hide the dock behind overlays, the filter sheet and the
+       keyboard (iOS would otherwise float it above the keyboard). */
+    body.v3-home.modal-open .date-tabs,
+    body.v3-home.standings-open .date-tabs,
+    body.v3-home.standings-menu-open .date-tabs,
+    body.v3-home.vs-card-open .date-tabs,
+    body.v3-home.sheet-open .date-tabs,
+    body.v3-home:has(#search-input:focus) .date-tabs,
+    body.v3-home:has(.about-overlay.open) .date-tabs {
+        visibility: hidden;
+    }
+
+    /* Day heading: two compact centred lines –
+       "Í dag" / "Laugardagur 12. des. · 23 leikir" */
+    body.v3-home .day-header {
+        flex-direction: column;
+        align-items: center;
+        gap: 2px;
+        margin-bottom: 12px;
+        text-align: center;
+    }
+
+    body.v3-home .day-title {
+        justify-content: center;
+        font-size: 21px;
+        font-weight: 750;
+        line-height: 1.15;
+    }
+
+    body.v3-home .day-title-date,
+    body.v3-home .day-count,
+    body.v3-home .day-filter {
+        display: none;
+    }
+
+    body.v3-home .day-subline {
+        display: block;
+        margin: 0;
+        color: var(--v3-text-3);
+        font-size: 13px;
+        font-weight: 500;
+        line-height: 1.3;
+    }
+
+    /* ---- Game card (full width inside the page padding) ---- */
+    body.v3-home .fixture-card {
+        margin-bottom: 10px;
+        border-radius: 16px;
+    }
+
+    /* Officials: short role labels (Dómari, AD1, AD2, 4D, EM) in a
+       narrow column, so every name starts on the same line and has
+       the rest of the width. The full role stays for screen readers. */
+    body.v3-home .official-row {
+        grid-template-columns: 52px minmax(0, 1fr);
+        column-gap: 12px;
+        padding: 5px 0;
+    }
+
+    body.v3-home .official-role {
+        font-size: 12.5px;
+        font-variant-numeric: tabular-nums;
+        overflow-wrap: anywhere;
+    }
+
+    body.v3-home .official-role:has(.role-short) .role-full {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+
+    body.v3-home .official-role .role-short {
+        display: inline;
+        letter-spacing: 0.01em;
+    }
+
+    /* Rare roles without a short label (e.g. "Vara aðstoðardómari",
+       "Match Delegate") get their own line instead of being squeezed
+       into the short-label column; the name stays in the name column. */
+    body.v3-home .official-row.has-long-role {
+        grid-template-areas:
+            "role role"
+            ".    name";
+        row-gap: 1px;
+    }
+
+    body.v3-home .official-row.has-long-role .official-role {
+        grid-area: role;
+        overflow-wrap: normal;
+    }
+
+    body.v3-home .official-row.has-long-role .official-name {
+        grid-area: name;
+    }
+
+    body.v3-home .official-name {
+        font-size: 14.5px;
+    }
+
+    body.v3-home .empty-day {
+        margin-top: 10px;
+        padding: 32px 18px;
+    }
+
+    body.v3-home .referee-profile-button {
+        min-width: 0;
+    }
+}
+
+/* -----------------------------------------------------
+   MOBILE REFEREE TEAM
+   The referee team is a section of the card in its own
+   right: the centred DÓMARATEYMI heading, the main
+   referee on a soft filled row with a green DÓMARI, the
+   other officials aligned beneath. Every name starts on
+   the same line. Phones only (cards narrower than 640px
+   on a ≤ 767px screen).
+----------------------------------------------------- */
+
+@media (max-width: 767px) {
+    @container card (max-width: 639px) {
+        body.v3-home .officials {
+            gap: 0;
+            padding: 10px 16px 18px;
+        }
+
+        body.v3-home .officials-title {
+            display: flex;
+            margin: 0 0 12px;
+        }
+
+        body.v3-home .official-row {
+            align-items: baseline;
+            padding: 8px 0;
+        }
+
+        body.v3-home .official-role {
+            font-size: 12.5px;
+            font-weight: 600;
+        }
+
+        body.v3-home .official-name {
+            color: var(--v3-text);
+            font-size: 16px;
+            font-weight: 500;
+            line-height: 1.3;
+        }
+
+        /* Main referee: soft filled row, green DÓMARI in the role
+           column, larger bolder name. The negative margin keeps the
+           name on the same line as the names below. */
+        body.v3-home .official-row.is-referee {
+            margin: 0 -10px 6px;
+            padding: 12px 10px;
+            border-radius: 14px;
+            background: var(--v3-surface-2);
+        }
+
+        body.v3-home .official-row.is-referee .official-role {
+            font-size: 10.5px;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+        }
+
+        body.v3-home .official-row.is-referee .official-name {
+            font-size: 18px;
+            font-weight: 650;
+        }
+
+        /* No referee team yet: the explanation sits under the heading */
+        body.v3-home .official-row-pending {
+            align-items: center;
+            padding-top: 2px;
+        }
+    }
+}
+
+@media (max-width: 374px) {
+    body.v3-home {
+        --v3-page-x: 12px;
+    }
+
+    body.v3-home .official-row {
+        grid-template-columns: 50px minmax(0, 1fr);
+        column-gap: 10px;
+    }
+
+    body.v3-home .official-role::before {
+        display: none !important;
+    }
+
+    body.v3-home .date-tab strong {
+        font-size: 12px;
+    }
+
+    /* Small phones: a little closer to the edges, so every day label
+       stays on one line and the bar keeps its compact height */
+    body.v3-home .date-tabs {
+        left: max(6px, env(safe-area-inset-left));
+        right: max(6px, env(safe-area-inset-right));
+        padding: 4px;
+    }
+
+    body.v3-home .date-tab {
+        padding-left: 0;
+        padding-right: 0;
+        white-space: nowrap;
+    }
+
+    body.v3-home .date-tab strong {
+        font-size: 11.5px;
+    }
+
+    body.v3-home .date-tab-active-indicator {
+        top: 4px;
+    }
+}
+
+/* Small phones: the two section tabs stay on one line */
+@media (max-width: 374px) {
+    body.v3 .site-nav-link {
+        padding: 0 4px;
+        font-size: 12.5px;
+    }
+}
+
+
+/* -----------------------------------------------------
+   CHEVRONS – one shared SVG icon for every dropdown,
+   expand/collapse and navigation indicator (v3 pages).
+   18px, 1.875px stroke with round caps and joins, neutral
+   grey (--v3-text-3: 6.5:1 on the page surface). Drawn as a
+   mask so it follows --v3-chevron-color; no background,
+   border or glow of its own.
+     down  – closed dropdowns and collapsed sections
+     up    – open / expanded (rotates from down)
+     right – onward navigation, left – back
+   Use: <span class="v3-chevron [is-right|is-left|is-up]"
+   aria-hidden="true"></span>, or the indicator classes
+   below (existing markup, glyph hidden).
+----------------------------------------------------- */
+
+body.v3 {
+    --v3-chevron-size: 18px;
+    --v3-chevron-color: var(--v3-text-3);
+    --v3-chevron-down: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18' fill='none' stroke='%23000' stroke-width='1.875' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.75 6.875 9 11.125l4.25-4.25'/%3E%3C/svg%3E");
+    --v3-chevron-right: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18' fill='none' stroke='%23000' stroke-width='1.875' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6.875 4.75 11.125 9l-4.25 4.25'/%3E%3C/svg%3E");
+    --v3-chevron-left: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18' fill='none' stroke='%23000' stroke-width='1.875' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M11.125 4.75 6.875 9l4.25 4.25'/%3E%3C/svg%3E");
+}
+
+/* Base: a down chevron */
+body.v3 .v3-chevron,
+body.v3-home .day-filter-arrow,
+body.v3-home .gender-dropdown-arrow,
+body.v3-home .search-year-chevron,
+body.v3 .stats-chevron,
+body.v3-home .fixture-competition .standings-trigger-chevron,
+body.v3-home .referee-profile-button-chevron,
+body.v3-home .standings-main-button .standings-button-arrow,
+body.v3-home .vs-compare-arrow,
+body.v3-home .match-report-arrow,
+body.v3 .stats-action-arrow {
+    display: inline-block;
+    flex: none;
+    width: var(--v3-chevron-size);
+    height: var(--v3-chevron-size);
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: var(--v3-chevron-color);
+    box-shadow: none;
+    color: transparent;
+    font-size: 0;
+    line-height: 0;
+    opacity: 1;
+    vertical-align: middle;
+    -webkit-mask: var(--v3-chevron-down) center / var(--v3-chevron-size) var(--v3-chevron-size) no-repeat;
+    mask: var(--v3-chevron-down) center / var(--v3-chevron-size) var(--v3-chevron-size) no-repeat;
+    transform: none;
+    transition: transform 180ms ease, background-color 140ms ease;
+}
+
+/* Navigation: right / left */
+body.v3 .v3-chevron.is-right,
+body.v3-home .fixture-competition .standings-trigger-chevron,
+body.v3-home .referee-profile-button-chevron,
+body.v3-home .standings-main-button .standings-button-arrow,
+body.v3-home .vs-compare-arrow,
+body.v3-home .match-report-arrow,
+body.v3 .stats-action-arrow {
+    -webkit-mask-image: var(--v3-chevron-right);
+    mask-image: var(--v3-chevron-right);
+}
+
+body.v3 .v3-chevron.is-left {
+    -webkit-mask-image: var(--v3-chevron-left);
+    mask-image: var(--v3-chevron-left);
+}
+
+/* Open / expanded: the down chevron turns up */
+body.v3 .v3-chevron.is-up,
+body.v3-home .day-filter.open .day-filter-arrow,
+body.v3-home .gender-dropdown.open .gender-dropdown-arrow,
+body.v3-home .search-year-toggle.is-open .search-year-chevron,
+body.v3-home [aria-expanded="true"] > .search-year-chevron,
+body.v3 .stats-row.is-open .stats-chevron {
+    margin: 0;
+    transform: rotate(180deg);
+}
+
+/* Hover: a lighter grey; onward actions nudge right */
+body.v3 button.stats-row-button:hover .stats-chevron,
+body.v3-home .search-year-toggle:hover .search-year-chevron,
+body.v3-home .day-filter-button:hover .day-filter-arrow,
+body.v3-home .vs-button.vs-compare-button:hover .vs-compare-arrow,
+body.v3-home .match-report-button:hover .match-report-arrow,
+body.v3 .stats-action:hover .stats-action-arrow {
+    background: var(--v3-text-2);
+}
+
+body.v3-home .vs-button.vs-compare-button:hover .vs-compare-arrow,
+body.v3-home .match-report-button:hover .match-report-arrow,
+body.v3 .stats-action:hover .stats-action-arrow {
+    transform: translateX(2px);
+}
+
+/* An active day filter keeps its green text; the chevron follows */
+body.v3-home .day-filter.is-active .day-filter-arrow {
+    background: var(--v3-accent-text);
+}
+
+/* Inline chevrons in text buttons (Til baka, Sýna alla, …) */
+body.v3 .v3-chevron.is-inline {
+    margin: -4px 0;
+}
+
+body.v3 .v3-chevron.is-inline.is-left {
+    margin-left: -5px;
+}
+
+body.v3 .v3-chevron.is-inline.is-right {
+    margin-right: -5px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    body.v3 .v3-chevron,
+    body.v3-home .day-filter-arrow,
+    body.v3-home .search-year-chevron,
+    body.v3 .stats-chevron,
+    body.v3-home .vs-compare-arrow,
+    body.v3-home .match-report-arrow,
+    body.v3 .stats-action-arrow {
+        transition: none;
+    }
+}

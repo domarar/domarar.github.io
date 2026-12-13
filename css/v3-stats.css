@@ -1,0 +1,1247 @@
+/* =====================================================
+   "HVERJIR DÆMA HVAR?" (referee-stats.html) – v3
+   Loaded after css/referee-stats.css.
+   ===================================================== */
+
+body.v3.referee-stats-page {
+    min-height: 100dvh;
+    padding: 0 0 48px;
+    background: var(--v3-bg);
+    color: var(--v3-text);
+}
+
+/* The header has the homepage's width (1400px, 1720px from 1440px) so
+   the logo and navigation stay put between pages. The content itself is
+   narrower and centred: a ranking reads best at a moderate width. */
+body.v3.referee-stats-page .stats-app {
+    width: auto;
+    max-width: 1180px;
+    min-height: 0;
+    margin: 0 auto;
+    padding: 22px 32px 0;
+}
+
+@media (min-width: 1440px) {
+    body.v3.referee-stats-page .site-header-inner {
+        max-width: 1720px;
+    }
+}
+
+/* ---- Heading + season ---- */
+body.v3 .stats-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    margin: 0 0 18px;
+}
+
+body.v3 .stats-heading h2 {
+    margin: 0;
+    color: var(--v3-text);
+    font-size: 36px;
+    font-weight: 800;
+    line-height: 1.08;
+    letter-spacing: -0.02em;
+}
+
+/* Season: a compact dropdown pill – "Tímabil 2026 ⌄". The select
+   itself is the pill, so a click anywhere opens the native list. */
+body.v3 .stats-season-select {
+    position: relative;
+    flex: none;
+    display: inline-flex;
+}
+
+body.v3 .stats-season-label {
+    position: absolute;
+    left: 16px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--v3-text-3);
+    font-size: 12.5px;
+    font-weight: 650;
+    pointer-events: none;
+}
+
+body.v3 .stats-season-select::after {
+    content: "";
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    width: var(--v3-chevron-size);
+    height: var(--v3-chevron-size);
+    background: var(--v3-chevron-color);
+    -webkit-mask: var(--v3-chevron-down) center / var(--v3-chevron-size) var(--v3-chevron-size) no-repeat;
+    mask: var(--v3-chevron-down) center / var(--v3-chevron-size) var(--v3-chevron-size) no-repeat;
+    transform: translateY(-50%);
+    pointer-events: none;
+}
+
+body.v3 .stats-season-select select {
+    appearance: none;
+    -webkit-appearance: none;
+    height: 40px;
+    margin: 0;
+    padding: 0 40px 0 72px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--v3-surface);
+    color: var(--v3-text);
+    font: inherit;
+    font-size: 15px;
+    font-weight: 750;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+    transition: background-color 140ms ease;
+}
+
+body.v3 .stats-season-select select:hover {
+    background: var(--v3-surface-2);
+}
+
+body.v3 .stats-season-select select:focus-visible {
+    outline: 2px solid var(--v3-accent);
+    outline-offset: 2px;
+}
+
+body.v3 .stats-season-select option {
+    background: var(--v3-surface-2);
+    color: var(--v3-text);
+}
+
+/* Selected competition and role: the site's solid green selected
+   state (as the homepage day selector and Stöðutöflur) */
+body.v3 .stats-role-tabs button:focus-visible {
+    outline: 2px solid var(--v3-accent);
+    outline-offset: -2px;
+}
+
+/* A green ring would vanish on the green pill */
+body.v3 .stats-rail-item.is-active:focus-visible,
+body.v3 .stats-role-tabs button.is-active:focus-visible {
+    outline: 2px solid #ffffff;
+    outline-offset: -2px;
+}
+
+/* ---- Layout ---- */
+body.v3 .stats-layout {
+    display: grid;
+    grid-template-columns: 260px minmax(0, 1fr);
+    gap: 28px;
+    align-items: start;
+}
+
+body.v3 .stats-main {
+    min-width: 0;
+}
+
+/* ---- Competition rail (desktop) ---- */
+body.v3 .stats-rail {
+    position: sticky;
+    top: 88px;
+    max-height: calc(100vh - 110px);
+    overflow-y: auto;
+    padding: 16px 10px;
+    border: 0;
+    border-radius: var(--v3-radius);
+    background: var(--v3-surface);
+    scrollbar-width: thin;
+}
+
+body.v3 .stats-rail-title {
+    margin: 0 8px 8px;
+    color: var(--v3-text-3);
+    font-size: 11.5px;
+    font-weight: 750;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+body.v3 .stats-rail-group {
+    margin-top: 16px;
+    padding-top: 0;
+    border-top: 0;
+}
+
+body.v3 .stats-rail-group-title {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin: 2px 8px 4px;
+    color: var(--v3-text-3);
+    font-size: 11px;
+    font-weight: 750;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+body.v3 .stats-rail-group-title::before {
+    content: none;
+}
+
+body.v3 .stats-rail-item {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 10px;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--v3-text-2);
+    font: inherit;
+    font-size: 13.5px;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+    transition: background 120ms ease, color 120ms ease;
+}
+
+body.v3 .stats-rail-item:hover {
+    background: var(--v3-surface-2);
+    color: var(--v3-text);
+}
+
+body.v3 .stats-rail-item.is-active,
+body.v3 .stats-rail-item.is-active:hover {
+    background: linear-gradient(180deg, #4fd97f 0%, #36c266 100%);
+    color: #07140c;
+    font-weight: 700;
+    box-shadow:
+        0 4px 14px rgba(62, 207, 110, 0.28),
+        inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+body.v3 .stats-rail-item.is-active .stats-rail-count,
+body.v3 .stats-rail-item.is-active .stats-rail-hint {
+    color: rgba(7, 20, 12, 0.72);
+}
+
+body.v3 .stats-rail-item:focus-visible {
+    outline-offset: -2px;
+}
+
+body.v3 .stats-rail-name {
+    flex: 1;
+    min-width: 0;
+    line-height: 1.3;
+}
+
+body.v3 .stats-rail-count,
+body.v3 .stats-rail-hint {
+    flex: none;
+    color: var(--v3-text-3);
+    font-size: 12px;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+}
+
+body.v3 .stats-rail-all {
+    color: var(--v3-text);
+    font-weight: 700;
+}
+
+/* ---- Filters: the original selects are only needed on mobile ---- */
+body.v3 .stats-filters {
+    margin: 0 0 14px;
+}
+
+body.v3 .stats-filter-row {
+    display: none;
+}
+
+body.v3 .stats-role-tabs {
+    display: inline-flex;
+    margin: 0;
+    padding: 4px;
+    overflow: visible;
+    border: 0;
+    border-radius: 999px;
+    background: var(--v3-surface);
+}
+
+body.v3 .stats-role-tabs[hidden] {
+    display: none !important;
+}
+
+body.v3 .stats-role-tabs button,
+body.v3 .stats-role-tabs button + button {
+    flex: none;
+    min-height: 34px;
+    padding: 0 16px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--v3-text-2);
+    font-size: 13.5px;
+    font-weight: 650;
+}
+
+body.v3 .stats-role-tabs button:hover {
+    background: transparent;
+    color: var(--v3-text);
+}
+
+body.v3 .stats-role-tabs button.is-active,
+body.v3 .stats-role-tabs button.is-active:hover {
+    background: linear-gradient(180deg, #4fd97f 0%, #36c266 100%);
+    color: #07140c;
+    font-weight: 700;
+    box-shadow:
+        0 4px 14px rgba(62, 207, 110, 0.28),
+        inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+body.v3 .stats-select-wrap::after {
+    content: "";
+    border: 0;
+    right: 12px;
+    top: 50%;
+    width: var(--v3-chevron-size);
+    height: var(--v3-chevron-size);
+    background: var(--v3-chevron-color);
+    -webkit-mask: var(--v3-chevron-down) center / var(--v3-chevron-size) var(--v3-chevron-size) no-repeat;
+    mask: var(--v3-chevron-down) center / var(--v3-chevron-size) var(--v3-chevron-size) no-repeat;
+    transform: translateY(-50%);
+}
+
+body.v3 .stats-select-wrap select {
+    height: 46px;
+    border: 0;
+    border-radius: var(--v3-radius-md);
+    background: var(--v3-surface);
+    color: var(--v3-text);
+    font-size: 15px;
+    font-weight: 650;
+}
+
+body.v3 .stats-select-wrap select:hover {
+    background: var(--v3-surface-2);
+}
+
+body.v3 .stats-select-wrap select option {
+    background: var(--v3-surface-2);
+    color: var(--v3-text);
+}
+
+/* ---- Overview ---- */
+/* Four equal figures: Leikir, Gul / leik, Rauð / leik, Víti / leik */
+body.v3 .stats-overview {
+    margin: 0 0 14px;
+}
+
+body.v3 .stats-ov-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+}
+
+body.v3 .stats-ov-note {
+    margin: 8px 2px 0;
+    color: var(--v3-text-3);
+    font-size: 12.5px;
+}
+
+body.v3 .stats-overview[hidden] {
+    display: none;
+}
+
+body.v3 .stats-ov-item {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 14px 16px;
+    border: 0;
+    border-radius: var(--v3-radius-md);
+    background: var(--v3-surface);
+}
+
+body.v3 .stats-ov-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--v3-text-2);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+body.v3 .stats-ov-value {
+    color: var(--v3-text);
+    font-size: 22px;
+    font-weight: 800;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+}
+
+body.v3 .stats-ov-card {
+    width: 9px;
+    height: 12px;
+    border-radius: 2px;
+}
+
+body.v3 .stats-ov-card.is-yellow { background: #f3d23c; }
+body.v3 .stats-ov-card.is-red { background: #e5484d; }
+
+/* ---- Ranking ---- */
+body.v3 .stats-ranking-card {
+    overflow: hidden;
+    border: 0;
+    border-radius: var(--v3-radius);
+    background: var(--v3-surface);
+    box-shadow: none;
+}
+
+body.v3 .stats-ranking-head {
+    padding: 20px 22px 10px;
+    border-bottom: 0;
+}
+
+body.v3 .stats-ranking-head h3 {
+    margin: 0;
+    color: var(--v3-text);
+    font-size: 18px;
+    font-weight: 750;
+}
+
+body.v3 .stats-ranking-head h3 span {
+    color: var(--v3-text-3);
+    font-weight: 600;
+}
+
+body.v3 .stats-ranking-head p {
+    margin: 4px 0 0;
+    color: var(--v3-text-3);
+    font-size: 12.5px;
+}
+
+body.v3 .stats-ranking-head p:empty {
+    display: none;
+}
+
+body.v3 .stats-row {
+    border-bottom: 0;
+}
+
+/* Name column sized to the names; the bar takes the rest, so names and
+   counts are joined by the bar rather than separated by empty space */
+body.v3 .stats-row-button {
+    min-height: 68px;
+    grid-template-columns: 34px 48px minmax(190px, 290px) minmax(60px, 1fr) 76px 18px;
+    gap: 14px;
+    padding: 10px 20px;
+    color: var(--v3-text);
+}
+
+body.v3 button.stats-row-button:hover {
+    background: var(--v3-surface-hover);
+}
+
+body.v3 .stats-row-button:focus-visible {
+    outline-offset: -2px;
+}
+
+body.v3 .stats-row.is-open .stats-row-button,
+body.v3 .stats-row:first-child .stats-row-button {
+    background: transparent;
+}
+
+body.v3 .stats-row.is-open .stats-row-button {
+    background: var(--v3-surface-2);
+}
+
+body.v3 .stats-rank {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    color: var(--v3-text-2);
+    font-size: 15px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+}
+
+body.v3 .stats-row:nth-child(-n + 3) .stats-rank {
+    background: var(--v3-surface-3);
+    color: var(--v3-text);
+}
+
+body.v3 .stats-row:first-child .stats-rank {
+    background: var(--v3-accent);
+    color: #07140c;
+    box-shadow: none;
+}
+
+body.v3 .stats-avatar {
+    width: 46px;
+    height: 46px;
+    border: 0;
+    background: var(--v3-surface-3);
+    color: var(--v3-text-2);
+    font-size: 14px;
+}
+
+body.v3 .stats-name {
+    color: var(--v3-text);
+    font-size: 16px;
+    font-weight: 600;
+}
+
+body.v3 .stats-role-breakdown {
+    color: var(--v3-text-3);
+    font-size: 12px;
+    font-weight: 550;
+}
+
+body.v3 .stats-appearance-bar {
+    height: 6px;
+    background: var(--v3-surface-3);
+}
+
+/* Neutral bars; only the leader's bar carries the accent */
+body.v3 .stats-appearance-bar i {
+    background: rgba(243, 245, 246, 0.55);
+}
+
+body.v3 .stats-row:first-child .stats-appearance-bar i {
+    background: var(--v3-accent);
+}
+
+body.v3 .stats-games {
+    color: var(--v3-text-3);
+    font-size: 12.5px;
+}
+
+body.v3 .stats-games strong {
+    color: var(--v3-text);
+    font-size: 21px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+}
+
+body.v3 .stats-chevron {
+    color: var(--v3-text-3);
+}
+
+body.v3 button.stats-row-button:hover .stats-chevron {
+    color: var(--v3-text);
+}
+
+/* Opened row: a compact table – statistic | Dómari | Meðaltal deildar –
+   then the two actions. Indented to the name column. Neutral colours:
+   the referee's figures in white, the competition's slightly muted;
+   nothing is marked as good or bad. */
+body.v3 .stats-detail {
+    padding: 2px 20px 18px 130px;
+    background: var(--v3-surface-2);
+}
+
+body.v3 .stats-detail.is-actions-only {
+    padding-top: 2px;
+}
+
+body.v3 .stats-compare {
+    width: 100%;
+    max-width: 480px;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+}
+
+body.v3 .stats-compare th,
+body.v3 .stats-compare td {
+    padding: 9px 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    text-align: right;
+    vertical-align: middle;
+}
+
+body.v3 .stats-compare tbody tr:last-child th,
+body.v3 .stats-compare tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+body.v3 .stats-compare th:first-child {
+    padding-right: 16px;
+    text-align: left;
+}
+
+body.v3 .stats-compare td,
+body.v3 .stats-compare thead th + th {
+    width: 132px;
+    padding-left: 12px;
+}
+
+body.v3 .stats-compare thead th {
+    padding-top: 6px;
+    padding-bottom: 7px;
+    color: var(--v3-text-3);
+    font-size: 11.5px;
+    font-weight: 650;
+    letter-spacing: 0.02em;
+}
+
+body.v3 .stats-compare tbody th {
+    color: var(--v3-text-2);
+    font-size: 13.5px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+body.v3 .stats-compare-referee {
+    color: var(--v3-text);
+    font-size: 16px;
+    font-weight: 750;
+}
+
+body.v3 .stats-compare-league {
+    color: var(--v3-text-2);
+    font-size: 15px;
+    font-weight: 600;
+}
+
+/* Small yellow / red card, as on the figure cards above */
+body.v3 .stats-card-icon {
+    display: inline-block;
+    width: 9px;
+    height: 12px;
+    margin: 0 8px 0 0;
+    border-radius: 2px;
+    vertical-align: -1px;
+}
+
+body.v3 .stats-card-icon.is-yellow { background: #f3d23c; }
+body.v3 .stats-card-icon.is-red { background: #e5484d; }
+
+/* Penalty row: aligned with the card rows */
+body.v3 .stats-compare tbody tr:last-child th {
+    padding-left: 17px;
+}
+
+body.v3 .stats-detail-note {
+    margin: 8px 0 0;
+    color: var(--v3-text-3);
+    font-size: 12px;
+}
+
+/* Dómaraprófíll / Leikjasaga: the Leikskýrsla pill of the match cards */
+body.v3 .stats-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+}
+
+body.v3 .stats-detail.is-actions-only .stats-actions {
+    margin-top: 0;
+}
+
+body.v3 .stats-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 34px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--v3-surface-3);
+    color: var(--v3-text);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color 140ms ease;
+}
+
+body.v3 .stats-action:hover {
+    background: #2d343c;
+}
+
+body.v3 .stats-action-arrow {
+    color: var(--v3-accent-text);
+    transition: transform 140ms ease;
+}
+
+body.v3 .stats-action:hover .stats-action-arrow {
+    transform: translateX(2px);
+}
+
+body.v3 .stats-action:focus-visible {
+    outline: 2px solid var(--v3-accent);
+    outline-offset: 2px;
+}
+
+body.v3 .stats-empty {
+    color: var(--v3-text-3);
+}
+
+/* ---- Tablet ---- */
+@media (max-width: 1099px) {
+    body.v3 .stats-layout {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    body.v3 .stats-rail {
+        display: none;
+    }
+
+    /* The competition select replaces the rail */
+    body.v3 .stats-filter-row {
+        display: block;
+        margin-bottom: 10px;
+    }
+
+    body.v3.referee-stats-page .stats-app {
+        max-width: 820px;
+    }
+}
+
+/* ---- Mobile ---- */
+@media (max-width: 767px) {
+    body.v3.referee-stats-page {
+        --v3-page-x: 14px;
+    }
+
+    body.v3.referee-stats-page .stats-app {
+        padding: 12px 14px 0;
+    }
+
+    /* Room for the floating role bar (when a competition has roles),
+       its gap above the screen edge or home indicator, and some air */
+    body.v3.referee-stats-page:has(#statsRoleTabs:not([hidden])) {
+        padding-bottom:
+            calc(var(--v3-dock-height) + max(10px, env(safe-area-inset-bottom)) + 14px)
+            !important; /* style.css forces 60px on phones */
+    }
+
+    /* Four figures in a compact 2 × 2 grid */
+    body.v3 .stats-ov-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    /* Full names on phones: wrap rather than truncate */
+    body.v3 .stats-name {
+        overflow: visible;
+        white-space: normal;
+        line-height: 1.25;
+    }
+
+    body.v3 .stats-heading {
+        flex-direction: column;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 12px;
+    }
+
+    /* The section tab in the header names the page on phones; the
+       heading stays for screen readers only */
+    body.v3 .stats-heading h2 {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        margin: -1px;
+        padding: 0;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+        border: 0;
+    }
+
+    /* …and its wrapper takes no room (no flex gap above the season) */
+    body.v3 .stats-heading-text {
+        position: absolute;
+    }
+
+
+    /* ---- Role selector: fixed floating bottom bar, the same design
+       as the homepage's mobile day selector (rounded app bar, solid
+       green selected pill, safe-area aware) ---- */
+    body.v3 .stats-role-tabs {
+        position: fixed;
+        left: max(12px, env(safe-area-inset-left));
+        right: max(12px, env(safe-area-inset-right));
+        bottom: max(10px, env(safe-area-inset-bottom));
+        z-index: 60;
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        margin: 0;
+        padding: 5px;
+        border: 1px solid rgba(255, 255, 255, 0.07);
+        border-radius: 22px;
+        background: #1a1f25;
+        box-shadow:
+            0 12px 32px rgba(0, 0, 0, 0.55),
+            0 2px 8px rgba(0, 0, 0, 0.35);
+    }
+
+    body.v3 .stats-role-tabs button,
+    body.v3 .stats-role-tabs button + button {
+        min-width: 0;
+        min-height: 48px;
+        padding: 0 4px;
+        border-radius: 17px;
+        font-size: 13.5px;
+        white-space: nowrap;
+    }
+
+    /* Hide the bar behind Um Dómarar and the referee profile */
+    body.v3.referee-stats-page.modal-open .stats-role-tabs,
+    body.v3.referee-stats-page:has(.about-overlay.open) .stats-role-tabs {
+        visibility: hidden;
+    }
+
+    body.v3 .stats-filters {
+        margin: 0;
+    }
+
+    body.v3 .stats-ov-grid {
+        gap: 6px;
+    }
+
+    body.v3 .stats-ov-item {
+        padding: 10px;
+    }
+
+    body.v3 .stats-ov-value {
+        font-size: 18px;
+    }
+
+    body.v3 .stats-ov-label {
+        font-size: 11px;
+    }
+
+    body.v3 .stats-ranking-head {
+        padding: 14px 14px 12px;
+    }
+
+    body.v3 .stats-row-button {
+        min-height: 62px;
+        grid-template-columns: 28px 40px minmax(0, 1fr) auto 14px;
+        gap: 10px;
+        padding: 9px 12px;
+    }
+
+    body.v3 .stats-appearance-bar {
+        display: none;
+    }
+
+    body.v3 .stats-rank {
+        width: 26px;
+        height: 26px;
+        font-size: 13px;
+    }
+
+    body.v3 .stats-avatar {
+        width: 40px;
+        height: 40px;
+    }
+
+    body.v3 .stats-name {
+        font-size: 15px;
+    }
+
+    body.v3 .stats-games strong {
+        font-size: 18px;
+    }
+
+    body.v3 .stats-detail {
+        padding: 6px 12px 14px;
+    }
+
+    /* Same table, full width */
+    body.v3 .stats-compare {
+        max-width: none;
+    }
+
+    body.v3 .stats-compare td,
+    body.v3 .stats-compare thead th + th {
+        width: 92px;
+        padding-left: 8px;
+    }
+
+    body.v3 .stats-compare tbody th {
+        font-size: 13px;
+    }
+
+    body.v3 .stats-actions {
+        gap: 6px;
+    }
+
+    body.v3 .stats-action {
+        flex: 1;
+        height: 40px;
+    }
+}
+
+/* ---- Small phones (≤ 374px): give the name column more room ---- */
+@media (max-width: 374px) {
+    body.v3.referee-stats-page {
+        --v3-page-x: 12px;
+    }
+
+    body.v3.referee-stats-page .stats-app {
+        padding-left: 12px;
+        padding-right: 12px;
+    }
+
+    body.v3 .stats-role-tabs {
+        left: max(6px, env(safe-area-inset-left));
+        right: max(6px, env(safe-area-inset-right));
+        padding: 4px;
+    }
+
+    body.v3 .stats-role-tabs button,
+    body.v3 .stats-role-tabs button + button {
+        padding: 0;
+        font-size: 12.5px;
+    }
+
+    body.v3 .stats-row-button {
+        grid-template-columns: 22px 34px minmax(0, 1fr) auto 10px;
+        gap: 8px;
+        padding: 8px 10px;
+    }
+
+    body.v3 .stats-rank {
+        width: 22px;
+        height: 22px;
+        font-size: 12px;
+    }
+
+    body.v3 .stats-avatar {
+        width: 34px;
+        height: 34px;
+        font-size: 12px;
+    }
+
+    body.v3 .stats-name {
+        font-size: 14.5px;
+        overflow-wrap: anywhere;
+    }
+
+    body.v3 .stats-games {
+        font-size: 11px;
+    }
+
+    body.v3 .stats-games strong {
+        font-size: 17px;
+    }
+}
+
+/* =====================================================
+   LEIKJASAGA (js/stats-history.js)
+   A panel above the page: centred on larger screens,
+   full screen on phones.
+   ===================================================== */
+body.v3 .stats-history {
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+    display: grid;
+    place-items: center;
+    padding: 24px;
+}
+
+body.v3 .stats-history[hidden] {
+    display: none;
+}
+
+body.v3 .sh-backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(5, 7, 9, 0.72);
+    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
+}
+
+body.v3 .sh-panel {
+    position: relative;
+    width: min(700px, 100%);
+    max-height: min(860px, calc(100dvh - 48px));
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border-radius: 22px;
+    background: var(--v3-surface);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+    outline: none;
+}
+
+body.v3 .sh-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    gap: 12px 16px;
+    padding: 16px 22px 16px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+/* Til baka: the same soft pill as Leikskýrsla */
+body.v3 .sh-back {
+    grid-column: 1 / -1;
+    justify-self: start;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 34px;
+    padding: 0 14px 0 11px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--v3-surface-2);
+    color: var(--v3-text);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 140ms ease;
+}
+
+body.v3 .sh-back span {
+    color: var(--v3-accent-text);
+    font-size: 17px;
+    line-height: 1;
+}
+
+body.v3 .sh-back:hover {
+    background: var(--v3-surface-3);
+}
+
+body.v3 .sh-back:focus-visible {
+    outline: 2px solid var(--v3-accent);
+    outline-offset: 2px;
+}
+
+body.v3 .sh-title h2 {
+    margin: 0;
+    color: var(--v3-text);
+    font-size: 22px;
+    font-weight: 800;
+    line-height: 1.2;
+}
+
+body.v3 .sh-context {
+    margin: 4px 0 0;
+    color: var(--v3-text-2);
+    font-size: 13px;
+}
+
+body.v3 .sh-count {
+    margin: 0;
+    color: var(--v3-text-3);
+    font-size: 12.5px;
+    white-space: nowrap;
+}
+
+body.v3 .sh-count strong {
+    margin-right: 3px;
+    color: var(--v3-text);
+    font-size: 22px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+}
+
+body.v3 .sh-body {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 6px 10px 14px;
+}
+
+body.v3 .sh-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+body.v3 .sh-match {
+    display: grid;
+    grid-template-columns: 84px minmax(0, 1fr);
+    grid-template-areas:
+        "date teams"
+        ". tags";
+    align-items: center;
+    column-gap: 12px;
+    padding: 10px 12px;
+    border-radius: 12px;
+}
+
+body.v3 .sh-match:nth-child(odd) {
+    background: rgba(255, 255, 255, 0.022);
+}
+
+body.v3 .sh-date {
+    grid-area: date;
+    color: var(--v3-text-3);
+    font-size: 12.5px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+body.v3 .sh-teams {
+    grid-area: teams;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+
+body.v3 .sh-team {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    color: var(--v3-text);
+    font-size: 14px;
+    font-weight: 600;
+}
+
+body.v3 .sh-home {
+    justify-content: flex-end;
+    text-align: right;
+}
+
+body.v3 .sh-team-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+body.v3 .sh-logo {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    object-fit: contain;
+}
+
+body.v3 .sh-score {
+    min-width: 52px;
+    padding: 3px 8px;
+    border-radius: 8px;
+    background: var(--v3-surface-2);
+    color: var(--v3-text);
+    font-size: 14px;
+    font-weight: 750;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+/* The score opens Leikskýrsla */
+body.v3 button.sh-score {
+    border: 0;
+    font-family: inherit;
+    line-height: inherit;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+@media (hover: hover) {
+    body.v3 button.sh-score:hover {
+        background: var(--v3-accent-soft, var(--v3-surface-3));
+        color: var(--v3-accent-text);
+    }
+}
+
+body.v3 button.sh-score:focus-visible {
+    outline: 2px solid var(--v3-accent);
+    outline-offset: 2px;
+}
+
+/* Leikskýrsla above Leikjasaga; a match without a report */
+body.referee-stats-page .match-report-missing {
+    margin: 22px 8px 8px;
+    color: var(--v3-text-2);
+    font-size: 14px;
+    text-align: center;
+}
+
+body.v3 .sh-tags {
+    grid-area: tags;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+}
+
+body.v3 .sh-tags:empty {
+    display: none;
+}
+
+body.v3 .sh-tag {
+    margin-top: 6px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--v3-surface-2);
+    color: var(--v3-text-2);
+    font-size: 11.5px;
+    font-weight: 600;
+}
+
+body.v3 .sh-tag.is-role {
+    color: var(--v3-accent-text);
+}
+
+body.v3 .sh-empty {
+    margin: 18px 12px;
+    color: var(--v3-text-3);
+}
+
+/* Phones: full screen, safe-area aware; date and tags above the teams */
+@media (max-width: 767px) {
+    body.v3 .stats-history {
+        padding: 0;
+        place-items: stretch;
+    }
+
+    body.v3 .sh-panel {
+        width: 100%;
+        max-height: none;
+        height: 100dvh;
+        border-radius: 0;
+        padding-top: env(safe-area-inset-top);
+    }
+
+    body.v3 .sh-head {
+        padding: 12px max(16px, env(safe-area-inset-right)) 14px max(16px, env(safe-area-inset-left));
+    }
+
+    body.v3 .sh-title h2 {
+        font-size: 20px;
+    }
+
+    body.v3 .sh-body {
+        padding: 4px 8px calc(16px + env(safe-area-inset-bottom));
+    }
+
+    body.v3 .sh-match {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-areas:
+            "date"
+            "teams"
+            "tags";
+        row-gap: 6px;
+        padding: 10px;
+    }
+
+    body.v3 .sh-date {
+        text-align: center;
+    }
+
+    body.v3 .sh-team {
+        font-size: 13.5px;
+    }
+
+    body.v3 .sh-logo {
+        width: 20px;
+        height: 20px;
+    }
+
+    body.v3 .sh-tag {
+        margin-top: 0;
+    }
+}

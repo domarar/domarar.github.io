@@ -5,6 +5,8 @@
 
     <meta charset="UTF-8">
 
+    <meta name="theme-color" content="#0e1114">
+
     <meta
         name="viewport"
         content="width=device-width, initial-scale=1, viewport-fit=cover"
@@ -26,356 +28,366 @@
     <link rel="stylesheet" href="css/referee-share-card.css?v=1">
     <link rel="stylesheet" href="css/menu.css?v=5">
     <link rel="stylesheet" href="css/vs-card.css?v=3">
+    <link rel="stylesheet" href="css/v3.css?v=29">
+    <link rel="stylesheet" href="css/v3-standings.css?v=6">
+    <link rel="stylesheet" href="css/v3-profile.css?v=5">
 
 </head>
 
 
-<body>
+<body class="v3 v3-home">
 
 
-    <main class="app">
+    <!-- =========================================
+         HEADER
+    ========================================== -->
 
+    <header class="topbar site-header">
 
-        <!-- =========================================
-             HEADER
-        ========================================== -->
+        <div class="site-header-inner">
 
-        <header class="topbar">
-
-
-            <div class="brand">
-
+            <a class="brand" href="index.html" aria-label="Dómarar forsíða">
 
                 <div class="brand-logo">
-
                     <img
                         src="logos/domarinn_logo.png"
                         alt="Dómarar logo"
                         width="52"
                         height="52"
                     >
-
                 </div>
 
-
-                <div>
-
-                    <h1>
-                        DÓMARAR
-                    </h1>
-
-                    <p>
-                        Leikir og dómarateymi
-                    </p>
-
+                <div class="brand-text">
+                    <h1>DÓMARAR</h1>
+                    <p>Leikir og dómarateymi</p>
                 </div>
 
+            </a>
 
-            </div>
 
+            <nav class="site-nav" aria-label="Aðalvalmynd">
+
+                <a class="site-nav-link active" href="index.html" aria-current="page">
+                    Leikir
+                </a>
+
+                <a class="site-nav-link" href="referee-stats.html">
+                    Hverjir dæma hvar?
+                </a>
+
+                <button class="site-nav-link" type="button" data-open-standings>
+                    Stöðutöflur
+                </button>
+
+            </nav>
 
 
             <button
-                class="menu-button"
-                id="menuButton"
+                class="info-button"
+                id="aboutButton"
                 type="button"
-                aria-label="Opna valmynd"
+                aria-label="Um Dómarar"
+                aria-haspopup="dialog"
+                aria-controls="aboutOverlay"
+                aria-expanded="false"
             >
-
-                <span></span>
-                <span></span>
-                <span></span>
-
+                <svg class="info-icon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false">
+                    <circle cx="12" cy="12" r="9.25"/>
+                    <path d="M12 11v5.25"/>
+                    <circle class="info-icon-dot" cx="12" cy="7.75" r="0.6"/>
+                </svg>
             </button>
 
+        </div>
 
-        </header>
-
-
-
-        <!-- =========================================
-             SEARCH
-        ========================================== -->
-
-        <section class="search-row">
+    </header>
 
 
-            <label class="search-box">
 
-                <span>
-                    ⌕
-                </span>
+    <div class="layout">
 
 
-                <input
-                    id="search-input"
-                    type="search"
-                    placeholder="Leita að dómara, liði eða keppni..."
-                >
+        <main class="app">
 
 
-                <button
-                    id="search-clear"
-                    class="search-clear"
-                    type="button"
-                    aria-label="Hreinsa leit"
+            <!-- =========================================
+                 SEARCH
+            ========================================== -->
+
+            <section class="search-row">
+
+                <div class="search-bar">
+
+                    <label class="search-box">
+
+                        <span aria-hidden="true">
+                            ⌕
+                        </span>
+
+                        <input
+                            id="search-input"
+                            type="search"
+                            placeholder="Leita að dómara, liði eða keppni..."
+                            aria-label="Leita að dómara, liði eða keppni"
+                            enterkeyhint="search"
+                            autocomplete="off"
+                            autocapitalize="off"
+                            spellcheck="false"
+                        >
+
+                        <button
+                            id="search-clear"
+                            class="search-clear"
+                            type="button"
+                            aria-label="Hreinsa leit"
+                            hidden
+                        >
+                            ×
+                        </button>
+
+                        <!-- Mobile: opens the filter bottom sheet -->
+                        <button
+                            id="filter-toggle"
+                            class="search-filter-button"
+                            type="button"
+                            aria-label="Sía leiki"
+                            aria-haspopup="dialog"
+                            aria-controls="filter-sheet"
+                            aria-expanded="false"
+                            title="Sía leiki"
+                        >
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M4 7h10M18 7h2M4 17h4M12 17h8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                                <circle cx="16" cy="7" r="2.2" fill="none" stroke="currentColor" stroke-width="1.8"/>
+                                <circle cx="10" cy="17" r="2.2" fill="none" stroke="currentColor" stroke-width="1.8"/>
+                            </svg>
+                            <span class="filter-dot" aria-hidden="true"></span>
+                        </button>
+
+                    </label>
+
+                    <!-- Mobile: opens Stöðutöflur -->
+                    <button
+                        class="standings-icon-button"
+                        type="button"
+                        data-open-standings
+                        aria-label="Opna stöðutöflur"
+                        title="Stöðutöflur"
+                    >
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <rect x="3.5" y="4.5" width="17" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/>
+                            <path d="M3.5 9.5h17M3.5 14.5h17M8.5 9.5v10" fill="none" stroke="currentColor" stroke-width="1.7"/>
+                        </svg>
+                        <span>Staðan</span>
+                    </button>
+
+                </div>
+
+                <div
+                    id="search-suggestions"
+                    class="search-suggestions"
                     hidden
-                >
-                    ×
-                </button>
+                ></div>
 
-
-            </label>
-
+            </section>
 
 
             <div
-                id="search-suggestions"
-                class="search-suggestions"
+                id="search-backdrop"
+                class="search-backdrop"
                 hidden
             ></div>
 
 
-        </section>
 
+            <!-- =========================================
+                 TOP CONTROLS
+            ========================================== -->
 
-
-        <div
-            id="search-backdrop"
-            class="search-backdrop"
-            hidden
-        ></div>
-
-
-
-        <!-- =========================================
-             TOP CONTROLS
-        ========================================== -->
-
-        <div class="top-controls-row">
-
-
-            <div
-                class="gender-dropdown"
-                id="gender-dropdown"
-            >
-
-
-                <button
-                    class="gender-dropdown-button"
-                    id="gender-dropdown-button"
-                    type="button"
-                    aria-haspopup="listbox"
-                    aria-expanded="false"
-                >
-
-                    <span id="gender-dropdown-label">
-                        Allir leikir
-                    </span>
-
-                    <span class="gender-dropdown-arrow"></span>
-
-                </button>
-
-
+            <div class="top-controls-row">
 
                 <div
-                    class="gender-dropdown-menu"
-                    id="gender-dropdown-menu"
-                    role="listbox"
-                    hidden
+                    class="gender-dropdown"
+                    id="gender-dropdown"
                 >
 
-
                     <button
-                        class="gender-dropdown-option active"
+                        class="gender-dropdown-button"
+                        id="gender-dropdown-button"
                         type="button"
-                        data-gender="all"
+                        aria-haspopup="listbox"
+                        aria-expanded="false"
                     >
-                        Allir leikir
+                        <span id="gender-dropdown-label">
+                            Allir leikir
+                        </span>
+
+                        <span class="gender-dropdown-arrow"></span>
                     </button>
 
-
-                    <button
-                        class="gender-dropdown-option"
-                        type="button"
-                        data-gender="Male"
+                    <div
+                        class="gender-dropdown-menu"
+                        id="gender-dropdown-menu"
+                        role="listbox"
+                        hidden
                     >
-                        Karlar
-                    </button>
+                        <button
+                            class="gender-dropdown-option active"
+                            type="button"
+                            data-gender="all"
+                        >
+                            Allir leikir
+                        </button>
 
+                        <button
+                            class="gender-dropdown-option"
+                            type="button"
+                            data-gender="Male"
+                        >
+                            Karlar
+                        </button>
 
-                    <button
-                        class="gender-dropdown-option"
-                        type="button"
-                        data-gender="Female"
-                    >
-                        Konur
-                    </button>
-
+                        <button
+                            class="gender-dropdown-option"
+                            type="button"
+                            data-gender="Female"
+                        >
+                            Konur
+                        </button>
+                    </div>
 
                 </div>
 
 
+                <button
+                    class="standings-main-button"
+                    id="standings-main-button"
+                    type="button"
+                >
+                    <span class="standings-button-desktop">
+                        Stöðutöflur
+                    </span>
+
+                    <span class="standings-button-mobile">
+                        Staðan
+                    </span>
+
+                    <span
+                        class="standings-button-arrow"
+                        aria-hidden="true"
+                    ></span>
+                </button>
+
             </div>
 
 
-
-            <button
-                class="standings-main-button"
-                id="standings-main-button"
-                type="button"
-            >
-
-                <span class="standings-button-desktop">
-                    Stöðutöflur
-                </span>
-
-                <span class="standings-button-mobile">
-                    Staðan
-                </span>
-
-                <span
-                    class="standings-button-arrow"
-                    aria-hidden="true"
-                >
-                    ›
-                </span>
-
-            </button>
-
-
-        </div>
+            <!-- Competition filter for the selected day (filled by app.js) -->
+            <div
+                class="competition-filter"
+                id="competition-filter"
+                role="group"
+                aria-label="Sía eftir keppni"
+                hidden
+            ></div>
 
 
 
-        <!-- =========================================
-             DATE TABS
-        ========================================== -->
+            <!-- =========================================
+                 DATE TABS
+                 Desktop: above the games.
+                 Mobile: fixed bottom bar.
+            ========================================== -->
 
-        <nav class="date-tabs">
+            <nav class="date-tabs" aria-label="Veldu dag">
 
+                <button class="date-tab" type="button">
+                    <strong></strong>
+                    <span></span>
+                </button>
 
-            <button class="date-tab">
+                <button class="date-tab" type="button">
+                    <strong>Í gær</strong>
+                    <span></span>
+                </button>
 
-                <strong>
-                    Í dag
-                </strong>
+                <button class="date-tab today-tab active" type="button">
+                    <strong>Í dag</strong>
+                    <span></span>
+                </button>
 
-                <span>
-                    10. ágú
-                </span>
+                <button class="date-tab" type="button">
+                    <strong>Á morgun</strong>
+                    <span></span>
+                </button>
 
-            </button>
+                <button class="date-tab" type="button">
+                    <strong></strong>
+                    <span></span>
+                </button>
 
-
-
-            <button class="date-tab">
-
-                <strong>
-                    Á morgun
-                </strong>
-
-                <span>
-                    11. ágú
-                </span>
-
-            </button>
-
-
-
-            <button class="date-tab today-tab active">
-
-                <strong>
-                    Þri
-                </strong>
-
-                <span>
-                    12. ágú
-                </span>
-
-            </button>
+            </nav>
 
 
 
-            <button class="date-tab">
+            <!-- =========================================
+                 GAMES
+            ========================================== -->
 
-                <strong>
-                    Mið
-                </strong>
+            <section id="games-container" aria-live="polite">
 
-                <span>
-                    13. ágú
-                </span>
+                <p class="loading-message">
+                    Sæki leiki...
+                </p>
 
-            </button>
-
-
-
-            <button class="date-tab">
-
-                <strong>
-                    Fim
-                </strong>
-
-                <span>
-                    14. ágú
-                </span>
-
-            </button>
+            </section>
 
 
-        </nav>
+        </main>
 
 
 
         <!-- =========================================
-             GAMES
+             SIDEBAR (desktop only, filled by v3-sidebar.js)
         ========================================== -->
 
-        <section id="games-container">
+        <aside class="sidebar" id="sidebar" aria-label="Yfirlit"></aside>
 
-            <p class="loading-message">
-                Sæki leiki...
-            </p>
-
-        </section>
+        <!-- Left column on wide desktops (Dómarar dagsins), filled by v3-sidebar.js -->
+        <aside class="sidebar sidebar-left" id="sidebar-left" aria-label="Dómarar dagsins"></aside>
 
 
-    </main>
+    </div>
 
 
 
     <!-- =========================================
-         FOOTER
+         MOBILE FILTER SHEET (filled by app.js)
     ========================================== -->
 
-    <nav class="bottom-nav">
+    <div
+        class="filter-sheet-backdrop"
+        id="filter-sheet-backdrop"
+        hidden
+    ></div>
+
+    <section
+        class="filter-sheet"
+        id="filter-sheet"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="filter-sheet-title"
+        hidden
+    ></section>
 
 
-        <div class="bottom-message">
 
+    <footer class="site-footer">
 
-            <div class="footer-brand">
+        <span>
+            Dómarar · Upplýsingar byggja á gögnum sem birt eru af KSÍ
+        </span>
 
-                <img
-                    src="logos/domarinn_logo.png"
-                    class="footer-logo"
-                    alt="Dómarar logo"
-                >
-
-            </div>
-
-
-            <span class="footer-version">
-                Version 2.2
-            </span>
-
-
-        </div>
-
-
-    </nav>
+    </footer>
 
 
 
@@ -407,157 +419,6 @@
 
 
         </div>
-
-
-    </div>
-
-
-
-    <!-- =========================================
-         GLOBAL DÓMARAR MENU
-    ========================================== -->
-
-    <div
-        class="menu-overlay"
-        id="menuOverlay"
-    >
-
-
-        <aside class="menu-panel">
-
-
-            <button
-                class="menu-close"
-                id="menuClose"
-                type="button"
-                aria-label="Loka valmynd"
-            >
-                ×
-            </button>
-
-
-
-            <div class="menu-content">
-
-
-                <div class="menu-header">
-
-
-                    <img
-                        src="logos/domarinn_logo.png"
-                        alt="Dómarar"
-                        class="menu-logo"
-                    >
-
-
-                    <div>
-
-                        <h2>
-                            DÓMARAR
-                        </h2>
-
-                        <p>
-                            Leikir og dómarateymi
-                        </p>
-
-                    </div>
-
-
-                </div>
-
-
-
-                <div class="menu-section">
-
-
-                    <div class="menu-section-title">
-                        DÓMARAR
-                    </div>
-
-
-
-                    <a
-                        class="menu-item active"
-                        href="index.html"
-                        aria-current="page"
-                    >
-
-                        <span>
-                            Dómarar forsíða
-                        </span>
-
-                        <span class="menu-arrow">
-                            ›
-                        </span>
-
-                    </a>
-
-
-
-                    <a
-                        class="menu-item"
-                        href="referee-stats.html"
-                    >
-
-                        <span>
-                            Hverjir dæma hvar?
-                        </span>
-
-                        <span class="menu-arrow">
-                            ›
-                        </span>
-
-                    </a>
-
-
-
-                    <a
-                        class="menu-item"
-                        href="laws.html"
-                    >
-
-                        <span>
-                            Knattspyrnulögin
-                        </span>
-
-                        <span class="menu-arrow">
-                            ›
-                        </span>
-
-                    </a>
-
-
-
-                    <button
-                        class="menu-item"
-                        id="aboutMenuButton"
-                        type="button"
-                    >
-
-                        <span>
-                            Um Dómarar
-                        </span>
-
-                        <span class="menu-arrow">
-                            ›
-                        </span>
-
-                    </button>
-
-
-                </div>
-
-
-
-                <div class="menu-version">
-                    DÓMARAR
-                </div>
-
-
-            </div>
-
-
-        </aside>
 
 
     </div>
@@ -617,8 +478,8 @@
 
 
                 <p>
-                    Á síðunni eru aðgengileg gögn frá tímabilunum
-                    <strong>2024, 2025 og 2026</strong>.
+                    Á síðunni eru aðgengileg gögn frá og með tímabilinu
+                    <strong>2023</strong>.
                 </p>
 
 
@@ -633,6 +494,11 @@
 
                 <p>
                     Upplýsingar um leiki og dómgæslu byggja á gögnum sem birt eru af KSÍ.
+                </p>
+
+
+                <p class="about-meta">
+                    Dómarar · Útgáfa 3.0
                 </p>
 
 
@@ -652,11 +518,14 @@
 
     <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
 
-    <script src="js/referee-profile.js?v=1"></script>
-    <script src="js/app.js?v=37"></script>
-    <script src="js/standings.js?v=4"></script>
-    <script src="js/menu.js?v=5"></script>
+    <script src="js/referee-profile.js?v=9"></script>
+    <script src="js/app.js?v=58"></script>
+    <script src="js/match-report.js?v=2"></script>
+    <script src="js/official-menu.js?v=3"></script>
+    <script src="js/standings.js?v=14"></script>
+    <script src="js/menu.js?v=6"></script>
     <script src="js/vs-card.js?v=3"></script>
+    <script src="js/v3-sidebar.js?v=6"></script>
 
 
     <!-- Cloudflare Web Analytics -->

@@ -391,10 +391,65 @@ function formatIcelandicDate(dateString) {
 // GENERAL HELPERS
 // =====================================
 
+// Drops KSÍ's "Íslandsmót KSÍ - " prefix and the season year, whichever the
+// season: "Íslandsmót KSÍ - Besta deild karla 2027" -> "Besta deild karla",
+// "2. deild kvenna 2026 - A úrslit" -> "2. deild kvenna - A úrslit".
+// (Same rule as normaliseStandingsKey in standings.js.)
 function cleanCompetitionName(name = "") {
-  return name
+  return String(name || "")
     .replace("Íslandsmót KSÍ - ", "")
-    .replace(/\s2026$/, "");
+    .replace(/\s20\d{2}(?=\s[-|]|\s*$)/, "")
+    .trim();
+}
+
+// Match reports (Leikskýrsla) are published from this season onwards.
+// A historical fact, not a yearly setting.
+const FIRST_MATCH_REPORT_SEASON = 2023;
+
+// The newest season in the loaded data (fixtures + archive).
+function getCurrentSeasonYear() {
+  let newest = 0;
+
+  allGames.forEach(game => {
+    const year = new Date(game.date).getFullYear();
+    if (Number.isFinite(year) && year > newest) newest = year;
+  });
+
+  return newest || new Date().getFullYear();
+}
+
+function createSearchYearSection(year, games, open) {
+  return `
+        <section class="search-timeline-section${open ? " search-collapsible-section" : ""}">
+
+            <button
+                class="search-year-toggle${open ? " is-open" : ""}"
+                type="button"
+                data-search-year-toggle="${year}"
+                aria-expanded="${open}"
+            >
+                <span class="search-year-label">
+                    ${year}
+                    <span class="search-year-count">
+                        ${games.length}
+                    </span>
+                </span>
+
+                <span class="search-year-chevron" aria-hidden="true"></span>
+            </button>
+
+            <div
+                class="search-year-games"
+                data-search-year="${year}"${open ? "" : `
+                style="display: none;"`}
+            >
+                ${games
+                    .map(createGameCard)
+                    .join("")}
+            </div>
+
+        </section>
+    `;
 }
 
 function getTeamInitial(teamName) {
@@ -453,35 +508,116 @@ function updateDateTabs() {
 // OFFICIAL ROWS
 // =====================================
 
-function createOfficialRows(officials = []) {
+function escapeHtml(value = "") {
+  return String(value)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function createOfficialRows(officials = [], game = null) {
   if (officials.length === 0) {
+    // Upcoming: KSÍ publishes the team roughly a day ahead.
+    // Past: nothing was ever recorded for this match.
+    const isPast = game?.date && new Date(game.date) < new Date();
+
     return `
-      <div class="official-row">
-        <div class="official-name">
-          Nöfn dómara eru birt af KSÍ um 24 klukkustundum fyrir leik.
+      <div class="official-row official-row-pending${isPast ? " is-past" : ""}">
+        <svg class="official-pending-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="8" r="3.6" fill="none" stroke="currentColor" stroke-width="1.6"/>
+          <path d="M5 20c.8-3.6 3.6-5.6 7-5.6s6.2 2 7 5.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+        </svg>
+        <div class="official-pending-text">
+          <div class="official-pending-title">
+            ${isPast ? "Dómarateymi ekki skráð" : "Dómarateymi ekki birt"}
+          </div>
+          <div class="official-name">
+            ${
+              isPast
+                ? "Engar upplýsingar um dómara eru skráðar hjá KSÍ fyrir þennan leik."
+                : "Nöfn dómara eru birt af KSÍ um 24 klukkustundum fyrir leik."
+            }
+          </div>
         </div>
       </div>
     `;
   }
 
+  // Every official is always listed with their role.
+  // A click on a name opens the official's full match history; hover,
+  // keyboard focus or a tap shows the action menu (js/official-menu.js).
+  // No title attribute: a browser tooltip would cover the menu.
   return officials
-    .map(
-      official => `
-        <div class="official-row">
+    .map(official => {
+      const name = official.name || "";
+      const role = official.role || "";
+      const roleKey = role.trim().toLowerCase();
+      const isReferee = roleKey === "dómari" || roleKey === "referee";
 
-          <div class="official-role">
-            ${official.role || ""}
-          </div>
+      return `
+        <div class="official-row${isReferee ? " is-referee" : ""}${getRoleAbbreviation(role) ? "" : " has-long-role"}">
 
-          <div class="official-name">
-            ${official.name || ""}
-          </div>
+          <div class="official-role">${formatRoleLabel(role)}</div>
+
+          ${
+            name
+              ? `<button
+                    type="button"
+                    class="official-name official-link"
+                    data-search-term="${escapeHtml(name)}"
+                    data-official-role="${escapeHtml(role)}"
+                    aria-haspopup="menu"
+                    aria-expanded="false"
+                 >${escapeHtml(name)}</button>`
+              : `<div class="official-name"></div>`
+          }
 
         </div>
-      `
-    )
+      `;
+    })
     .join("");
 }
+
+
+
+// Short role labels for phones. The full role stays in the markup
+// (visually hidden on phones) so screen readers always read it.
+const ROLE_ABBREVIATIONS = {
+  "dómari": "Dómari",
+  "referee": "Dómari",
+  "aðstoðardómari 1": "AD1",
+  "assistant referee 1": "AD1",
+  "aðstoðardómari 2": "AD2",
+  "assistant referee 2": "AD2",
+  "fjórði dómari": "4D",
+  "fourth official": "4D",
+  "dómaraeftirlitsmaður": "EM",
+  "referee observer": "EM",
+};
+
+function getRoleAbbreviation(role = "") {
+  return ROLE_ABBREVIATIONS[role.trim().toLowerCase()] || "";
+}
+
+
+// Long compound roles ("Dómaraeftirlitsmaður") may break after "Dómara"
+// on narrow cards. <wbr> adds no text, so the role reads the same.
+// Phones show the short label; roles without one keep the full text.
+function formatRoleLabel(role) {
+  const full = escapeHtml(role).replace(/^(Dómara)(?=\S{8,})/, "$1<wbr>");
+  const short = getRoleAbbreviation(role);
+
+  if (!short) {
+    return `<span class="role-full">${full}</span>`;
+  }
+
+  return `<span class="role-full">${full}</span><span class="role-short" aria-hidden="true">${short}</span>`;
+}
+
+// Same as production: fill in a missing score (and a penalty shoot-out
+// result) from the match report, written into the card's centre column.
 async function updateGameCardResultsFromReports() {
     const buttons = document.querySelectorAll(".match-report-button");
 
@@ -501,7 +637,11 @@ async function updateGameCardResultsFromReports() {
                 /^(\d+)\s*-\s*(\d+)$/
             );
 
-            const scoreMissing = currentText === "VS";
+            // No score in the feed: the card shows the comparison button
+            // ("VS" in production) until the report's result fills it in.
+            const scoreMissing =
+                currentText === "VS" ||
+                Boolean(resultText.querySelector(".vs-button"));
 
             const scoreTied =
                 scoreMatch &&
@@ -525,7 +665,7 @@ async function updateGameCardResultsFromReports() {
                 if (!response.ok) return;
 
                 const report = await response.json();
-                
+
 
                 const homeScore =
                     report.homeTeamResult?.current;
@@ -569,6 +709,7 @@ async function updateGameCardResultsFromReports() {
                     penaltyEvents.length > 0;
 
                 versus.classList.add("score");
+                versus.classList.remove("is-upcoming");
 
                 resultText.innerHTML = `
                     <div>${homeScore} - ${awayScore}</div>
@@ -597,7 +738,21 @@ async function updateGameCardResultsFromReports() {
 
 // =====================================
 // CREATE GAME CARD
+//
+// Same structure and information as the production card:
+//   meta       – time · date · venue
+//   competition row (opens standings)
+//   teams      – home | score or VS + Leikskýrsla | away
+//   officials  – one role–name row per official
+// Styling: css/v3.css ("GAME CARD").
 // =====================================
+
+
+// Lets long club names break after "/" (e.g. "Kormákur/Hvöt")
+// without changing the text itself.
+function formatTeamName(name = "") {
+  return escapeHtml(name).replace(/\//g, "/<wbr>");
+}
 
 function createGameCard(game) {
 const time = formatTime(game.date);
@@ -608,128 +763,120 @@ const hasScore =
     game.awayScore !== null &&
     game.awayScore !== undefined;
 
+// Upcoming matches: "Samanburður →" opens the team comparison. It keeps the
+// vs-button class and data attributes, so vs-card.js opens it unchanged.
 const centerText = hasScore
     ? `${game.homeScore} - ${game.awayScore}`
     : `
         <button
-            class="vs-button"
+            class="vs-button vs-compare-button"
             type="button"
+            aria-label="Samanburður: ${escapeHtml(game.home)} gegn ${escapeHtml(game.away)}"
             data-home="${game.home}"
             data-away="${game.away}"
             data-home-logo="${game.homeLogo || ""}"
             data-away-logo="${game.awayLogo || ""}"
             data-gender="${game.gender || ""}"
             data-competition="${game.competition || ""}"
-        >
-            VS
-        </button>
+        >Samanburður <span class="vs-compare-arrow" aria-hidden="true"></span></button>
       `;
+
+// Same condition as production for when a match report exists.
+const hasReport =
+  Number(String(game.date || "").slice(0, 4)) >= FIRST_MATCH_REPORT_SEASON &&
+  (
+    game.status === "PLAYED" ||
+    (game.homeScore != null && game.awayScore != null)
+  );
+
+const officials = game.officials || [];
+
   return `
-    <article class="fixture-card">
+    <article class="fixture-card${hasScore ? " is-played" : ""}${officials.length === 0 ? " has-no-officials" : ""}" data-officials="${officials.length}">
+      <div class="fixture-inner">
 
       <div class="fixture-main">
 
         <div class="fixture-meta">
 
-  <div class="fixture-meta-top">
+          <div class="fixture-meta-top">
 
-   <div class="fixture-time">
-    ${time}
-</div>
-
-<div class="fixture-date">
-    ${date}
-</div>
-
-<div class="fixture-venue">
-    ${game.facility || "Völlur óskráður"}
-</div>
-
-  </div>
-
-  <div class="fixture-competition-row">
-    <span class="fixture-competition-line"></span>
-
-    <button
-    class="fixture-competition standings-trigger"
-    type="button"
-    onclick="openStandings(
-    '${cleanCompetitionName(game.competition).replace(/'/g, "\\'")}',
-    '${game.home.replace(/'/g, "\\'")}',
-    '${game.away.replace(/'/g, "\\'")}',
-    '${new Date(game.date).getFullYear()}'
-)"
->
-    <span class="standings-trigger-dot"></span>
-    <span class="standings-trigger-text">
-        ${cleanCompetitionName(game.competition)}
-    </span>
-    <span class="standings-trigger-chevron">›</span>
-</button>
-
-    <span class="fixture-competition-line"></span>
-  </div>
-
-        <div class="teams">
-
-          <div class="team">
-
-            <div class="team-logo">
-              ${createTeamLogo(game.homeLogo, game.home)}
+            <div class="fixture-when">
+              <div class="fixture-time">${time}</div>
+              <div class="fixture-date">${date}</div>
             </div>
 
-            <div class="team-name">
-              ${game.home}
+            <div class="fixture-venue">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="10" r="2.3" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>
+              <span>${escapeHtml(game.facility || "Völlur óskráður")}</span>
             </div>
 
           </div>
 
-         <div class="versus ${hasScore ? "score" : ""} ${game.status === "PLAYED" ? "has-report" : ""}">
+          <div class="fixture-competition-row">
+            <span class="fixture-competition-line"></span>
+
+            <button
+              class="fixture-competition standings-trigger"
+              type="button"
+              title="Opna stöðutöflu"
+              onclick="openStandings(
+                '${cleanCompetitionName(game.competition).replace(/'/g, "\\'")}',
+                '${game.home.replace(/'/g, "\\'")}',
+                '${game.away.replace(/'/g, "\\'")}',
+                '${new Date(game.date).getFullYear()}'
+              )"
+            >
+              <span class="standings-trigger-dot"></span>
+              <span class="standings-trigger-text">${cleanCompetitionName(game.competition)}</span>
+              <span class="standings-trigger-chevron" aria-hidden="true"></span>
+            </button>
+
+            <span class="fixture-competition-line"></span>
+          </div>
+
+        </div>
+
+        <div class="teams">
+
+          <div class="team team-home">
+            <div class="team-logo">
+              ${createTeamLogo(game.homeLogo, game.home)}
+            </div>
+            <div class="team-name" title="${escapeHtml(game.home)}">${formatTeamName(game.home)}</div>
+          </div>
+
+          <div class="versus ${hasScore ? "score" : "is-upcoming"} ${game.status === "PLAYED" ? "has-report" : ""}">
             <span class="fixture-result-text">${centerText}</span>
 
-  ${
-  (
-    game.date?.startsWith("2026") ||
-    game.date?.startsWith("2025") ||
-    game.date?.startsWith("2024") ||
-    game.date?.startsWith("2023")
-) &&
-(
-    game.status === "PLAYED" ||
-    (game.homeScore != null && game.awayScore != null)
-)
-    ? `<button
-    class="match-report-button"
-    type="button"
-    data-match-id="${game.id}"
->
-    Leikskýrsla <span class="match-report-arrow">→</span>
-</button>`
-: ""
-}
-</div>
-          <div class="team">
+            ${
+              hasReport
+                ? `<button
+                      class="match-report-button"
+                      type="button"
+                      data-match-id="${game.id}"
+                   >Leikskýrsla <span class="match-report-arrow" aria-hidden="true"></span></button>`
+                : ""
+            }
+          </div>
 
+          <div class="team team-away">
             <div class="team-logo">
               ${createTeamLogo(game.awayLogo, game.away)}
             </div>
-
-            <div class="team-name">
-              ${game.away}
-            </div>
-
+            <div class="team-name" title="${escapeHtml(game.away)}">${formatTeamName(game.away)}</div>
           </div>
 
         </div>
 
       </div>
-      <div
-      
 
       <div class="officials">
-        ${createOfficialRows(game.officials)}
+        <div class="officials-title">Dómarateymi</div>
+        ${createOfficialRows(officials, game)}
       </div>
 
+      </div>
     </article>
   `;
 }
@@ -745,7 +892,11 @@ const search = searchInput.value
     .toLowerCase()
     .trim();
 
-const gamesForDay = forcedGame
+// Search results span every season, so the day selector does not apply.
+// Mobile hides the fixed date bar while this class is set (css/v3.css).
+document.body.classList.toggle("is-searching", Boolean(search) && !forcedGame);
+
+let gamesForDay = forcedGame
     ? [forcedGame]
     : allGames
     .filter(game => {
@@ -825,16 +976,50 @@ return (
     return secondDate - firstDate;
 });
 
+// -----------------------------------------
+// COMPETITION FILTER (day view only)
+// -----------------------------------------
+const isDayView = !search && !forcedGame;
+
+if (isDayView) {
+    const competitionCounts = new Map();
+
+    gamesForDay.forEach(game => {
+        const name = cleanCompetitionName(game.competition);
+        competitionCounts.set(name, (competitionCounts.get(name) || 0) + 1);
+    });
+
+    // A chosen competition stays active across days (it is cleared
+    // explicitly), so keep it visible even when it has no games today.
+    if (
+        selectedCompetition !== "all" &&
+        !competitionCounts.has(selectedCompetition)
+    ) {
+        competitionCounts.set(selectedCompetition, 0);
+    }
+
+    renderCompetitionFilter(competitionCounts, gamesForDay.length);
+    dayFilterCompetitions = competitionCounts;
+
+    if (selectedCompetition !== "all") {
+        gamesForDay = gamesForDay.filter(game =>
+            cleanCompetitionName(game.competition) === selectedCompetition
+        );
+    }
+} else {
+    renderCompetitionFilter(new Map(), 0);
+    dayFilterCompetitions = null;
+}
+
  if (gamesForDay.length === 0) {
-    gamesContainer.innerHTML = `
-        <p class="loading-message">
-            ${
-                search
-                    ? "Engar niðurstöður fundust."
-                    : "Engir leikir eru skráðir þennan dag."
-            }
-        </p>
-    `;
+    gamesContainer.innerHTML = search
+        ? `
+            <p class="loading-message">
+                Engar niðurstöður fundust.
+            </p>
+        `
+        : createDayHeader(selectedDate, 0) +
+          createEmptyDayState(selectedDateKey);
 
     return;
 }
@@ -846,51 +1031,30 @@ if (search) {
         return new Date(firstGame.date) - new Date(secondGame.date);
     });
 
-    const olderSearchGames = gamesForDay
-    .filter(game => {
-        const gameDate = new Date(game.date);
+    // Past matches grouped by season, newest first. No season is
+    // hard-coded: a new season gets its own section automatically.
+    const pastSearchGamesByYear = new Map();
 
-        return (
-            gameDate < now &&
-            gameDate.getFullYear() === 2026
-        );
-    })
-    .sort((firstGame, secondGame) => {
-        return new Date(secondGame.date) - new Date(firstGame.date);
-    });
+    gamesForDay
+        .filter(game => new Date(game.date) < now)
+        .forEach(game => {
+            const year = new Date(game.date).getFullYear();
 
-    const archive2025SearchGames = gamesForDay
-    .filter(game => {
-        const gameDate = new Date(game.date);
+            if (!pastSearchGamesByYear.has(year)) {
+                pastSearchGamesByYear.set(year, []);
+            }
 
-        return gameDate.getFullYear() === 2025;
-    })
-    .sort((firstGame, secondGame) => {
-        return new Date(secondGame.date) - new Date(firstGame.date);
-    });
+            pastSearchGamesByYear.get(year).push(game);
+        });
 
-    const archive2024SearchGames = gamesForDay
-    .filter(game => {
-        const gameDate = new Date(game.date);
+    pastSearchGamesByYear.forEach(games =>
+        games.sort((firstGame, secondGame) =>
+            new Date(secondGame.date) - new Date(firstGame.date)
+        )
+    );
 
-        return gameDate.getFullYear() === 2024;
-    })
-    .sort((firstGame, secondGame) => {
-        return new Date(secondGame.date) - new Date(firstGame.date);
-    });
-    console.log("2024 search games:", archive2024SearchGames.length);
-    
-const archive2023SearchGames = gamesForDay
-    .filter(game => {
-        const gameDate = new Date(game.date);
-
-        return gameDate.getFullYear() === 2023;
-    })
-    .sort((firstGame, secondGame) => {
-        return new Date(secondGame.date) - new Date(firstGame.date);
-    });
-
-console.log("2023 search games:", archive2023SearchGames);
+    const searchYears = [...pastSearchGamesByYear.keys()]
+        .sort((a, b) => b - a);
 
     const matchedProfileName =
     Object.keys(refereeProfiles).find(name =>
@@ -924,7 +1088,7 @@ const profileSection = matchedProfile
             Leikir og tölfræði
         </span>
     </span>
-    <span class="referee-profile-button-chevron">›</span>
+    <span class="referee-profile-button-chevron" aria-hidden="true"></span>
 </button>
         </section>
     `
@@ -946,7 +1110,7 @@ const profileSection = matchedProfile
     upcomingSearchGames.length > 2
         ? `
             <button class="show-more-search-games">
-               Fleiri leikir framundan ↓
+               Fleiri leikir framundan <span class="v3-chevron is-inline" aria-hidden="true"></span>
             </button>
 
             <div class="more-search-games" style="display: none;">
@@ -963,148 +1127,22 @@ const profileSection = matchedProfile
         `
         : "";
 
-    const olderSection = olderSearchGames.length
-    ? `
-        <section class="search-timeline-section search-collapsible-section">
+    // The current season (the newest in the data) starts open,
+    // earlier seasons start collapsed.
+    const currentSeason = getCurrentSeasonYear();
 
-            <button
-                class="search-year-toggle is-open"
-                type="button"
-                data-search-year-toggle="2026"
-                aria-expanded="true"
-            >
-                <span class="search-year-label">
-                    2026
-                    <span class="search-year-count">
-                        ${olderSearchGames.length}
-                    </span>
-                </span>
-
-                <span class="search-year-chevron">⌃</span>
-            </button>
-
-            <div
-                class="search-year-games"
-                data-search-year="2026"
-            >
-                ${olderSearchGames
-                    .map(createGameCard)
-                    .join("")}
-            </div>
-
-        </section>
-    `
-    : "";
-
-const archive2025Section = archive2025SearchGames.length
-    ? `
-        <section class="search-timeline-section">
-
-            <button
-                class="search-year-toggle"
-                type="button"
-                data-search-year-toggle="2025"
-                aria-expanded="false"
-            >
-                <span class="search-year-label">
-                    2025
-                    <span class="search-year-count">
-                        ${archive2025SearchGames.length}
-                    </span>
-                </span>
-
-                <span class="search-year-chevron">⌄</span>
-            </button>
-
-            <div
-                class="search-year-games"
-                data-search-year="2025"
-                style="display: none;"
-            >
-                ${archive2025SearchGames
-                    .map(createGameCard)
-                    .join("")}
-            </div>
-
-        </section>
-    `
-    : "";
-
-const archive2024Section = archive2024SearchGames.length
-    ? `
-        <section class="search-timeline-section">
-
-            <button
-                class="search-year-toggle"
-                type="button"
-                data-search-year-toggle="2024"
-                aria-expanded="false"
-            >
-                <span class="search-year-label">
-                    2024
-                    <span class="search-year-count">
-                        ${archive2024SearchGames.length}
-                    </span>
-                </span>
-
-                <span class="search-year-chevron">⌄</span>
-            </button>
-
-            <div
-                class="search-year-games"
-                data-search-year="2024"
-                style="display: none;"
-            >
-                ${archive2024SearchGames
-                    .map(createGameCard)
-                    .join("")}
-            </div>
-
-        </section>
-    `
-    : "";
-
-    const archive2023Section = archive2023SearchGames.length
-    ? `
-        <section class="search-timeline-section">
-
-            <button
-                class="search-year-toggle"
-                type="button"
-                data-search-year-toggle="2023"
-                aria-expanded="false"
-            >
-                <span class="search-year-label">
-                    2023
-                    <span class="search-year-count">
-                        ${archive2023SearchGames.length}
-                    </span>
-                </span>
-
-                <span class="search-year-chevron">⌄</span>
-            </button>
-
-            <div
-                class="search-year-games"
-                data-search-year="2023"
-                style="display: none;"
-            >
-                ${archive2023SearchGames
-                    .map(createGameCard)
-                    .join("")}
-            </div>
-
-        </section>
-    `
-    : "";
+    const yearSections = searchYears
+        .map(year => createSearchYearSection(
+            year,
+            pastSearchGamesByYear.get(year),
+            year === currentSeason
+        ))
+        .join("");
 
     gamesContainer.innerHTML =
     profileSection +
     upcomingSection +
-    olderSection +
-    archive2025Section +
-    archive2024Section +
-    archive2023Section;
+    yearSections;
     
     
     updateGameCardResultsFromReports();
@@ -1123,10 +1161,10 @@ const archive2024Section = archive2024SearchGames.length
         moreSearchGames.style.display =
             isHidden ? "block" : "none";
 
-        showMoreButton.textContent =
+        showMoreButton.innerHTML =
             isHidden
-                ? "Fela leiki ↑"
-                : "Sýna fleiri leiki framundan ↓";
+                ? 'Fela leiki <span class="v3-chevron is-inline is-up" aria-hidden="true"></span>'
+                : 'Sýna fleiri leiki framundan <span class="v3-chevron is-inline" aria-hidden="true"></span>';
     });
 }
     const searchYearToggles =
@@ -1156,13 +1194,6 @@ searchYearToggles.forEach(toggle => {
 
         toggle.classList.toggle("is-open", !isOpen);
 
-        const chevron =
-            toggle.querySelector(".search-year-chevron");
-
-        if (chevron) {
-            chevron.textContent =
-                isOpen ? "⌄" : "⌃";
-        }
     });
 });
 
@@ -1194,17 +1225,6 @@ return;
 
     competitionGroups[competition].push(game);
   });
-const competitionOrder = [
-    "Besta deild karla",
-    "Lengjudeild karla",
-    "Besta deild kvenna",
-    "2. deild karla",
-    "3. deild karla",
-    "4. deild karla",
-    "Gatorade bikarinn 2026 - Bikarkeppni neðri deilda",
-    "Lengjudeild kvenna"
-];
-
 const sortedCompetitionEntries = Object.entries(
     competitionGroups
 ).sort(([firstCompetition], [secondCompetition]) => {
@@ -1235,15 +1255,12 @@ const sortedCompetitionEntries = Object.entries(
         "is"
     );
 });
-  gamesContainer.innerHTML = sortedCompetitionEntries
-  
+  gamesContainer.innerHTML =
+    createDayHeader(selectedDate, gamesForDay.length) +
+    sortedCompetitionEntries
     .map(
       ([competition, games]) => `
-        <section class="competition-group">
-
-          <h2 class="league-title">
-            ${competition}
-          </h2>
+        <section class="competition-group" data-competition="${escapeHtml(competition)}">
 
           ${games.map(createGameCard).join("")}
 
@@ -1256,12 +1273,743 @@ updateGameCardResultsFromReports();
 
 
 // =====================================
+// DAY HEADER, EMPTY DAY AND COMPETITION FILTER
+// =====================================
+
+const competitionOrder = [
+    "Besta deild karla",
+    "Lengjudeild karla",
+    "Besta deild kvenna",
+    "2. deild karla",
+    "3. deild karla",
+    "4. deild karla",
+    "Gatorade bikarinn - Bikarkeppni neðri deilda",
+    "Lengjudeild kvenna"
+];
+
+function getCompetitionPriority(name) {
+    const index = competitionOrder.indexOf(name);
+    return index === -1 ? competitionOrder.length : index;
+}
+
+function formatGameCount(count) {
+    const word =
+        count % 10 === 1 && count % 100 !== 11
+            ? "leikur"
+            : "leikir";
+
+    return `${count} ${word}`;
+}
+
+function getSelectedDayLabel() {
+    const tab = dateTabs[selectedDayOffset + 2];
+    return tab?.querySelector("strong")?.textContent.trim() || "";
+}
+
+// "lau. 12. des." → "Laugardagur 12. des." (phone day heading)
+const FULL_WEEKDAYS = {
+    "sun.": "Sunnudagur",
+    "mán.": "Mánudagur",
+    "þri.": "Þriðjudagur",
+    "mið.": "Miðvikudagur",
+    "fim.": "Fimmtudagur",
+    "fös.": "Föstudagur",
+    "lau.": "Laugardagur"
+};
+
+function formatIcelandicDateLong(dateString) {
+    const short = formatIcelandicDate(dateString);
+    const space = short.indexOf(" ");
+    const weekday = FULL_WEEKDAYS[short.slice(0, space)];
+
+    return weekday ? `${weekday}${short.slice(space)}` : short;
+}
+
+// Desktop: "Í dag  lau. 12. des. ……… 23 leikir" on one line.
+// Phones: two centred lines – the day label, then "Laugardagur 12. des. ·
+// 23 leikir" (.day-subline). Each layout hides the other's parts, so
+// screen readers hear the date and count once.
+function createDayHeader(selectedDate, count) {
+    const iso = selectedDate.toISOString();
+
+    return `
+        <div class="day-header">
+            <h2 class="day-title">
+                <span class="day-title-label">${getSelectedDayLabel()}</span>
+                <span class="day-title-date">${formatIcelandicDate(iso)}</span>
+            </h2>
+            <span class="day-count">${formatGameCount(count)}</span>
+            <p class="day-subline">${formatIcelandicDateLong(iso)} · ${formatGameCount(count)}</p>
+            ${createDayFilter()}
+        </div>
+    `;
+}
+
+// =====================================
+// DESKTOP DAY FILTER ("Allir leikir")
+// One dropdown on the right of the day heading replaces the gender
+// dropdown and competition chips on desktop. It sets the same
+// selectedGender / selectedCompetition state as the mobile filter sheet.
+// Hidden on phones (css/v3.css), where the filter sheet is used.
+// =====================================
+
+// Competitions on the selected day (after the gender filter), with counts.
+// Set by renderGamesForSelectedDay; null outside the day view.
+let dayFilterCompetitions = null;
+
+function getDayFilterLabel() {
+    const gender = genderChoices.find(choice => choice.value === selectedGender);
+    const parts = [];
+
+    if (selectedGender !== "all" && gender) parts.push(gender.label);
+    if (selectedCompetition !== "all") parts.push(selectedCompetition);
+
+    return parts.length ? parts.join(" · ") : "Allir leikir";
+}
+
+function createDayFilter() {
+    if (!dayFilterCompetitions) return "";
+
+    const active = isFilterActive();
+
+    // Nothing to filter on a day without games (unless a filter is on,
+    // so it can still be cleared here).
+    if (!active && getSelectedDayGames().length === 0) return "";
+
+    const competitions = [...dayFilterCompetitions.keys()].sort((a, b) =>
+        getCompetitionPriority(a) - getCompetitionPriority(b) ||
+        a.localeCompare(b, "is")
+    );
+
+    const option = (attrs, label, count, checked) => `
+        <button type="button" class="day-filter-option${checked ? " is-selected" : ""}"
+                role="menuitemradio" aria-checked="${checked}" ${attrs}>
+            <span class="day-filter-check" aria-hidden="true"></span>
+            <span class="day-filter-option-label">${escapeHtml(label)}</span>
+            <span class="day-filter-option-count">${count}</span>
+        </button>
+    `;
+
+    const genderOptions = [
+        { value: "Male", label: "Karlar" },
+        { value: "Female", label: "Konur" }
+    ]
+        .map(choice => option(
+            `data-day-filter-gender="${choice.value}"`,
+            choice.label,
+            countGamesFor(choice.value, selectedCompetition),
+            selectedGender === choice.value
+        ))
+        .join("");
+
+    const competitionOptions = competitions
+        .map(name => option(
+            `data-day-filter-competition="${escapeHtml(name)}"`,
+            name,
+            dayFilterCompetitions.get(name),
+            selectedCompetition === name
+        ))
+        .join("");
+
+    const label = getDayFilterLabel();
+
+    return `
+        <div class="day-filter${active ? " is-active" : ""}">
+            <button type="button" class="day-filter-button"
+                    aria-haspopup="menu" aria-expanded="false"
+                    aria-controls="day-filter-menu"
+                    aria-label="${active ? `Sía: ${escapeHtml(label)}` : "Sía leiki: Allir leikir"}">
+                <svg class="day-filter-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                    <path d="M2.5 4h11M4.5 8h7M6.5 12h3" />
+                </svg>
+                <span class="day-filter-label">${escapeHtml(label)}</span>
+                <span class="day-filter-arrow" aria-hidden="true"></span>
+            </button>
+            ${active
+                ? `<button type="button" class="day-filter-clear" data-day-filter-reset
+                           aria-label="Hreinsa síu og sýna alla leiki" title="Sýna alla leiki">
+                       <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7" /></svg>
+                   </button>`
+                : ""}
+            <div class="day-filter-menu" id="day-filter-menu" role="menu" aria-label="Sía leiki" hidden>
+                ${option("data-day-filter-reset", "Allir leikir", countGamesFor("all", "all"), !active)}
+                <p class="day-filter-heading">Kyn</p>
+                ${genderOptions}
+                ${competitions.length
+                    ? `<p class="day-filter-heading">Keppnir ${selectedGender === "all" ? "dagsins" : `dagsins · ${selectedGender === "Male" ? "karlar" : "konur"}`}</p>
+                       <div class="day-filter-competitions">${competitionOptions}</div>`
+                    : ""}
+            </div>
+        </div>
+    `;
+}
+
+function setDayFilterOpen(filter, open) {
+    const button = filter.querySelector(".day-filter-button");
+    const menu = filter.querySelector(".day-filter-menu");
+
+    filter.classList.toggle("open", open);
+    menu.hidden = !open;
+    button.setAttribute("aria-expanded", String(open));
+
+    if (open) {
+        (menu.querySelector(".is-selected") || menu.querySelector(".day-filter-option"))?.focus();
+    }
+}
+
+function closeDayFilters(except = null) {
+    document.querySelectorAll(".day-filter.open").forEach(filter => {
+        if (filter !== except) setDayFilterOpen(filter, false);
+    });
+}
+
+function applyDayFilter() {
+    syncGenderDropdown();
+    renderGamesForSelectedDay();
+
+    // Keep keyboard focus on the (re-rendered) trigger.
+    document.querySelector("#games-container .day-filter-button")?.focus();
+}
+
+document.addEventListener("click", event => {
+    const filter = event.target.closest(".day-filter");
+
+    if (!filter) {
+        closeDayFilters();
+        return;
+    }
+
+    if (event.target.closest(".day-filter-button")) {
+        const open = !filter.classList.contains("open");
+        closeDayFilters(filter);
+        setDayFilterOpen(filter, open);
+        return;
+    }
+
+    if (event.target.closest("[data-day-filter-reset]")) {
+        selectedGender = "all";
+        selectedCompetition = "all";
+        applyDayFilter();
+        return;
+    }
+
+    const genderOption = event.target.closest("[data-day-filter-gender]");
+
+    if (genderOption) {
+        const value = genderOption.dataset.dayFilterGender;
+        // Choosing the active gender again turns it off.
+        selectedGender = selectedGender === value ? "all" : value;
+        applyDayFilter();
+        return;
+    }
+
+    const competitionOption = event.target.closest("[data-day-filter-competition]");
+
+    if (competitionOption) {
+        const value = competitionOption.dataset.dayFilterCompetition;
+        selectedCompetition = selectedCompetition === value ? "all" : value;
+        applyDayFilter();
+    }
+});
+
+document.addEventListener("keydown", event => {
+    const filter = event.target.closest?.(".day-filter");
+
+    if (!filter || !filter.classList.contains("open")) return;
+
+    if (event.key === "Escape") {
+        event.preventDefault();
+        setDayFilterOpen(filter, false);
+        filter.querySelector(".day-filter-button").focus();
+        return;
+    }
+
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+        event.preventDefault();
+
+        const options = [...filter.querySelectorAll(".day-filter-option")];
+        const index = options.indexOf(document.activeElement);
+        const step = event.key === "ArrowDown" ? 1 : -1;
+        const next = options[(index + step + options.length) % options.length];
+
+        next?.focus();
+    }
+});
+
+function createEmptyDayState(selectedDateKey) {
+    const todayKey = getDateKey(getDateForOffset(0));
+
+    // Only real fixtures from games.json are considered.
+    const futureGames = upcomingGames
+        .filter(game => getGameDateKey(game.date) >= todayKey)
+        .sort((a, b) => new Date(a.date) - new Date(b.date));
+
+    const nextGame = futureGames.find(
+        game => getGameDateKey(game.date) > selectedDateKey
+    );
+
+    let nextGameAction = "";
+
+    if (nextGame) {
+        const nextKey = getGameDateKey(nextGame.date);
+        const tabIndex = [-2, -1, 0, 1, 2].findIndex(
+            offset => getDateKey(getDateForOffset(offset)) === nextKey
+        );
+
+        nextGameAction = tabIndex >= 0
+            ? `<button type="button" class="empty-day-action is-primary" data-jump-tab="${tabIndex}">
+                   Næstu leikir: ${formatIcelandicDate(nextGame.date)} <span class="v3-chevron is-inline is-right" aria-hidden="true"></span>
+               </button>`
+            : `<span class="empty-day-note">Næstu leikir: ${formatIcelandicDate(nextGame.date)}</span>`;
+    }
+
+    const filtered =
+        selectedGender !== "all" || selectedCompetition !== "all";
+
+    const message = futureGames.length === 0
+        ? "Engir leikir eru skráðir hjá KSÍ næstu daga. Leitaðu að dómara, liði eða keppni til að skoða leiki fyrri tímabila."
+        : filtered
+            ? "Engir leikir passa við valda síu þennan dag."
+            : "Engir leikir eru skráðir þennan dag.";
+
+    return `
+        <div class="empty-day">
+            <svg class="empty-day-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="3.5" y="5" width="17" height="15" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.5"/>
+                <path d="M3.5 9.5h17M8 3v4M16 3v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+            </svg>
+            <h3 class="empty-day-title">Engir leikir á dagskrá</h3>
+            <p class="empty-day-text">${message}</p>
+            <div class="empty-day-actions">
+                ${nextGameAction}
+                <button type="button" class="empty-day-action" data-focus-search>
+                    Leita í eldri leikjum
+                </button>
+            </div>
+        </div>
+    `;
+}
+
+let selectedCompetition = "all";
+
+const competitionFilter =
+    document.getElementById("competition-filter");
+
+function renderCompetitionFilter(competitionCounts, totalCount) {
+    if (!competitionFilter) return;
+
+    updateFilterIndicator();
+
+    if (competitionCounts.size < 2 && selectedCompetition === "all") {
+        competitionFilter.hidden = true;
+        competitionFilter.innerHTML = "";
+        return;
+    }
+
+    const competitions = [...competitionCounts.keys()].sort((a, b) =>
+        getCompetitionPriority(a) - getCompetitionPriority(b) ||
+        a.localeCompare(b, "is")
+    );
+
+    const chip = (value, label, count) => `
+        <button
+            type="button"
+            class="competition-chip${selectedCompetition === value ? " active" : ""}"
+            data-competition-filter="${escapeHtml(value)}"
+            aria-pressed="${selectedCompetition === value}"
+        >
+            <span>${escapeHtml(label)}</span>
+            <span class="competition-chip-count">${count}</span>
+        </button>
+    `;
+
+    competitionFilter.innerHTML =
+        chip("all", "Allar keppnir", totalCount) +
+        competitions
+            .map(name => chip(name, name, competitionCounts.get(name)))
+            .join("");
+
+    competitionFilter.hidden = false;
+}
+
+competitionFilter?.addEventListener("click", event => {
+    const chip = event.target.closest("[data-competition-filter]");
+
+    if (!chip) return;
+
+    selectedCompetition = chip.dataset.competitionFilter;
+    renderGamesForSelectedDay();
+});
+
+
+// =====================================
+// MOBILE FILTER SHEET
+// Sets the same selectedGender / selectedCompetition state
+// the desktop dropdown and chips use.
+// =====================================
+
+const filterToggle = document.getElementById("filter-toggle");
+const filterSheet = document.getElementById("filter-sheet");
+const filterSheetBackdrop =
+    document.getElementById("filter-sheet-backdrop");
+
+let draftGender = "all";
+let draftCompetition = "all";
+let filterSheetCloseTimer = null;
+
+const genderChoices = [
+    { value: "all", label: "Allir" },
+    { value: "Male", label: "Karlar" },
+    { value: "Female", label: "Konur" }
+];
+
+function isFilterActive() {
+    return selectedGender !== "all" || selectedCompetition !== "all";
+}
+
+function updateFilterIndicator() {
+    if (!filterToggle) return;
+
+    const active = isFilterActive();
+
+    filterToggle.classList.toggle("is-active", active);
+    filterToggle.setAttribute(
+        "aria-label",
+        active ? "Sía leiki – sía er virk" : "Sía leiki"
+    );
+}
+
+function syncGenderDropdown() {
+    genderDropdownOptions.forEach(option => {
+        option.classList.toggle(
+            "active",
+            option.dataset.gender === selectedGender
+        );
+    });
+
+    const activeOption = [...genderDropdownOptions].find(
+        option => option.dataset.gender === selectedGender
+    );
+
+    if (activeOption) {
+        genderDropdownLabel.textContent = activeOption.textContent.trim();
+    }
+}
+
+function getSelectedDayGames() {
+    const dateKey = getDateKey(getDateForOffset(selectedDayOffset));
+
+    return allGames.filter(game => getGameDateKey(game.date) === dateKey);
+}
+
+function getFilterSheetCompetitions() {
+    // Competitions in the current fixtures window (games.json)
+    // plus anything on the selected day.
+    const names = new Set(
+        [...upcomingGames, ...getSelectedDayGames()].map(game =>
+            cleanCompetitionName(game.competition)
+        )
+    );
+
+    if (selectedCompetition !== "all") {
+        names.add(selectedCompetition);
+    }
+
+    return [...names].sort((a, b) =>
+        getCompetitionPriority(a) - getCompetitionPriority(b) ||
+        a.localeCompare(b, "is")
+    );
+}
+
+function countGamesFor(gender, competition) {
+    return getSelectedDayGames()
+        .filter(game => gender === "all" || game.gender === gender)
+        .filter(game =>
+            competition === "all" ||
+            cleanCompetitionName(game.competition) === competition
+        ).length;
+}
+
+function renderFilterSheet() {
+    if (!filterSheet) return;
+
+    const previousList = filterSheet.querySelector(".sheet-options");
+    const previousScroll = previousList ? previousList.scrollTop : 0;
+
+    const competitions = getFilterSheetCompetitions();
+    const resultCount = countGamesFor(draftGender, draftCompetition);
+
+    const competitionOption = (value, label) => {
+        const count = countGamesFor(draftGender, value);
+        const checked = draftCompetition === value;
+
+        return `
+            <button
+                type="button"
+                class="sheet-option${checked ? " is-checked" : ""}${count === 0 ? " is-empty" : ""}"
+                role="radio"
+                aria-checked="${checked}"
+                data-draft-competition="${escapeHtml(value)}"
+            >
+                <span class="sheet-radio" aria-hidden="true"></span>
+                <span class="sheet-option-label">${escapeHtml(label)}</span>
+                <span class="sheet-option-count">${count}</span>
+            </button>
+        `;
+    };
+
+    filterSheet.innerHTML = `
+        <div class="sheet-grabber" data-sheet-drag aria-hidden="true"></div>
+
+        <header class="sheet-head" data-sheet-drag>
+            <h2 class="sheet-title" id="filter-sheet-title">Sía leiki</h2>
+            <button type="button" class="sheet-close" data-sheet-close aria-label="Loka síu">×</button>
+        </header>
+
+        <div class="sheet-body">
+
+            <section class="sheet-section">
+                <h3 class="sheet-section-title">Leikir</h3>
+                <div class="sheet-segment" role="radiogroup" aria-label="Kyn">
+                    ${genderChoices.map(choice => `
+                        <button
+                            type="button"
+                            role="radio"
+                            aria-checked="${draftGender === choice.value}"
+                            class="${draftGender === choice.value ? "is-checked" : ""}"
+                            data-draft-gender="${choice.value}"
+                        >${choice.label}</button>
+                    `).join("")}
+                </div>
+            </section>
+
+            <section class="sheet-section">
+                <h3 class="sheet-section-title">
+                    Keppni
+                    <span>${escapeHtml(getSelectedDayLabel())} · ${formatIcelandicDate(getDateForOffset(selectedDayOffset).toISOString())}</span>
+                </h3>
+                ${
+                    competitions.length
+                        ? `<div class="sheet-options" role="radiogroup" aria-label="Keppni">
+                               ${competitionOption("all", "Allar keppnir")}
+                               ${competitions.map(name => competitionOption(name, name)).join("")}
+                           </div>`
+                        : `<p class="sheet-empty">Engar keppnir eru skráðar hjá KSÍ næstu daga.</p>`
+                }
+            </section>
+
+        </div>
+
+        <footer class="sheet-actions">
+            <button type="button" class="sheet-button" data-sheet-reset>Hreinsa</button>
+            <button type="button" class="sheet-button is-primary" data-sheet-apply>
+                Sýna leiki <span class="sheet-button-count">(${resultCount})</span>
+            </button>
+        </footer>
+    `;
+
+    const list = filterSheet.querySelector(".sheet-options");
+
+    if (list) list.scrollTop = previousScroll;
+}
+
+function openFilterSheet() {
+    if (!filterSheet || !filterSheetBackdrop) return;
+
+    clearTimeout(filterSheetCloseTimer);
+
+    draftGender = selectedGender;
+    draftCompetition = selectedCompetition;
+
+    renderFilterSheet();
+
+    filterSheet.hidden = false;
+    filterSheetBackdrop.hidden = false;
+    document.body.classList.add("sheet-open");
+    filterToggle?.setAttribute("aria-expanded", "true");
+
+    requestAnimationFrame(() => {
+        filterSheet.classList.add("is-open");
+        filterSheetBackdrop.classList.add("is-open");
+        filterSheet.querySelector(".sheet-segment .is-checked")?.focus({ preventScroll: true });
+    });
+}
+
+function closeFilterSheet({ restoreFocus = true } = {}) {
+    if (!filterSheet || filterSheet.hidden) return;
+
+    filterSheet.classList.remove("is-open");
+    filterSheetBackdrop.classList.remove("is-open");
+    filterSheet.style.transform = "";
+    document.body.classList.remove("sheet-open");
+    filterToggle?.setAttribute("aria-expanded", "false");
+
+    filterSheetCloseTimer = setTimeout(() => {
+        filterSheet.hidden = true;
+        filterSheetBackdrop.hidden = true;
+    }, 240);
+
+    if (restoreFocus) {
+        filterToggle?.focus({ preventScroll: true });
+    }
+}
+
+filterToggle?.addEventListener("click", event => {
+    event.preventDefault();
+    event.stopPropagation();
+    openFilterSheet();
+});
+
+filterSheetBackdrop?.addEventListener("click", () => closeFilterSheet());
+
+filterSheet?.addEventListener("click", event => {
+    const genderButton = event.target.closest("[data-draft-gender]");
+
+    if (genderButton) {
+        draftGender = genderButton.dataset.draftGender;
+        renderFilterSheet();
+        filterSheet.querySelector(`[data-draft-gender="${draftGender}"]`)?.focus({ preventScroll: true });
+        return;
+    }
+
+    const competitionButton = event.target.closest("[data-draft-competition]");
+
+    if (competitionButton) {
+        draftCompetition = competitionButton.dataset.draftCompetition;
+        renderFilterSheet();
+        return;
+    }
+
+    if (event.target.closest("[data-sheet-reset]")) {
+        draftGender = "all";
+        draftCompetition = "all";
+        renderFilterSheet();
+        return;
+    }
+
+    if (event.target.closest("[data-sheet-apply]")) {
+        selectedGender = draftGender;
+        selectedCompetition = draftCompetition;
+        syncGenderDropdown();
+        closeFilterSheet();
+        renderGamesForSelectedDay();
+        return;
+    }
+
+    if (event.target.closest("[data-sheet-close]")) {
+        closeFilterSheet();
+    }
+});
+
+document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && filterSheet && !filterSheet.hidden) {
+        closeFilterSheet();
+    }
+});
+
+// Drag the sheet down by its handle/header to dismiss.
+let sheetDragStartY = null;
+
+filterSheet?.addEventListener("touchstart", event => {
+    if (!event.target.closest("[data-sheet-drag]")) return;
+    sheetDragStartY = event.touches[0].clientY;
+    filterSheet.style.transition = "none";
+}, { passive: true });
+
+filterSheet?.addEventListener("touchmove", event => {
+    if (sheetDragStartY === null) return;
+    const deltaY = Math.max(0, event.touches[0].clientY - sheetDragStartY);
+    filterSheet.style.transform = `translateY(${deltaY}px)`;
+}, { passive: true });
+
+filterSheet?.addEventListener("touchend", event => {
+    if (sheetDragStartY === null) return;
+
+    const deltaY = event.changedTouches[0].clientY - sheetDragStartY;
+
+    sheetDragStartY = null;
+    filterSheet.style.transition = "";
+    filterSheet.style.transform = "";
+
+    if (deltaY > 90) {
+        closeFilterSheet();
+    }
+});
+
+
+// =====================================
+// SEARCH SHORTCUTS
+// Referee names, sidebar shortcuts and empty-day actions
+// reuse the existing search flow.
+// =====================================
+
+async function runSearchFor(term) {
+    if (!term) return;
+
+    if (activeDayBeforeSearch === null) {
+        activeDayBeforeSearch = [...dateTabs].findIndex(tab =>
+            tab.classList.contains("active")
+        );
+    }
+
+    searchInput.value = term;
+    searchClear.hidden = false;
+    searchSuggestions.hidden = true;
+    searchSuggestions.innerHTML = "";
+    searchBackdrop.hidden = true;
+
+    dateTabs.forEach(tab => {
+        tab.classList.remove("active");
+    });
+
+    if (loadArchives !== null) {
+        try {
+            await loadArchives();
+        } catch (error) {
+            console.error("Villa við að sækja skjalasafn:", error);
+        }
+    }
+
+    // Another search may have started while the archive loaded.
+    if (searchInput.value !== term) return;
+
+    renderGamesForSelectedDay();
+
+    window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+document.addEventListener("click", event => {
+    const searchTrigger = event.target.closest("[data-search-term]");
+
+    if (searchTrigger) {
+        event.preventDefault();
+        runSearchFor(searchTrigger.dataset.searchTerm);
+        return;
+    }
+
+    const jumpTrigger = event.target.closest("[data-jump-tab]");
+
+    if (jumpTrigger) {
+        dateTabs[Number(jumpTrigger.dataset.jumpTab)]?.click();
+        return;
+    }
+
+    if (event.target.closest("[data-focus-search]")) {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        searchInput.focus({ preventScroll: true });
+    }
+});
+
+
+// =====================================
 // DATE TAB CLICKS
 // =====================================
 
 dateTabs.forEach((tab, index) => {
   tab.addEventListener("click", () => {
     searchInput.value = "";
+    // Choosing a day leaves the search: the clear (×) button goes too.
+    searchClear.hidden = true;
     selectedDayOffset = index - 2;
 
     dateTabs.forEach(button => {
@@ -1802,361 +2550,9 @@ activeDayBeforeSearch = null;
 
     searchInput.focus();
 });
-document.addEventListener("click", async event => {
-  const closeButton = event.target.closest("#match-report-close");
 
-if (closeButton) {
-    event.preventDefault();
-
-    const overlay = document.getElementById("match-report-overlay");
-
-    if (overlay) {
-    overlay.hidden = true;
-    document.body.classList.remove("modal-open");
-}
-
-    return;
-}
-    const button = event.target.closest(".match-report-button");
-
-    if (!button) {
-        return;
-    }
-
-    event.preventDefault();
-    event.stopPropagation();
-
-    const matchId = button.dataset.matchId;
-
-    console.log("Loading match report:", matchId);
-
-    try {
-        const response = await fetch(
-            `data/match-reports/${matchId}.json`
-        );
-
-        if (!response.ok) {
-            throw new Error("Match report not found");
-        }
-
-        const report = await response.json();
-
-        console.log("Match report loaded:", report);
-        const overlay = document.getElementById("match-report-overlay");
-const content = document.getElementById("match-report-content");
-
-if (!overlay || !content) {
-    return;
-}
-
-const home = report.homeTeam?.name || "";
-const away = report.awayTeam?.name || "";
-
-const homePicture = report.homeTeam?.picture || "";
-const awayPicture = report.awayTeam?.picture || "";
-
-const homeLogo = homePicture
-    ? `https://comet.ksi.is/file?id=${homePicture}`
-    : "";
-
-const awayLogo = awayPicture
-    ? `https://comet.ksi.is/file?id=${awayPicture}`
-    : "";
-const homeScore = report.homeTeamResult?.current ?? "";
-const awayScore = report.awayTeamResult?.current ?? "";
-const events = report.events || [];
-const matchEvents = events.filter(
-    event => event.matchPhase?.fcdName !== "PEN"
-);
-
-const penaltyEvents = events.filter(
-    event => event.matchPhase?.fcdName === "PEN"
-);
-
-let runningHomeScore = 0;
-let runningAwayScore = 0;
-
-const timelineHtml = matchEvents.map((matchEvent, index) => {
-    const minute = matchEvent.displayMinute || "";
-    const isAfterMatch =
-  matchEvent.matchPhase?.fcdName === "AFTER_THE_MATCH" || !minute;
-    const type = matchEvent.eventType?.fcdName || "";
-    if (
-    type === "END" &&
-    matchEvent.matchPhase?.fcdName === "FIRST_HALF"
-) {
-    return `
-        <div class="timeline-phase-row">
-            <div class="timeline-phase-marker">HT</div>
-        </div>
-    `;
-}
-
-if (
-    type === "START" ||
-    type === "END" ||
-    type === "FULL_TIME"
-) {
-    return "";
-}
-
-    const player = matchEvent.player?.name || "";
-    const teamOfficial = matchEvent.teamOfficial?.name || "";
-    const player2 = matchEvent.player2?.name || "";
-    const side =
-    type === "OWN_GOAL"
-        ? (matchEvent.homeTeam ? "away" : "home")
-        : (matchEvent.homeTeam ? "home" : "away");
-    const phase = matchEvent.matchPhase?.fcdName || "";
-    let scoreProgress = "";
-    
-    const previousPhase =
-        index > 0
-            ? matchEvents[index - 1].matchPhase?.fcdName || ""
-            : "";
-
-let phaseMarker = "";
-
-if (
-    phase === "SECOND_HALF" &&
-    previousPhase === "FIRST_HALF"
-) {
-    phaseMarker = `
-        <div class="timeline-phase-row">
-            <div class="timeline-phase-marker">HT</div>
-        </div>
-    `;
-}
-if (
-    phase === "FIRST_ET" &&
-    previousPhase === "SECOND_HALF"
-) {
-    phaseMarker = `
-        <div class="timeline-phase-row">
-            <div class="timeline-phase-marker">ET</div>
-        </div>
-    `;
-}
-if (
-  phase === "AFTER_THE_MATCH" &&
-  previousPhase !== "AFTER_THE_MATCH"
-) {
-  phaseMarker = `
-    <div class="timeline-phase-row">
-      <div class="timeline-phase-marker">LEIK LOKIÐ</div>
-    </div>
-  `;
-}
-
-    let symbol = "";
-    let text = player || teamOfficial;
-
-    if (type === "GOAL") {
-    symbol = `<span class="goal-ball">⚽</span>`;
-
-    if (matchEvent.homeTeam) {
-        runningHomeScore += 1;
-    } else {
-        runningAwayScore += 1;
-    }
-
-    scoreProgress = `${runningHomeScore} - ${runningAwayScore}`;
-
-    } else if (type === "OWN_GOAL") {
-    symbol = `
-        <span class="own-goal-symbol">
-            <span class="own-goal-ball">⚽</span>
-            <span class="own-goal-label">S.M</span>
-        </span>
-    `;
-
-    if (matchEvent.homeTeam) {
-        runningAwayScore += 1;
-    } else {
-        runningHomeScore += 1;
-    }
-
-    scoreProgress = `${runningHomeScore} - ${runningAwayScore}`;
-
-} else if (type === "PENALTY") {
-    symbol = "⚽";
-    text = `${player} (víti)`;
-
-    if (matchEvent.homeTeam) {
-        runningHomeScore += 1;
-    } else {
-        runningAwayScore += 1;
-    }
-
-    scoreProgress = `${runningHomeScore} - ${runningAwayScore}`;
-    } else if (type === "PENALTY_FAILED") {
-    symbol = '<span class="penalty-failed-icon">×</span>';
-    text = `${player} (víti)`;
-    } else if (type === "YELLOW") {
-    symbol = `<span class="event-card-icon yellow-card"></span>`;
-
-    if (!player && teamOfficial) {
-        text = `${teamOfficial}<span class="match-report-official-label">Liðsstjórn</span>`;
-    }
-    } else if (type === "SECOND_YELLOW") {
-    symbol = `
-        <span class="second-yellow-symbol">
-            <span class="event-card-icon yellow-card"></span>
-            <span class="event-card-icon red-card"></span>
-        </span>
-    `;
-
-} else if (type === "RED" || type === "EXPULSION") {
-    symbol = `<span class="event-card-icon red-card"></span>`;
-
-    if (!player && teamOfficial) {
-        text = `${teamOfficial}<span class="match-report-official-label">Liðsstjórn</span>`;
-    }
-    } else if (type === "SUBSTITUTION") {
-
-      const supportedTypes = [
-        "GOAL",
-        "OWN_GOAL",
-        "PENALTY",
-        "PENALTY_FAILED",
-        "YELLOW",
-        "SECOND_YELLOW",
-        "RED",
-        "EXPULSION",
-        "SUBSTITUTION",
-    ];
-
-    if (!supportedTypes.includes(type)) {
-    return phaseMarker || "";
-    }  
-    
-    return `
-    ${phaseMarker}
-
-    <div class="timeline-row ${side}">
-
-        <div class="timeline-event-card substitution-event">
-
-            <div class="substitution-details">
-
-                <div class="substitution-in">
-                    <span class="sub-arrow">↑</span>
-                    <span>${player}</span>
-                </div>
-
-                <div class="substitution-out">
-                    <span class="sub-arrow">↓</span>
-                    <span>${player2}</span>
-                </div>
-
-            </div>
-
-        </div>
-
-        <div class="timeline-minute">
-    ${isAfterMatch ? "LEIK LOKIÐ" : minute}
-</div>
-
-    </div>
-`;
-}
-    return `
-    ${phaseMarker}
-
-    <div class="timeline-row ${side}">
-
-        <div class="timeline-event-card">
-
-    <div class="match-report-event-main">
-        <span class="match-report-event-text">${text}</span>
-        <span class="match-report-symbol">${symbol}</span>
-    </div>
-
-    ${
-        scoreProgress
-            ? `<div class="match-report-score-progress">${scoreProgress}</div>`
-            : ""
-    }
-
-</div>
-
-        <div class="timeline-minute">
-            ${minute}
-        </div>
-
-    </div>
-`;
-}).join("");
-const homePenaltyScore = penaltyEvents.filter(
-    event =>
-        event.homeTeam &&
-        event.eventType?.fcdName === "PENALTY_GOAL"
-).length;
-
-const awayPenaltyScore = penaltyEvents.filter(
-    event =>
-        !event.homeTeam &&
-        event.eventType?.fcdName === "PENALTY_GOAL"
-).length;
-
-const penaltyResultHtml =
-    penaltyEvents.length > 0
-        ? `
-            <div class="penalty-result">
-                <div class="penalty-result-label">VÍTI</div>
-                <div class="penalty-result-score">
-                    ${homePenaltyScore} - ${awayPenaltyScore}
-                </div>
-            </div>
-        `
-        : "";
-
-content.innerHTML = `
-    <div class="match-report-header">
-
-    <div class="match-report-team">
-        <div class="match-report-team-logo">
-            ${createTeamLogo(homeLogo, home)}
-        </div>
-
-        <div class="match-report-team-name">
-            ${home}
-        </div>
-    </div>
-
-    <div class="match-report-score-wrap">
-    <div class="match-report-score">
-        ${homeScore} - ${awayScore}
-    </div>
-</div>
-
-    <div class="match-report-team">
-        <div class="match-report-team-logo">
-            ${createTeamLogo(awayLogo, away)}
-        </div>
-
-        <div class="match-report-team-name">
-            ${away}
-        </div>
-    </div>
-
-</div>
-    <div class="match-report-timeline">
-    ${timelineHtml}
-</div>
-
-${penaltyResultHtml}
-`;
-
-overlay.hidden = false;
-document.body.classList.add("modal-open");
-        
-        
-
-    } catch (error) {
-        console.log("Could not load match report:", error);
-    }
-});
+// Leikskýrsla (match report) lives in js/match-report.js, shared with
+// Hverjir dæma hvar? (Leikjasaga).
 
 
 // ============================================================
@@ -2166,149 +2562,7 @@ document.body.classList.add("modal-open");
 // ============================================================
 
 
-// -----------------------------
-// MATCH REPORT
-// -----------------------------
-let matchReportTouchStartY = 0;
-let matchReportSwipeY = 0;
-let matchReportIsSwiping = false;
-let matchReportSwipeDirection = null;
-
-document.addEventListener("touchstart", event => {
-    if (window.innerWidth > 600) return;
-
-    const overlay = document.getElementById("match-report-overlay");
-    const modal = event.target.closest(".match-report-modal");
-
-    if (!overlay || overlay.hidden || !modal) return;
-
-    const rect = modal.getBoundingClientRect();
-    const touchY = event.touches[0].clientY;
-
-    const distanceFromTop = touchY - rect.top;
-    const distanceFromBottom = rect.bottom - touchY;
-
-    const inTopSwipeArea = distanceFromTop <= 160;
-    const inBottomSwipeArea = distanceFromBottom <= 140;
-
-    if (!inTopSwipeArea && !inBottomSwipeArea) return;
-
-    matchReportTouchStartY = touchY;
-    matchReportSwipeY = 0;
-    matchReportIsSwiping = true;
-
-    if (inTopSwipeArea) {
-        matchReportSwipeDirection = "down";
-    } else {
-        matchReportSwipeDirection = "up";
-    }
-
-    modal.classList.add("swiping");
-}, { passive: true });
-
-
-document.addEventListener("touchmove", event => {
-    if (!matchReportIsSwiping) return;
-
-    const modal = document.querySelector(".match-report-modal");
-    if (!modal) return;
-
-    const currentY = event.touches[0].clientY;
-    const deltaY = currentY - matchReportTouchStartY;
-
-    // TOP: only allow downward movement
-    if (
-        matchReportSwipeDirection === "down" &&
-        deltaY < 0
-    ) {
-        return;
-    }
-
-    // BOTTOM: only allow upward movement
-    if (
-        matchReportSwipeDirection === "up" &&
-        deltaY > 0
-    ) {
-        return;
-    }
-
-    matchReportSwipeY = deltaY;
-
-    const progress = Math.min(
-        Math.abs(deltaY) / 220,
-        1
-    );
-
-    modal.style.transform =
-        `translateY(${deltaY}px) scale(${1 - progress * 0.018})`;
-
-    modal.style.opacity =
-        `${1 - progress * 0.12}`;
-
-    event.preventDefault();
-}, { passive: false });
-
-
-document.addEventListener("touchend", () => {
-    if (!matchReportIsSwiping) return;
-
-    const overlay = document.getElementById("match-report-overlay");
-    const modal = document.querySelector(".match-report-modal");
-
-    matchReportIsSwiping = false;
-
-    if (!modal || !overlay) return;
-
-    modal.classList.remove("swiping");
-
-    const shouldCloseDown =
-        matchReportSwipeDirection === "down" &&
-        matchReportSwipeY > 90;
-
-    const shouldCloseUp =
-        matchReportSwipeDirection === "up" &&
-        matchReportSwipeY < -90;
-
-    if (shouldCloseDown || shouldCloseUp) {
-
-        modal.style.transition =
-            "transform 260ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease";
-
-        modal.style.transform = shouldCloseDown
-            ? "translateY(110vh) scale(0.98)"
-            : "translateY(-110vh) scale(0.98)";
-
-        modal.style.opacity = "0";
-
-        setTimeout(() => {
-            overlay.hidden = true;
-
-            modal.style.transition = "";
-            modal.style.transform = "";
-            modal.style.opacity = "";
-
-            document.body.classList.remove("modal-open");
-        }, 260);
-
-    } else {
-
-        modal.style.transition =
-            "transform 280ms cubic-bezier(0.34, 1.35, 0.64, 1), opacity 220ms ease";
-
-        modal.style.transform = "translateY(0) scale(1)";
-        modal.style.opacity = "1";
-
-        setTimeout(() => {
-            modal.style.transition = "";
-            modal.style.transform = "";
-            modal.style.opacity = "";
-        }, 280);
-    }
-
-    matchReportSwipeY = 0;
-    matchReportSwipeDirection = null;
-});
-
+// Match report swipe-to-close: js/match-report.js
 
 
 // -----------------------------
@@ -2338,8 +2592,14 @@ const card = event.target.closest(
     const distanceFromTop = touchY - rect.top;
     const distanceFromBottom = rect.bottom - touchY;
 
-    const inTopSwipeArea = distanceFromTop <= 160;
-    const inBottomSwipeArea = distanceFromBottom <= 140;
+    // v3: only treat the gesture as "close" when the profile cannot
+    // scroll further in that direction, so long profiles scroll normally.
+    const atTop = card.scrollTop <= 0;
+    const atBottom =
+        card.scrollTop + card.clientHeight >= card.scrollHeight - 2;
+
+    const inTopSwipeArea = distanceFromTop <= 160 && atTop;
+    const inBottomSwipeArea = distanceFromBottom <= 140 && atBottom;
 
     if (!inTopSwipeArea && !inBottomSwipeArea) return;
 
@@ -2434,6 +2694,7 @@ document.addEventListener("touchend", () => {
         card.style.opacity = "0";
 
         setTimeout(() => {
+            if (returnFromRefereeProfile()) return;
             document.body.classList.remove("modal-open");
             renderGamesForSelectedDay();
         }, 260);
@@ -2458,7 +2719,49 @@ document.addEventListener("touchend", () => {
 });
 
 updateDateTabs();
-loadGames();
+loadGames().then(handleV3DeepLink);
+
+// v3 deep links from other pages:
+//   index.html#stodutoflur        → Stöðutöflur (last table shown)
+//   index.html#domari=<name>      → that referee's matches (search)
+//   index.html#profill=<name>&timabil=<year>[&fra=tolfraedi]
+//                                 → that referee's profile; from
+//                                   Hverjir dæma hvar? its "Til baka"
+//                                   returns there (referee-profile.js)
+function handleV3DeepLink() {
+    const params = new URLSearchParams(window.location.hash.slice(1));
+    const profileName = params.get("profill");
+
+    if (profileName && refereeProfiles[profileName]) {
+        if (params.get("fra") === "tolfraedi") {
+            setRefereeProfileReturn("referee-stats.html");
+        }
+
+        renderRefereeProfileV2(profileName, params.get("timabil") || undefined);
+        history.replaceState(null, "", window.location.pathname + window.location.search);
+        return;
+    }
+
+    let hash = "";
+
+    try {
+        hash = decodeURIComponent(window.location.hash.slice(1));
+    } catch (error) {
+        return;
+    }
+
+    if (!hash) return;
+
+    if (hash === "stodutoflur" && typeof openStandingsMenu === "function") {
+        openStandingsMenu();
+    } else if (hash.startsWith("domari=") && hash.length > 7) {
+        runSearchFor(hash.slice(7));
+    } else {
+        return;
+    }
+
+    history.replaceState(null, "", window.location.pathname + window.location.search);
+}
 
 document.addEventListener("click", async event => {
     const shareButton =

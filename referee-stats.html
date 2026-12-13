@@ -92,6 +92,9 @@
 
     >
 
+    <link rel="stylesheet" href="css/v3.css?v=29">
+    <link rel="stylesheet" href="css/v3-stats.css?v=12">
+
 
 
 </head>
@@ -100,713 +103,119 @@
 
 
 
-<body class="referee-stats-page">
+<body class="v3 referee-stats-page">
 
 
 
 
+
+    <header class="topbar site-header">
+        <div class="site-header-inner">
+
+            <a class="brand" href="index.html" aria-label="Dómarar forsíða">
+                <div class="brand-logo">
+                    <img src="logos/domarinn_logo.png" alt="Dómarar logo" width="52" height="52">
+                </div>
+                <div class="brand-text">
+                    <h1>DÓMARAR</h1>
+                    <p>Leikir og dómarateymi</p>
+                </div>
+            </a>
+
+            <nav class="site-nav" aria-label="Aðalvalmynd">
+                <a class="site-nav-link" href="index.html">Leikir</a>
+                <a class="site-nav-link active" href="referee-stats.html" aria-current="page">Hverjir dæma hvar?</a>
+                <a class="site-nav-link" href="index.html#stodutoflur">Stöðutöflur</a>
+            </nav>
+
+            <button
+                class="info-button"
+                id="aboutButton"
+                type="button"
+                aria-label="Um Dómarar"
+                aria-haspopup="dialog"
+                aria-controls="aboutOverlay"
+                aria-expanded="false"
+            >
+                <svg class="info-icon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false">
+                    <circle cx="12" cy="12" r="9.25"/>
+                    <path d="M12 11v5.25"/>
+                    <circle class="info-icon-dot" cx="12" cy="7.75" r="0.6"/>
+                </svg>
+            </button>
+
+        </div>
+    </header>
 
     <main class="app stats-app">
 
-
-
-
-
-        <!-- =========================================
-
-             HEADER
-
-        ========================================== -->
-
-
-
-        <header class="topbar">
-
-
-
-
-
-            <a
-
-                class="brand"
-
-                href="index.html"
-
-                aria-label="Dómarar forsíða"
-
-            >
-
-
-
-                <div class="brand-logo">
-
-
-
-                    <img
-
-                        src="logos/domarinn_logo.png"
-
-                        alt="Dómarar logo"
-
-                        width="52"
-
-                        height="52"
-
-                    >
-
-
-
-                </div>
-
-
-
-
-
-                <div>
-
-
-
-                    <h1>
-
-                        DÓMARAR
-
-                    </h1>
-
-
-
-                    <p>
-
-                        Leikir og dómarar
-
-                    </p>
-
-
-
-                </div>
-
-
-
-            </a>
-
-
-
-
-
-            <button
-
-                class="menu-button"
-
-                id="menuButton"
-
-                type="button"
-
-                aria-label="Opna valmynd"
-
-                aria-expanded="false"
-
-            >
-
-
-
-                <span></span>
-
-                <span></span>
-
-                <span></span>
-
-
-
-            </button>
-
-
-
-
-
-        </header>
-
-
-
-
-
-
-
-        <!-- =========================================
-
-             PAGE HEADING
-
-        ========================================== -->
-
-
-
+        <!-- PAGE HEADING + SEASON -->
         <header class="stats-heading">
+            <div class="stats-heading-text">
+                <h2>Hverjir dæma hvar?</h2>
+            </div>
 
-
-
-            <p class="stats-eyebrow">
-
-                TÖLFRÆÐI
-
-            </p>
-
-
-
-            <h2>
-
-                Hverjir dæma hvar?
-
-            </h2>
-
-
-
-            <p>
-
-                Leikir sumarsins eftir deildum og hlutverkum.
-
-            </p>
-
-
-
+            <!-- Season: a compact dropdown, filled from the data
+                 (js/referee-stats.js), so new seasons appear by themselves -->
+            <label class="stats-season-select">
+                <span class="stats-season-label" aria-hidden="true">Tímabil</span>
+                <select id="statsYearSelect" aria-label="Tímabil"></select>
+            </label>
         </header>
 
+        <div class="stats-layout">
 
+            <!-- Desktop: competition rail (drives #statsLeagueSelect) -->
+            <aside class="stats-rail" aria-label="Keppnir">
+                <h3 class="stats-rail-title">Keppnir</h3>
+                <div class="stats-rail-list" id="statsLeagueRail"></div>
+            </aside>
 
+            <div class="stats-main">
 
+                <!-- FILTERS (the competition select; on desktop the
+                     rail replaces it visually) -->
+                <section class="stats-filters" aria-label="Síur">
 
+                    <div class="stats-filter-row">
+                        <label class="stats-select-wrap stats-league-wrap">
+                            <span class="sr-only">Veldu deild</span>
+                            <select id="statsLeagueSelect"></select>
+                        </label>
+                    </div>
 
+                    <!-- Desktop: above the figures. Mobile: a floating bar at the bottom -->
+                    <div class="stats-role-tabs" id="statsRoleTabs" role="group" aria-label="Hlutverk">
+                        <button class="is-active" type="button" data-role="referees">Dómari</button>
+                        <button type="button" data-role="assistants">AD</button>
+                        <button type="button" data-role="fourthOfficials">Fjórði</button>
+                        <button type="button" data-role="topTen">TOPP 10</button>
+                    </div>
 
-        <!-- =========================================
+                </section>
 
-             FILTERS
+                <!-- League overview (existing figures from referee-stats.json) -->
+                <section class="stats-overview" id="statsOverview" aria-label="Yfirlit keppni" hidden></section>
 
-        ========================================== -->
+                <!-- RANKING -->
+                <section class="stats-ranking-card" aria-live="polite">
+                    <div class="stats-ranking-head">
+                        <h3 id="statsRankingTitle">Sæki tölfræði…</h3>
+                        <p id="statsCoverage"></p>
+                    </div>
 
-
-
-        <section
-
-            class="stats-filters"
-
-            aria-label="Síur"
-
-        >
-
-
-
-
-
-            <div class="stats-filter-row">
-
-
-
-
-
-                <label class="stats-select-wrap">
-
-
-
-                    <span class="sr-only">
-
-                        Veldu ár
-
-                    </span>
-
-
-
-                    <select id="statsYearSelect"></select>
-
-
-
-                </label>
-
-
-
-
-
-                <label class="stats-select-wrap">
-
-
-
-                    <span class="sr-only">
-
-                        Veldu deild
-
-                    </span>
-
-
-
-                    <select id="statsLeagueSelect"></select>
-
-
-
-                </label>
-
-
-
-
+                    <div id="statsRanking" class="stats-ranking"></div>
+                </section>
 
             </div>
-
-
-
-
-
-
-
-            <div
-
-                class="stats-role-tabs"
-
-                id="statsRoleTabs"
-
-                aria-label="Hlutverk"
-
-            >
-
-
-
-                <button
-
-                    class="is-active"
-
-                    type="button"
-
-                    data-role="referees"
-
-                >
-
-                    Dómari
-
-                </button>
-
-
-
-
-
-                <button
-
-                    type="button"
-
-                    data-role="assistants"
-
-                >
-
-                    AD
-
-                </button>
-
-
-
-
-
-                <button
-
-                    type="button"
-
-                    data-role="fourthOfficials"
-
-                >
-
-                    Fjórði
-
-                </button>
-
-
-
-
-
-                <button
-
-                    type="button"
-
-                    data-role="topTen"
-
-                >
-
-                    TOPP 10
-
-                </button>
-
-
-
-
-
-            </div>
-
-
-
-
-
-        </section>
-
-
-
-
-
-
-
-        <!-- =========================================
-
-             RANKING
-
-        ========================================== -->
-
-
-
-        <section
-
-            class="stats-ranking-card"
-
-            aria-live="polite"
-
-        >
-
-
-
-
-
-            <div class="stats-ranking-head">
-
-
-
-                <h3 id="statsRankingTitle">
-
-                    Sæki tölfræði…
-
-                </h3>
-
-
-
-                <p id="statsCoverage"></p>
-
-
-
-            </div>
-
-
-
-
-
-            <div
-
-                id="statsRanking"
-
-                class="stats-ranking"
-
-            ></div>
-
-
-
-
-
-        </section>
-
-
-
-
+        </div>
 
     </main>
 
-
-
-
-
-
-
-    <!-- =========================================
-
-         GLOBAL DÓMARAR MENU
-
-    ========================================== -->
-
-
-
-    <div
-
-        class="menu-overlay"
-
-        id="menuOverlay"
-
-    >
-
-
-
-
-
-        <aside class="menu-panel">
-
-
-
-
-
-            <button
-
-                class="menu-close"
-
-                id="menuClose"
-
-                type="button"
-
-                aria-label="Loka valmynd"
-
-            >
-
-                ×
-
-            </button>
-
-
-
-
-
-
-
-            <div class="menu-content">
-
-
-
-
-
-                <div class="menu-header">
-
-
-
-
-
-                    <img
-
-                        src="logos/domarinn_logo.png"
-
-                        alt="Dómarar"
-
-                        class="menu-logo"
-
-                    >
-
-
-
-
-
-                    <div>
-
-
-
-                        <h2>
-
-                            DÓMARAR
-
-                        </h2>
-
-
-
-                        <p>
-
-                            Leikir og dómarateymi
-
-                        </p>
-
-
-
-                    </div>
-
-
-
-
-
-                </div>
-
-
-
-
-
-
-
-                <div class="menu-section">
-
-
-
-
-
-                    <div class="menu-section-title">
-
-                        DÓMARAR
-
-                    </div>
-
-
-
-
-
-
-
-                    <a
-
-                        class="menu-item"
-
-                        href="index.html"
-
-                    >
-
-
-
-                        <span>
-
-                            Dómarar forsíða
-
-                        </span>
-
-
-
-                        <span class="menu-arrow">
-
-                            ›
-
-                        </span>
-
-
-
-                    </a>
-
-
-
-
-
-
-
-                    <a
-
-                        class="menu-item active"
-
-                        href="referee-stats.html"
-
-                        aria-current="page"
-
-                    >
-
-
-
-                        <span>
-
-                            Hverjir dæma hvar?
-
-                        </span>
-
-
-
-                        <span class="menu-arrow">
-
-                            ›
-
-                        </span>
-
-
-
-                    </a>
-
-
-
-
-
-
-
-                    <a
-
-                        class="menu-item"
-
-                        href="laws.html"
-
-                    >
-
-
-
-                        <span>
-
-                            Knattspyrnulögin
-
-                        </span>
-
-
-
-                        <span class="menu-arrow">
-
-                            ›
-
-                        </span>
-
-
-
-                    </a>
-
-
-
-
-
-
-
-                    <button
-
-                        class="menu-item"
-
-                        id="aboutMenuButton"
-
-                        type="button"
-
-                    >
-
-
-
-                        <span>
-
-                            Um Dómarar
-
-                        </span>
-
-
-
-                        <span class="menu-arrow">
-
-                            ›
-
-                        </span>
-
-
-
-                    </button>
-
-
-
-
-
-                </div>
-
-
-
-
-
-
-
-                <div class="menu-version">
-
-                    DÓMARAR
-
-                </div>
-
-
-
-
-
-            </div>
-
-
-
-
-
-        </aside>
-
-
-
-
-
-    </div>
+    <!-- Leikjasaga panel (js/stats-history.js). Outside <main>: style.css
+         gives .app its own stacking level, which would keep the panel
+         under the sticky header. -->
+    <div class="stats-history" id="statsHistory" hidden></div>
 
 
 
@@ -940,9 +349,9 @@
 
                 <p>
 
-                    Á síðunni eru aðgengileg gögn frá tímabilunum
+                    Á síðunni eru aðgengileg gögn frá og með tímabilinu
 
-                    2024, 2025 og 2026.
+                    2023.
 
                 </p>
 
@@ -1016,11 +425,16 @@
 
 
 
-    <script src="js/referee-profile.js?v=1"></script>
+    <script src="js/referee-profile.js?v=9"></script>
 
-    <script src="js/referee-stats.js?v=3"></script>
+    <script src="js/referee-stats.js?v=10"></script>
 
-    <script src="js/menu.js?v=5"></script>
+    <script src="js/match-report.js?v=2"></script>
+    <script src="js/stats-history.js?v=4"></script>
+
+    <script src="js/v3-stats.js?v=3"></script>
+
+    <script src="js/menu.js?v=6"></script>
 
 
 

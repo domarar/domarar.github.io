@@ -1,0 +1,66 @@
+# Browser tests
+
+Automated checks for the domarar.is frontend redesign: 624 checks in eleven suites.
+They are development tooling only. The site never loads anything from this folder.
+
+| Suite | File | Checks | Covers |
+|---|---|---|---|
+| core | `core.test.js` | 97 | Search and day-view parity with production, desktop "Allir leikir" day filter, interactions, mobile date bar, no horizontal overflow, cards/sidebar/contrast (no statistics panel), mobile filter sheet, stats page |
+| round3 | `round3.test.js` | 89 | Scoreboard cards and their states, search field, standings (Stöðutöflur opens straight on the table – Besta deild karla, current season – remembers the last competition and season during the visit, falls back to Besta deild karla when a season lacks the competition, no back arrow; knockout cups excluded from the dropdown), referee profile, "Hverjir dæma hvar?", deep links, shared design tokens |
+| vs | `vs.test.js` | 44 | Production parity on the sample week (desktop + mobile): played/upcoming card states, VS button and "Samanburður", team form, previous meetings, previous-match card, closing; complete/partial/unassigned referee teams |
+| seasons | `seasons.test.js` | 18 | No hard-coded seasons: every generated standings season is offered (also without the index file); a simulated 2027 season (fake clock + synthetic games in the browser only) reaches search, competition names, Leikskýrsla, standings, referee profiles and the statistics page |
+| layout | `layout.test.js` | 41 | Desktop homepage layout on the sample week: three columns from 1440px (Dómarar dagsins · matches · Næstu leikir, equal 300px sidebars, 1720px page/header/footer), two columns at 1100–1439px, no sidebars below; wide match cards kept; live resize transitions; left-column day/search/"Sýna alla"; no referee statistics and no referee-stats.json request; footer shows only the attribution (no logo, no version text) |
+| stats | `stats.test.js` | 84 | Hverjir dæma hvar?: header width equal to the homepage (no shift between pages), content 1180px and centred, compact season dropdown filled from the data, rows not stretched, opened referee as a compact Tölfræði | Dómari | Meðaltal deildar table (values from the data, neutral colours, actions underneath, coverage note when reports are missing; desktop + mobile), solid green competition/role, four figures (Leikir, Gul / leik, Rauð / leik, Víti / leik) equal to referee-stats.json for every season and competition, coverage note only when reports are missing; Allar keppnir opens on TOPP 20 with the role selector shown (Dómari / AD / Fjórði across all competitions), leaving it restores the previous role; mobile season dropdown at the top (heading kept for screen readers), 2 × 2 figures, floating role bar matching the homepage day bar |
+| statsnav | `statsnav.test.js` | 45 | Dómaraprófíll and Leikjasaga in an opened row (desktop + mobile): the URL holds season/competition/role/opened referee; Leikjasaga lists exactly the matches behind the count (every role; Allar keppnir TOPP 20 and Dómari / AD / Fjórði, each ranking equal to the archive counts); "Til baka", Escape, browser back/forward and reload all return to the same view and scroll; profile round trip via the match page; shared links; fallbacks; homepage profile unchanged |
+| nav | `nav.test.js` | 92 | Navigation header on both main pages, 320px–1920px: from 1440px logo on the page's left edge, "Leikir" at the left edge of the match cards, menu on the right edge; one-row header with no overlap at 768–1439px; identical positions on both pages; phones: brand row plus a compact Leikir / Hverjir dæma hvar? tab row with the active section in solid green, stats heading hidden on screen, floating day/role bars kept, Stöðutöflur through its own button, tabs navigate, Leikjasaga covers the header; the (i) button replaces the hamburger menu on both pages – a 24px outlined SVG in the same header position, opening Um Dómarar directly (×, backdrop and Escape close it, keyboard focus handled), no menu panel left, Stöðutöflur in the desktop navigation and the phone's Staðan button |
+| report | `report.test.js` | 38 | Leikskýrsla (js/match-report.js) on desktop + mobile: no LEIKJASAGA heading above the name; every score in Leikjasaga opens that match's report above the list; ×, Escape, browser back and swipe close it back to Leikjasaga at the same scroll position, with no stray history entries; keyboard focus; a played match without a report shows the teams and a note; homepage report unchanged (no history entry, ×, Escape, swipe); tighter space around Tímabil |
+| icons | `icons.test.js` | 32 | One shared SVG chevron (css/v3.css) on desktop + mobile: 18px, neutral grey, no text glyphs or decoration; down/up for dropdowns, the Allir leikir filter, search year sections, Sýna alla and ranking rows (turning up when open); right for competition links, Samanburður, Leikskýrsla, Dómaraprófíll, Leikjasaga; left for Til baka (Leikjasaga, referee profile); native selects still work |
+| profile | `profile.test.js` | 44 | Dómaraprófíll (desktop + mobile): competition stages merged for the profile only (Besta deild + Efri/Neðri hluti, Lengjudeild + Umspil, 2. deild kvenna + A/B/C úrslit, Mjólkurbikar + Undankeppni/Forkeppni/Aðalkeppni), no organiser prefixes, "Gatorade bikarinn" shortened, men's and women's kept apart – checked against a hand-written table for every name in the data; for several referees, every season and Öll: total = sum of rows = matches in the data, each role once per row, roles add up to the role cards; green active season, no Hlutverk heading or "Tímabilið" labels, the "Byggt á" note only when reports are missing, Deila hidden but kept; Spjöld og víti: Gul / Rauð / Víti per leik as three stacked full-width rows of equal size, values recomputed from the reports with the Hverjir dæma hvar? rules (two decimals), card icons without glow, the four totals kept underneath; statistical consistency: no double-counted dismissals (SECOND_YELLOW is one event, EXPULSION only for team officials), missed/saved penalties are separate PENALTY_FAILED events counted on both pages, profile values equal Hverjir dæma hvar? |
+
+## Requirements
+
+- Node.js 18 or newer
+- Google Chrome or Chromium. It is found automatically on Windows, macOS and Linux; otherwise set `CHROME_PATH`.
+- git, with an `origin/main` ref available (or set `BASELINE_REF`)
+- `tar` on the PATH (included in Windows 10+, macOS and Linux)
+
+## Run
+
+```sh
+cd tests
+npm install          # first time only (installs puppeteer-core)
+npm test             # all suites
+npm run test:core    # 97 checks
+npm run test:round3  # 89 checks
+npm run test:vs      # 44 checks
+npm run test:seasons # 18 checks
+npm run test:layout  # 41 checks
+npm run test:stats   # 84 checks
+npm run test:statsnav # 45 checks
+npm run test:nav     # 92 checks
+npm run test:report  # 38 checks
+npm run test:icons   # 32 checks
+npm run test:profile # 44 checks
+```
+
+## Phone preview
+
+`node preview.js` serves this working tree on the local network for review in a desktop browser and on a phone (same Wi-Fi):
+
+- port 8780: real data, as the site would show it today
+- port 8781: the sample week from `sample-week.js`. Real archived matches are moved onto the five day tabs, covering played and upcoming cards and complete, partial and unassigned referee teams. It's built in memory only, and `vs.test.js` uses the same data.
+
+The runner (`run.js`):
+
+1. Exports the production baseline from git into a temporary folder. By default this is the merge-base of `HEAD` and `origin/main`, i.e. the code before the redesign.
+2. Serves this working tree on port 8765 and the baseline on port 8766. Both serve the same `data/` folder, so only the frontend code differs.
+3. Runs the suites, then stops the servers and deletes the temporary folder.
+
+It exits with code 0 only when every check passes.
+
+### Notes
+
+- The tests never write to `data/` or any site file. Simulated fixtures (real archive games re-dated around today) exist only inside the test browser, via request interception.
+- Some parity checks compare against the baseline, so ports 8765 and 8766 must be free.
+- Optional environment variables: `CHROME_PATH`, `BASELINE_REF`, `PREVIEW_PORT`, `BASELINE_PORT`.
+- To browse the site manually: `npm run serve`, then open http://127.0.0.1:8765/.
