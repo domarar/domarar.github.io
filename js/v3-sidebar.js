@@ -6,6 +6,9 @@
 // Read-only. Everything here is derived from data the
 // site already loads:
 //   - upcomingGames / allGames  (data/games.json via app.js)
+//
+// Dómarar dagsins follows the selected day (and gender);
+// Næstu leikir follows the actual current date and time only.
 //   - refereeProfiles           (js/referee-profile.js)
 //
 // Layout: from 1440px Dómarar dagsins sits in the left column
@@ -150,6 +153,7 @@
                                 type="button"
                                 class="sb-referee"
                                 data-search-term="${escapeHtml(referee.name)}"
+                                data-game-id="${escapeHtml(String(game.id ?? `${game.date}|${game.home}|${game.away}`))}"
                                 aria-haspopup="menu"
                                 aria-expanded="false"
                             >
@@ -191,20 +195,44 @@
 
     // -------------------------------------------------
     // Panel: upcoming matches
+    //
+    // Always the next five matches after the actual current time,
+    // across all competitions and genders. Independent of the
+    // selected day, the filters and the search: Dómarar dagsins
+    // follows the selected day, Næstu leikir follows the clock.
+    // A match leaves the list once its kickoff time has passed.
     // -------------------------------------------------
 
-    function renderUpcomingPanel() {
-        const now = new Date();
-        const selectedKey = getDateKey(getDateForOffset(selectedDayOffset));
+    const UPCOMING_LIMIT = 5;
 
-        const upcoming = upcomingGames
-            .filter(game => new Date(game.date) >= now)
-            .filter(game => getGameDateKey(game.date) !== selectedKey)
-            .filter(game =>
-                selectedGender === "all" || game.gender === selectedGender
+    // Every match the page has loaded (games.json, and the archive once
+    // it is in), each once
+    function getKnownGames() {
+        const byId = new Map();
+
+        [...upcomingGames, ...allGames].forEach(game => {
+            const key = game.id ?? `${game.date}|${game.home}|${game.away}`;
+            if (!byId.has(key)) byId.set(key, game);
+        });
+
+        return [...byId.values()];
+    }
+
+    function getNextGames(now = Date.now()) {
+        return getKnownGames()
+            .filter(game => {
+                const kickoff = new Date(game.date).getTime();
+                return Number.isFinite(kickoff) && kickoff > now;
+            })
+            .sort((a, b) =>
+                new Date(a.date) - new Date(b.date) ||
+                String(a.home).localeCompare(String(b.home), "is")
             )
-            .sort((a, b) => new Date(a.date) - new Date(b.date))
-            .slice(0, 5);
+            .slice(0, UPCOMING_LIMIT);
+    }
+
+    function renderUpcomingPanel() {
+        const upcoming = getNextGames();
 
         const body = upcoming.length
             ? `
@@ -218,7 +246,7 @@
 
                         return `
                             <li>
-                                <${tag} class="sb-upcoming" ${attrs}>
+                                <${tag} class="sb-upcoming" ${attrs} data-upcoming-id="${escapeHtml(String(game.id ?? ""))}">
                                     <span class="sb-upcoming-when">
                                         <span>${formatIcelandicDate(game.date)}</span>
                                         <strong>${formatTime(game.date)}</strong>
@@ -237,8 +265,46 @@
             `
             : `<p class="sb-empty">Engir leikir eru skráðir hjá KSÍ næstu daga.</p>`;
 
-        return panel("Næstu leikir", body);
+        return panel("Næstu leikir", body, { className: "sb-panel-upcoming" });
     }
+
+    // Keep Næstu leikir current as time passes: when the first listed
+    // kickoff passes, at least once a minute (the day tabs move at
+    // midnight), and when the tab is shown again. Only this panel is
+    // replaced, and only when it changes, so nothing else is disturbed
+    // (an open name menu in Dómarar dagsins stays open).
+    let upcomingTimer = null;
+
+    function scheduleUpcomingRefresh() {
+        clearTimeout(upcomingTimer);
+
+        if (!desktopQuery.matches) return;
+
+        const next = getNextGames()[0];
+        const untilKickoff = next ? new Date(next.date).getTime() - Date.now() + 250 : Infinity;
+
+        upcomingTimer = setTimeout(refreshUpcoming, Math.max(250, Math.min(untilKickoff, 60000)));
+    }
+
+    function refreshUpcoming() {
+        const current = document.querySelector(".sb-panel-upcoming");
+
+        if (current) {
+            const html = renderUpcomingPanel().trim();
+
+            if (current.outerHTML.replace(/\s+/g, " ") !== html.replace(/\s+/g, " ")) {
+                const holder = document.createElement("div");
+                holder.innerHTML = html;
+                current.replaceWith(holder.firstElementChild);
+            }
+        }
+
+        scheduleUpcomingRefresh();
+    }
+
+    document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible") refreshUpcoming();
+    });
 
 
     // -------------------------------------------------
@@ -261,6 +327,8 @@
         sidebar.innerHTML =
             (useLeft ? "" : renderDayPanel()) +
             renderUpcomingPanel();
+
+        scheduleUpcomingRefresh();
     }
 
     function queueRender() {

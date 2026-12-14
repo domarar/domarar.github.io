@@ -232,6 +232,59 @@ const HomeNav = (() => {
       return true;
     },
 
+    // Sjá leikspjald (Dómarar dagsins): bring that match's card into view
+    // and mark it briefly. Found by match id. When the search or a filter
+    // hides the card, the page goes back to the match's day with the
+    // filter that hides it cleared. No reload, no search.
+    showCard(gameId) {
+      if (!gameId) return false;
+
+      const findCard = () => gamesContainer.querySelector(`.fixture-card[data-game-key="${CSS.escape(String(gameId))}"]`);
+      let card = findCard();
+
+      if (!card || !card.getClientRects().length) {
+        const game = [...upcomingGames, ...allGames].find(g => String(g.id ?? `${g.date}|${g.home}|${g.away}`) === String(gameId));
+        if (!game) return false;
+
+        const dayIndex = [...dateTabs].findIndex((tab, index) =>
+          getDateKey(getDateForOffset(index - 2)) === getGameDateKey(game.date));
+        if (dayIndex < 0) return false;
+
+        searchInput.value = "";
+        searchClear.hidden = true;
+        searchSuggestions.hidden = true;
+        searchSuggestions.innerHTML = "";
+        searchBackdrop.hidden = true;
+        activeDayBeforeSearch = null;
+
+        selectedDayOffset = dayIndex - 2;
+        dateTabs.forEach((tab, index) => tab.classList.toggle("active", index === dayIndex));
+
+        if (selectedGender !== "all" && game.gender !== selectedGender) selectedGender = "all";
+        if (selectedCompetition !== "all" && cleanCompetitionName(game.competition) !== selectedCompetition) selectedCompetition = "all";
+        if (typeof syncGenderDropdown === "function") syncGenderDropdown();
+        if (typeof updateFilterIndicator === "function") updateFilterIndicator();
+
+        renderGamesForSelectedDay();
+        if (typeof moveActiveDayIndicator === "function") moveActiveDayIndicator();
+
+        card = findCard();
+        if (!card) return false;
+      }
+
+      unpin?.();
+      const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const top = window.scrollY + card.getBoundingClientRect().top - headerBottom() - 16;
+      window.scrollTo({ top: Math.max(0, top), left: 0, behavior: reduce ? "instant" : "smooth" });
+
+      card.classList.remove("is-located");
+      void card.offsetWidth;  // restart the outline if it is already shown
+      card.classList.add("is-located");
+      clearTimeout(card._locatedTimer);
+      card._locatedTimer = setTimeout(() => card.classList.remove("is-located"), 2400);
+      return true;
+    },
+
     // The search's × on a name search opened from the day view
     closeSearch() {
       if (current.view !== "page" || !current.term || current.fromSearch) return false;

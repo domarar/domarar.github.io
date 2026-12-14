@@ -6,6 +6,8 @@
 //   Sýna alla leiki  – the existing referee search
 //   Sjá prófíl       – the existing referee profile + statistics
 //                      (only listed when the official has a profile)
+//   Sjá leikspjald   – Dómarar dagsins only: scrolls to that row's
+//                      match card (by match id), js/home-nav.js
 // Nothing happens from the name itself: an action runs only when it is
 // chosen in the menu (Dómarar 3.2.1). Leaving and returning through
 // either action keeps the page as it was (js/home-nav.js).
@@ -71,6 +73,7 @@
 
   const ICONS = {
     games: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`,
+    card: `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 5v14M3.5 12h5M15.5 12h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`,
     profile: `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5 20c.8-3.6 3.6-5.6 7-5.6s6.2 2 7 5.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`,
   };
 
@@ -94,7 +97,10 @@
     return menu;
   }
 
-  function render(name) {
+  // Dómarar dagsins rows name one match (data-game-id): their menu also
+  // offers Sjá leikspjald, which goes to that match's card on the page.
+  function render(name, link) {
+    const gameId = link?.matches?.(".sb-referee") ? link.dataset.gameId : "";
     menu.setAttribute("aria-label", name);
     menu.innerHTML = `
       <button type="button" role="menuitem" tabindex="-1" class="official-menu-item" data-action="games">
@@ -106,6 +112,14 @@
           ? `<button type="button" role="menuitem" tabindex="-1" class="official-menu-item" data-action="profile">
               ${ICONS.profile}
               <span class="official-menu-label">Sjá prófíl</span>
+            </button>`
+          : ""
+      }
+      ${
+        gameId
+          ? `<button type="button" role="menuitem" tabindex="-1" class="official-menu-item" data-action="card">
+              ${ICONS.card}
+              <span class="official-menu-label">Sjá leikspjald</span>
             </button>`
           : ""
       }
@@ -132,7 +146,7 @@
     ensureMenu();
 
     anchor = link;
-    render(link.dataset.searchTerm || link.textContent.trim());
+    render(link.dataset.searchTerm || link.textContent.trim(), link);
     menu.dataset.via = via;
     menu.classList.remove("is-open");
     menu.hidden = false;
@@ -288,6 +302,10 @@
       HomeNav.search(name, from);
     } else if (item.dataset.action === "profile") {
       openProfile(name, item);
+    } else if (item.dataset.action === "card") {
+      const gameId = anchor.dataset.gameId;
+      close();
+      HomeNav.showCard(gameId);
     }
   }
 

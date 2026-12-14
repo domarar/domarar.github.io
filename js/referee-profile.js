@@ -40,6 +40,11 @@ const refereeProfiles = {
 
 
     // FIFA REFEREES
+    "Bríet Bragadóttir": {
+        category: "Milliríkjadómari",
+        fifaRole: "referee"
+    },
+
     "Helgi Mikael Jónasson": {
         image: "images/referees/helgi_mikael-logo.jpg",
         category: "Milliríkjadómari",

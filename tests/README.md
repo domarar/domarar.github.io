@@ -1,6 +1,6 @@
 # Browser tests
 
-Automated checks for the domarar.is frontend redesign: 818 checks in eighteen suites.
+Automated checks for the domarar.is frontend redesign: 850 checks in twenty suites.
 They are development tooling only. The site never loads anything from this folder.
 
 | Suite | File | Checks | Covers |
@@ -23,6 +23,8 @@ They are development tooling only. The site never loads anything from this folde
 | eventlists | `eventlists.test.js` | 22 | Spjöld og víti on Dómaraprófíll: Seinna gula, Rauð spjöld and Víti open a compact match list (Gul spjöld and cards with 0 do not), one list at a time, desktop + mobile; for every main referee, every season and Öll tímabil: main-referee matches only, one row per match, newest first, date, competition, teams and event count, list sum = card value, same definitions as the totals; no extra report downloads; a row opens Leikskýrsla in front of the profile (hit-tested), closing it keeps the season, the open list and the scroll |
 | seasonbar | `seasonbar.test.js` | 7 | Season selector on Dómaraprófíll at 280–1440px: "Öll tímabil" for all seasons in the pills and the dropdown; the horizontal pills wherever they fit at their natural size, a compact dropdown (16px text) otherwise; no wrapping, sideways overflow or small text; a season and Öll tímabil give the same matches with either control; resizing switches modes and keeps the season |
 | namemenu | `namemenu.test.js` | 25 | Dómarar 3.2.1, official names on Leikir: a click or tap on any name (every role, also Dómarar dagsins) opens the name menu and never searches or opens a profile by itself – with Chrome's touch events and with Safari on iOS's event order (the click reports pointerType "mouse", WebKit bug 282988, emulated hover follows); desktop hover still opens it as a shortcut, a click pins it, Enter opens it from the keyboard; one menu at a time, the name again or a tap/click outside closes it, an accidental click outside does nothing else, a scroll does not close it; inside the screen for every name at 320–430px; returning from Sýna alla leiki or Sjá prófíl (browser back, Til baka, Escape, the search's ×, forward and back, a Leikskýrsla on the way) restores the day, filters, search, open year sections and the same match card at the same place; match cards identical to production |
+| sidebars | `sidebars.test.js` | 24 | Dómarar 3.2.2, with a fake clock and a games.json built in memory from archived matches. Næstu leikir: always the next five matches after the current time (later today included, by kickoff, all competitions and genders), unchanged by every day tab, gender, competition filter and search; a passed kickoff leaves by the timer, midnight moves the day links, new match data shows at once, fewer than five / none, the link still opens the match's day, the refresh replaces only that panel; 1440px and 1200px. Dómarar dagsins: Sjá leikspjald as the third choice (match cards keep two), goes to the row's match card by match id – a referee with two matches the same day gets each – smooth scroll, brief green outline that fades, no reload / search / profile / history entry, every day tab, a competition filter or search that hides the card is cleared. Hverjir dæma hvar? rail: Karlar / Konur headings larger and brighter, more space and a faint divider, competitions indented, active green and colours unchanged; phones identical to production |
+| badges | `badges.test.js` | 8 | Bríet Bragadóttir: KSÍ Milliríkjadómari and FIFA dómari badges, the same logos, styling and position as Jóhann Ingi Jónsson's, without a photograph (initials), desktop + mobile; every other entry in the profile list unchanged from production |
 
 ## Requirements
 
@@ -55,6 +57,8 @@ npm run test:profilenav # 19 checks
 npm run test:eventlists # 22 checks
 npm run test:seasonbar # 7 checks
 npm run test:namemenu # 25 checks
+npm run test:sidebars # 24 checks
+npm run test:badges  # 8 checks
 ```
 
 ## Phone preview

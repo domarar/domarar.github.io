@@ -158,22 +158,31 @@ body.v3 .stats-rail-title {
     text-transform: uppercase;
 }
 
+/* Karlar / Konur / Bikarkeppnir: clear groups. Brighter, slightly larger
+   headings, more room and a faint divider between groups, and the
+   competitions indented under their heading. Desktop only (the rail is
+   hidden below 1100px). */
 body.v3 .stats-rail-group {
-    margin-top: 16px;
-    padding-top: 0;
-    border-top: 0;
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
 }
 
 body.v3 .stats-rail-group-title {
     display: flex;
     align-items: center;
     gap: 7px;
-    margin: 2px 8px 4px;
-    color: var(--v3-text-3);
-    font-size: 11px;
+    margin: 0 8px 7px;
+    color: var(--v3-text-2);
+    font-size: 12px;
     font-weight: 750;
-    letter-spacing: 0.08em;
+    letter-spacing: 0.09em;
     text-transform: uppercase;
+}
+
+body.v3 .stats-rail-group .stats-rail-item {
+    width: calc(100% - 8px);
+    margin-left: 8px;
 }
 
 body.v3 .stats-rail-group-title::before {
