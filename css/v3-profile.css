@@ -914,8 +914,7 @@ body.v3 .rp-fact-list.is-matches .rp-fact-item {
    profile loads and while it is open (closing to the homepage clears it),
    and a loading frame in the profile's own place shows at once. */
 html.profile-boot body.v3 .site-header,
-html.profile-boot body.v3 .layout,
-html.profile-boot body.v3 .site-footer {
+html.profile-boot body.v3 .layout {
     visibility: hidden;
 }
 

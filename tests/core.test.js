@@ -237,7 +237,7 @@ const SIM = simJson();
   check("mobile: date bar fixed near the bottom, floating, compact", dock.pos === "fixed" && dock.bottom >= 8 && dock.bottom <= 14 && dock.left >= 6 && dock.right >= 6 && dock.radius >= 16 && dock.height <= 64, JSON.stringify(dock));
   check("mobile: sidebar not rendered", await m.$eval("#sidebar", e => e.children.length === 0 && getComputedStyle(e).display === "none"));
   await m.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight)); await sleep(300);
-  const overlap = await m.evaluate(() => { const dockTop = document.querySelector(".date-tabs").getBoundingClientRect().top; const footer = document.querySelector(".site-footer").getBoundingClientRect(); const cards = [...document.querySelectorAll(".fixture-card")]; const last = cards[cards.length - 1].getBoundingClientRect(); return { dockTop, footerBottom: footer.bottom, lastCardBottom: last.bottom }; });
+  const overlap = await m.evaluate(() => { const dockTop = document.querySelector(".date-tabs").getBoundingClientRect().top; const footer = document.querySelector(".site-footer")?.getBoundingClientRect() || { bottom: 0 }; const cards = [...document.querySelectorAll(".fixture-card")]; const last = cards[cards.length - 1].getBoundingClientRect(); return { dockTop, footerBottom: footer.bottom, lastCardBottom: last.bottom }; });
   check("mobile: dock never covers last card/footer", overlap.lastCardBottom <= overlap.dockTop && (overlap.footerBottom === 0 || overlap.footerBottom <= overlap.dockTop + 0.5), JSON.stringify(overlap));
   const dockStill = await m.evaluate(() => { const r = document.querySelector(".date-tabs").getBoundingClientRect(); return getComputedStyle(document.querySelector(".date-tabs")).visibility === "visible" && r.bottom <= innerHeight && innerHeight - r.bottom <= 14; });
   check("mobile: dock stays visible while scrolled", dockStill);
@@ -425,8 +425,8 @@ const SIM = simJson();
         standingsLabel: st.getAttribute("aria-label"),
         filterLabel: document.querySelector("#filter-toggle").getAttribute("aria-label"),
         controlsHidden: getComputedStyle(document.querySelector(".top-controls-row")).display === "none" && getComputedStyle(document.querySelector(".competition-filter")).display === "none",
-        footerHidden: getComputedStyle(document.querySelector(".site-footer")).display === "none",
-        aboutHasFooterInfo: /Útgáfa 3\.2\.2/.test(document.querySelector(".about-content").textContent) && /KSÍ/.test(document.querySelector(".about-content").textContent),
+        footerHidden: !document.querySelector(".site-footer") || getComputedStyle(document.querySelector(".site-footer")).display === "none",
+        aboutHasFooterInfo: /Útgáfa 3\.2\.3/.test(document.querySelector(".about-content").textContent) && /KSÍ/.test(document.querySelector(".about-content").textContent),
         indicator: document.querySelector("#filter-toggle").classList.contains("is-active"),
         cards: document.querySelectorAll(".fixture-card").length,
       };

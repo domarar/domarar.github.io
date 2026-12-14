@@ -92,8 +92,8 @@
 
     >
 
-    <link rel="stylesheet" href="css/v3.css?v=32">
-    <link rel="stylesheet" href="css/v3-stats.css?v=14">
+    <link rel="stylesheet" href="css/v3.css?v=33">
+    <link rel="stylesheet" href="css/v3-stats.css?v=15">
 
 
 
@@ -113,13 +113,9 @@
         <div class="site-header-inner">
 
             <a class="brand" href="index.html" aria-label="Dómarar forsíða">
-                <div class="brand-logo">
-                    <img src="logos/domarinn_logo.png" alt="Dómarar logo" width="52" height="52">
-                </div>
-                <div class="brand-text">
-                    <h1>DÓMARAR</h1>
-                    <p>Leikir og dómarateymi</p>
-                </div>
+                <h1 class="brand-wordmark">
+                    <img src="images/brand/domarar-wordmark.svg?v=1" alt="Dómarar" width="169" height="38">
+                </h1>
             </a>
 
             <nav class="site-nav" aria-label="Aðalvalmynd">
@@ -149,18 +145,10 @@
 
     <main class="app stats-app">
 
-        <!-- PAGE HEADING + SEASON -->
+        <!-- PAGE HEADING: the active header tab names the page, so the
+             heading is for screen readers only (3.2.3) -->
         <header class="stats-heading">
-            <div class="stats-heading-text">
-                <h2>Hverjir dæma hvar?</h2>
-            </div>
-
-            <!-- Season: a compact dropdown, filled from the data
-                 (js/referee-stats.js), so new seasons appear by themselves -->
-            <label class="stats-season-select">
-                <span class="stats-season-label" aria-hidden="true">Tímabil</span>
-                <select id="statsYearSelect" aria-label="Tímabil"></select>
-            </label>
+            <h2 class="sr-only">Hverjir dæma hvar?</h2>
         </header>
 
         <div class="stats-layout">
@@ -191,6 +179,15 @@
                         <button type="button" data-role="fourthOfficials">Fjórði</button>
                         <button type="button" data-role="topTen">TOPP 10</button>
                     </div>
+
+                    <!-- Season: a compact dropdown, filled from the data
+                         (js/referee-stats.js), so new seasons appear by
+                         themselves. Desktop: right-aligned on the role row.
+                         Phones: first, centred above the competition. -->
+                    <label class="stats-season-select">
+                        <span class="stats-season-label" aria-hidden="true">Tímabil</span>
+                        <select id="statsYearSelect" aria-label="Tímabil"></select>
+                    </label>
 
                 </section>
 

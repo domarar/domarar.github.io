@@ -85,8 +85,10 @@ const MISSING_REF = MISSING_GAME?.officials.find(o => /^(dómari|referee)$/i.tes
     const space = await page.evaluate(() => {
       const header = document.querySelector(".site-header, header").getBoundingClientRect();
       const select = document.querySelector(".stats-season-select").getBoundingClientRect();
-      const next = document.querySelector(".stats-heading").nextElementSibling.getBoundingClientRect();
-      return { above: Math.round(select.top - header.bottom), below: Math.round(next.top - select.bottom) };
+      const next = (innerWidth <= 767 ? document.querySelector(".stats-filter-row") : document.querySelector(".stats-overview:not([hidden]), .stats-ranking")).getBoundingClientRect();
+      // Desktop (3.2.3): the season shares the role row; measure that row
+      const row = innerWidth <= 767 ? select : document.querySelector(".stats-filters").getBoundingClientRect();
+      return { above: Math.round(row.top - header.bottom), below: Math.round(next.top - row.bottom) };
     });
     const [maxAbove, maxBelow, min] = mobile ? [12, 12, 8] : [22, 18, 12];
     check(`${label}: tighter space around Tímabil`, space.above <= maxAbove && space.below <= maxBelow && space.above >= min && space.below >= min, short(space));

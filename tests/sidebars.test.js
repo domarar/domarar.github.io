@@ -313,8 +313,10 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
     return out;
   };
   const now = await rail(PREVIEW), was = await rail(BASELINE);
-  check("rail: Karlar / Konur headings larger and brighter than before", same(now.titles.slice(0, 2), ["Karlar", "Konur"]) && now.size > was.size && now.lum > was.lum, short({ size: [was.size, now.size], lum: [Math.round(was.lum), Math.round(now.lum)] }));
-  check("rail: more space and a faint divider between the groups; competitions indented under their heading", now.gap > was.gap && now.divider.every(b => b === "1px") && now.indent >= was.indent + 8 && now.indent > now.titleLeft - 1, short({ gap: [was.gap, now.gap], divider: now.divider, indent: [was.indent, now.indent], titleLeft: now.titleLeft }));
+  // Pinned to the 3.2.2 values (3.2.1 had 11.5px --v3-text-3 headings,
+  // no divider and no indent); the baseline is 3.2.2 itself from 3.2.3 on
+  check("rail: Karlar / Konur headings larger and brighter (3.2.2: 12px, --v3-text-2)", same(now.titles.slice(0, 2), ["Karlar", "Konur"]) && now.size >= 12 && now.lum >= 195 && now.size >= was.size && now.lum >= was.lum, short({ size: [was.size, now.size], lum: [Math.round(was.lum), Math.round(now.lum)] }));
+  check("rail: more space and a faint divider between the groups; competitions indented under their heading", now.gap >= 34 && now.gap >= was.gap && now.divider.every(b => b === "1px") && now.indent >= 8 && now.indent > now.titleLeft - 1, short({ gap: [was.gap, now.gap], divider: now.divider, indent: [was.indent, now.indent], titleLeft: now.titleLeft }));
   check("rail: active competition's green and the rows' colours unchanged, no borders added", now.activeBg === was.activeBg && now.activeColor === was.activeColor && now.itemColor === was.itemColor && now.borders === "0px", short({ bg: now.activeBg === was.activeBg }));
 
   // Phones and tablets: unchanged (the rail is not shown there)
@@ -323,7 +325,9 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
     await p.waitForSelector(".stats-rank");
     const out = await p.evaluate(() => ({
       rail: getComputedStyle(document.querySelector(".stats-rail")).display,
-      boxes: [...document.querySelectorAll(".stats-app *")].filter(e => e.getClientRects().length).slice(0, 120).map(e => { const r = e.getBoundingClientRect(); return `${e.className}:${Math.round(r.x)},${Math.round(r.y)},${Math.round(r.width)}x${Math.round(r.height)}`; }),
+      // 3.2.3 regrouped the heading / season / filter wrappers (DOM order
+      // changed); every visible element must still be exactly where it was
+      boxes: [...document.querySelectorAll(".stats-app *")].filter(e => e.getClientRects().length && !e.matches(".stats-heading h2, .stats-heading-text, .stats-heading-text *") && !/^(stats-heading|stats-heading-text|stats-layout|stats-main|stats-filters|sr-only)$/.test(String(e.className))).map(e => { const r = e.getBoundingClientRect(); return `${e.className}:${Math.round(r.x)},${Math.round(r.y)},${Math.round(r.width)}x${Math.round(r.height)}`; }).sort(),
     }));
     await p.close();
     return out;

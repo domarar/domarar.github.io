@@ -27,30 +27,23 @@ body.v3.referee-stats-page .stats-app {
     }
 }
 
-/* ---- Heading + season ---- */
+/* ---- Heading (3.2.3): the active header tab names the page, so the
+   heading is for screen readers only and takes no room. The rail and
+   the content start on the same line, right under the header. ---- */
 body.v3 .stats-heading {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 24px;
-    margin: 0 0 18px;
-}
-
-body.v3 .stats-heading h2 {
+    position: relative;
+    height: 0;
     margin: 0;
-    color: var(--v3-text);
-    font-size: 36px;
-    font-weight: 800;
-    line-height: 1.08;
-    letter-spacing: -0.02em;
 }
 
 /* Season: a compact dropdown pill – "Tímabil 2026 ⌄". The select
-   itself is the pill, so a click anywhere opens the native list. */
+   itself is the pill, so a click anywhere opens the native list.
+   Desktop: right-aligned on the Dómari / AD / Fjórði / TOPP 10 row. */
 body.v3 .stats-season-select {
     position: relative;
     flex: none;
     display: inline-flex;
+    margin-left: auto;
 }
 
 body.v3 .stats-season-label {
@@ -139,8 +132,10 @@ body.v3 .stats-main {
 /* ---- Competition rail (desktop) ---- */
 body.v3 .stats-rail {
     position: sticky;
-    top: 88px;
-    max-height: calc(100vh - 110px);
+    /* header (64px) + the page's top padding (22px): the rail starts
+       level with the content and stays there when scrolling */
+    top: 86px;
+    max-height: calc(100vh - 108px);
     overflow-y: auto;
     padding: 16px 10px;
     border: 0;
@@ -253,11 +248,16 @@ body.v3 .stats-rail-all {
 
 /* ---- Filters: the original selects are only needed on mobile ---- */
 body.v3 .stats-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 12px;
     margin: 0 0 14px;
 }
 
 body.v3 .stats-filter-row {
     display: none;
+    flex: 0 0 100%;
 }
 
 body.v3 .stats-role-tabs {
@@ -705,7 +705,6 @@ body.v3 .stats-empty {
     /* The competition select replaces the rail */
     body.v3 .stats-filter-row {
         display: block;
-        margin-bottom: 10px;
     }
 
     body.v3.referee-stats-page .stats-app {
@@ -743,30 +742,18 @@ body.v3 .stats-empty {
         line-height: 1.25;
     }
 
-    body.v3 .stats-heading {
+    /* Season first, centred above the competition select (the role
+       bar floats at the bottom) */
+    body.v3 .stats-filters {
         flex-direction: column;
-        align-items: center;
+        align-items: stretch;
         gap: 12px;
-        margin-bottom: 12px;
     }
 
-    /* The section tab in the header names the page on phones; the
-       heading stays for screen readers only */
-    body.v3 .stats-heading h2 {
-        position: absolute;
-        width: 1px;
-        height: 1px;
-        margin: -1px;
-        padding: 0;
-        overflow: hidden;
-        clip: rect(0 0 0 0);
-        white-space: nowrap;
-        border: 0;
-    }
-
-    /* …and its wrapper takes no room (no flex gap above the season) */
-    body.v3 .stats-heading-text {
-        position: absolute;
+    body.v3 .stats-season-select {
+        order: -1;
+        align-self: center;
+        margin-left: 0;
     }
 
 
@@ -808,7 +795,7 @@ body.v3 .stats-empty {
     }
 
     body.v3 .stats-filters {
-        margin: 0;
+        margin: 0 0 10px;   /* as before 3.2.3: 10px above the figures */
     }
 
     body.v3 .stats-ov-grid {

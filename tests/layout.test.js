@@ -2,7 +2,7 @@
 // on the sample week from sample-week.js (so match cards are always present).
 //
 //   ≥ 1440px     three columns: Dómarar dagsins (left) · matches · Næstu leikir (right),
-//                equal 300px sidebars, wider 1720px page, header and footer
+//                equal 300px sidebars, wider 1720px page and header (no footer)
 //   1100–1439px  two columns: matches · Dómarar dagsins + Næstu leikir (right)
 //   < 1100px     tablet / mobile: no sidebars
 //
@@ -40,7 +40,9 @@ const measure = page => page.evaluate(() => {
     rightChildren: document.querySelector("#sidebar").children.length,
     dayPanels: document.querySelectorAll(".sb-panel-day").length,
     header: box(".site-header-inner"), footer: box(".site-footer"),
-    footerText: document.querySelector(".site-footer")?.textContent.replace(/\s+/g, " ").trim(), footerImages: document.querySelectorAll(".site-footer img").length, footerLeft: Math.round(document.querySelector(".site-footer span")?.getBoundingClientRect().left),
+    footerGone: !document.querySelector(".site-footer, body > footer") && !/Upplýsingar byggja á gögnum sem birt eru af KSÍ/.test([...document.body.children].filter(e => !e.matches(".about-overlay, script")).map(e => e.innerText || "").join(" ")),
+    aboutKsi: /Upplýsingar um leiki og dómgæslu byggja á gögnum sem birt eru af KSÍ/.test(document.querySelector(".about-content")?.textContent || ""),
+    pageEnd: Math.round(document.documentElement.scrollHeight - Math.max(...[".app", "#sidebar", "#sidebar-left"].map(s => document.querySelector(s)).filter(Boolean).map(e => e.getBoundingClientRect().bottom + scrollY))),
     card: card ? Math.round(card.getBoundingClientRect().width) : 0,
     time: card ? parseFloat(getComputedStyle(card.querySelector(".fixture-time")).fontSize) : 0,
     hScroll: document.documentElement.scrollWidth - innerWidth,
@@ -86,10 +88,12 @@ const dayTitle = /^Dómarar (dagsins|á morgun|gærdagsins|\S+dags)$/;
     check(`${w}px: equal-width sidebars, wider centre than either`,
       m.left && m.right && m.left.width === m.right.width && m.left.width === 300 && m.main.width > m.left.width * 2, `${m.left?.width} / ${m.main?.width} / ${m.right?.width}`);
     check(`${w}px: match cards keep the wide desktop design (≥ 640px, 30px kickoff time)`, m.card >= 640 && m.time === 30, `card ${m.card}px, time ${m.time}px`);
-    check(`${w}px: header and footer widen with the page (1720px max)`,
-      m.header?.width === Math.min(1720, m.vw) && m.footer?.width === m.header.width, `header ${m.header?.width}, footer ${m.footer?.width}`);
+    check(`${w}px: header widens with the page (1720px max)`,
+      m.header?.width === Math.min(1720, m.vw), `header ${m.header?.width}`);
     check(`${w}px: no horizontal scrolling, no statistics panel`, m.hScroll === 0 && !m.stats);
-    check(`${w}px: footer shows only the attribution (no logo, no version text)`, m.footerText === "Dómarar · Upplýsingar byggja á gögnum sem birt eru af KSÍ" && m.footerImages === 0 && m.footerText.length > 0 && m.footerLeft === m.footer?.left + 32, short({ text: m.footerText, img: m.footerImages, left: m.footerLeft }));
+    // 3.2.3: no visible footer; the KSÍ attribution stays in Um Dómarar
+    // and the page ends with the layout's own bottom padding (48px)
+    check(`${w}px: no footer text, KSÍ attribution kept in Um Dómarar, no leftover space`, m.footerGone && m.aboutKsi && m.pageEnd <= 48, short({ gone: m.footerGone, about: m.aboutKsi, pageEnd: m.pageEnd }));
   };
 
   // ---------- two columns ----------

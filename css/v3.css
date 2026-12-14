@@ -115,42 +115,39 @@ body.v3 .site-header-inner {
     gap: 32px;
 }
 
+/* Official wordmark (3.2.3): one solid white SVG – the lowercase
+   "dómarar" with the whistle-cut d and the football. Shown as drawn:
+   no glow, shadow, filter or outline. The app icon, home-screen icon
+   and favicon are unchanged. */
 body.v3 .brand {
     display: flex;
     align-items: center;
-    gap: 12px;
+    flex: none;
+    gap: 0;
     color: inherit;
     text-decoration: none;
+    border-radius: 6px;
 }
 
-body.v3 .brand-logo {
-    width: 42px;
-    height: 42px;
-    border-radius: 10px;
-    box-shadow: none;
-    flex-shrink: 0;
+body.v3 .brand:focus-visible {
+    outline: 2px solid var(--v3-accent);
+    outline-offset: 6px;
 }
 
-body.v3 .brand-logo img {
-    width: 42px;
-    height: 42px;
-    border-radius: 10px;
-}
-
-body.v3 .brand h1 {
+body.v3 .brand-wordmark {
     margin: 0;
-    font-size: 18px;
-    font-weight: 800;
-    letter-spacing: 0.09em;
-    line-height: 1.1;
+    font-size: 0;
+    line-height: 0;
 }
 
-body.v3 .brand p {
-    margin: 2px 0 0;
-    color: var(--v3-text-3);
-    font-size: 12px;
-    font-weight: 500;
-    letter-spacing: 0.01em;
+body.v3 .brand-wordmark img {
+    display: block;
+    width: auto;
+    height: var(--v3-wordmark-height, 36px);
+    aspect-ratio: 1331.5 / 299.5;
+    filter: none;
+    box-shadow: none;
+    border-radius: 0;
 }
 
 body.v3 .site-nav {
@@ -228,20 +225,51 @@ body.v3 .info-icon .info-icon-dot {
     stroke-width: 1.5;
 }
 
-/* Wide desktops: the header follows the homepage's three columns
-   (300px | matches | 300px), so the logo sits on the page's left edge,
-   "Leikir" starts where the match cards start and the (i) button ends
-   on the right edge. Both main pages use the same grid, so nothing moves
-   when switching sections. */
+/* Desktop: the header uses the homepage's own columns, so it lines up
+   with the page at every width without pixel offsets. The wordmark
+   starts where the match-card column starts; the links sit together at
+   the end of that column (Stöðutöflur's right edge = the match cards'
+   right edge); the (i) button ends on the page's right edge. Both main
+   pages use the same grid, so nothing moves when switching sections. */
+
+/* 1100–1439px: matches | 320px Næstu leikir (gap 32px) */
+@media (min-width: 1100px) and (max-width: 1439px) {
+    body.v3 .site-header-inner {
+        display: grid;
+        grid-template-columns: max-content minmax(0, 1fr) 320px;
+        column-gap: 32px;
+    }
+
+    body.v3 .site-nav {
+        justify-self: end;
+    }
+
+    body.v3 .info-button {
+        justify-self: end;
+        margin-left: 0;
+    }
+}
+
+/* ≥ 1440px: Dómarar dagsins 300px | matches | 300px Næstu leikir */
 @media (min-width: 1440px) {
     body.v3 .site-header-inner {
         display: grid;
-        grid-template-columns: 300px minmax(0, 1fr) 300px;
+        grid-template-columns: 300px max-content minmax(0, 1fr) 300px;
         column-gap: 28px;
         max-width: 1720px;
     }
 
+    body.v3 .brand {
+        grid-column: 2;
+    }
+
+    body.v3 .site-nav {
+        grid-column: 3;
+        justify-self: end;
+    }
+
     body.v3 .info-button {
+        grid-column: 4;
         justify-self: end;
         margin-left: 0;
     }
@@ -339,9 +367,7 @@ body.v3-home .sidebar-left {
         min-width: 0;
     }
 
-    /* body.v3.v3-home: beats the later 1400px footer rule */
-    body.v3.v3-home .site-header-inner,
-    body.v3.v3-home .site-footer {
+    body.v3.v3-home .site-header-inner {
         max-width: 1720px;
     }
 }
@@ -2353,23 +2379,6 @@ body.v3-home .sb-link:hover {
 
 
 /* -----------------------------------------------------
-   FOOTER
------------------------------------------------------ */
-
-body.v3-home .site-footer {
-    max-width: 1400px;
-    margin: 0 auto;
-    padding: 28px 32px 40px;
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    border-top: 0;
-    color: var(--v3-text-3);
-    font-size: 12px;
-}
-
-
-/* -----------------------------------------------------
    SEARCH BAR (round 2)
    Desktop/tablet: plain search field.
    Mobile: field + filter icon inside, standings icon beside.
@@ -2892,24 +2901,10 @@ body.v3-home .about-meta {
         gap: 12px;
     }
 
-    body.v3 .brand {
-        gap: 10px;
-    }
-
-    body.v3 .brand-logo,
-    body.v3 .brand-logo img {
-        width: 34px;
-        height: 34px;
-        border-radius: 8px;
-    }
-
-    body.v3 .brand h1 {
-        font-size: 15.5px;
-    }
-
-    body.v3 .brand p {
-        margin-top: 1px;
-        font-size: 11.5px;
+    /* Wordmark: readable, and no taller than the (i) button, so the
+       brand row keeps its height */
+    body.v3 {
+        --v3-wordmark-height: 30px;
     }
 
     body.v3 .info-button {
@@ -3018,11 +3013,6 @@ body.v3-home .about-meta {
     body.v3-home .top-controls-row,
     body.v3-home .competition-filter {
         display: none !important;
-    }
-
-    /* Info footer lives in "Um Dómarar" on mobile */
-    body.v3-home .site-footer {
-        display: none;
     }
 
     /* ---- Fixed bottom date bar: a floating, rounded app bar ----

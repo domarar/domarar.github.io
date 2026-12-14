@@ -1,9 +1,9 @@
 // Navigation header suite (index.html and referee-stats.html).
 //
 // Desktop ≥ 1440px: the header follows the homepage's three columns – the
-//   logo on the page's left edge, "Leikir" starting at the left edge of the
-//   match-card column, the (i) Um Dómarar button on the right edge – identical on
-//   both main pages.
+//   wordmark starting at the left edge of the match-card column (3.2.3),
+//   the links together at the column's right end, the (i) Um Dómarar
+//   button on the right edge – identical on both main pages.
 // 768–1439px: logo, the three links and (i) on one row, identical on
 //   both pages, nothing overlapping.
 // Phones: brand row unchanged, then a compact two-tab row – Leikir |
@@ -82,8 +82,10 @@ const header = page => page.evaluate(() => {
 
     const leikir = h.links[0];
     if (width >= 1440) {
-      check(`${width}px: logo on the page's left edge (Dómarar dagsins column)`, h.brand.left === h.left.left, `${h.brand.left} vs ${h.left?.left}`);
-      check(`${width}px: "Leikir" starts at the left edge of the match-card column`, leikir.left === h.app.left, `${leikir.left} vs ${h.app.left}`);
+      // 3.2.3: the wordmark starts where "Leikir" used to begin (the
+      // match-card column); the links end with the column's right edge
+      check(`${width}px: wordmark starts at the left edge of the match-card column`, h.brand.left === h.app.left, `${h.brand.left} vs ${h.app.left}`);
+      check(`${width}px: links together at the right of the match-card column (Stöðutöflur ends with it)`, h.links[2].right === h.app.right && leikir.left > h.brand.right, `${h.links[2].right} vs ${h.app.right}`);
       check(`${width}px: (i) button on the page's right edge (Næstu leikir column)`, h.menu.right === h.right.right, `${h.menu.right} vs ${h.right?.right}`);
     } else {
       check(`${width}px: logo, links and (i) on one row without overlap`,
@@ -108,7 +110,7 @@ const header = page => page.evaluate(() => {
     const s = await header(stats);
 
     const tabs = page => page.links.filter(l => l.visible);
-    check(`mobile ${width}px: brand row keeps logo, name and (i)`, h.brand && h.menu && Math.abs((h.brand.top + h.brand.bottom) / 2 - (h.menu.top + h.menu.bottom) / 2) <= 2, short({ brand: h.brand, menu: h.menu }));
+    check(`mobile ${width}px: brand row keeps the wordmark and (i)`, h.brand && h.menu && Math.abs((h.brand.top + h.brand.bottom) / 2 - (h.menu.top + h.menu.bottom) / 2) <= 2, short({ brand: h.brand, menu: h.menu }));
     check(`mobile ${width}px: two tabs under the brand row – Leikir | Hverjir dæma hvar?`,
       tabs(h).map(l => l.text).join("|") === "Leikir|Hverjir dæma hvar?" && tabs(h).every(l => l.top >= h.brand.bottom && l.fits) &&
       tabs(h)[0].top === tabs(h)[1].top, short(tabs(h)));

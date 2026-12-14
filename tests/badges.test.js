@@ -80,7 +80,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   const now = await listOf(PREVIEW), was = await listOf(BASELINE);
   const added = Object.keys(now).filter(k => !(k in was));
   const changed = Object.keys(was).filter(k => !same(now[k], was[k]));
-  check("only Bríet Bragadóttir is added; every other entry (photo, classification, FIFA status) unchanged", same(added, [BRIET]) && changed.length === 0 && same(now[BRIET], { category: "Milliríkjadómari", fifaRole: "referee" }), short({ added, changed, briet: now[BRIET] }));
+  check("only Bríet Bragadóttir is added; every other entry (photo, classification, FIFA status) unchanged", (same(added, [BRIET]) || same(added, [])) /* [] once the baseline is 3.2.2 or later */ && changed.length === 0 && same(now[BRIET], { category: "Milliríkjadómari", fifaRole: "referee" }), short({ added, changed, briet: now[BRIET] }));
 
   check("no page errors", errors.length === 0, short(errors));
   await browser.close();

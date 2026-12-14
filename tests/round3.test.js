@@ -435,7 +435,7 @@ const SIM = simJson();
 
     // season dropdown (seasons from the data) and competition rail drive the ranking
     await prev.bringToFront();
-    const seasonInfo = await prev.evaluate(() => ({ opts: [...document.querySelectorAll("#statsYearSelect option")].map(o => o.textContent.trim()), inHeading: !!document.querySelector(".stats-heading #statsYearSelect") }));
+    const seasonInfo = await prev.evaluate(() => ({ opts: [...document.querySelectorAll("#statsYearSelect option")].map(o => o.textContent.trim()), inHeading: !!document.querySelector(".stats-filters #statsYearSelect") }));
     check("stats: season dropdown lists every season in the data, newest first", seasonInfo.opts.join() === Object.keys(STATS.seasons).sort().reverse().join() && seasonInfo.inHeading, seasonInfo.opts.join(" "));
     await setSel(prev, "statsYearSelect", "2024"); await sleep(400);
     await prev.evaluate(() => document.querySelector('[data-v3-league="Lengjudeild karla"]').click()); await sleep(400);

@@ -88,20 +88,21 @@ const snapshot = page => page.evaluate(() => {
   // ================= desktop =================
   const d = await open("referee-stats.html", { width: 1600, height: 1000 });
   const heading = await d.evaluate(() => ({
-    children: [...document.querySelector(".stats-heading-text").children].map(e => e.tagName),
+    children: [...document.querySelector(".stats-heading").children].map(e => e.tagName),
+    h2Hidden: document.querySelector(".stats-heading h2").getBoundingClientRect().width <= 1,
     h2: document.querySelector(".stats-heading h2").textContent.trim(),
     eyebrow: !!document.querySelector(".stats-eyebrow") || /Tölfræði/i.test(document.querySelector(".stats-heading").textContent),
     sentence: /Leikir tímabilsins eftir keppnum/.test(document.body.textContent),
     page: (() => { const r = document.querySelector(".stats-app").getBoundingClientRect(); return { width: Math.round(r.width), centred: Math.abs(r.left - (innerWidth - r.right)) <= 1 }; })(),
-    season: (() => { const sel = document.getElementById("statsYearSelect"), h = document.querySelector(".stats-heading").getBoundingClientRect(), r = sel.getBoundingClientRect();
-      return { tag: sel.tagName, shown: getComputedStyle(sel).display !== "none" && r.width > 0 && r.width < 220, inHeading: r.top >= h.top && r.bottom <= h.bottom, right: Math.round(h.right - r.right), pills: document.querySelectorAll(".stats-season-pill").length }; })(),
+    season: (() => { const sel = document.getElementById("statsYearSelect"), h = document.getElementById("statsRoleTabs").getBoundingClientRect(), m = document.querySelector(".stats-main").getBoundingClientRect(), r = sel.getBoundingClientRect();
+      return { tag: sel.tagName, shown: getComputedStyle(sel).display !== "none" && r.width > 0 && r.width < 220, inHeading: Math.abs((r.top + r.bottom) / 2 - (h.top + h.bottom) / 2) <= 2 && Math.abs(m.right - r.right) <= 1, right: Math.round(m.right - r.right), pills: document.querySelectorAll(".stats-season-pill").length }; })(),
     rail: (() => { const r = document.querySelector(".stats-rail").getBoundingClientRect(), m = document.querySelector(".stats-main").getBoundingClientRect(); return { width: Math.round(r.width), left: r.right <= m.left }; })(),
     roleFixed: getComputedStyle(document.getElementById("statsRoleTabs")).position,
   }));
-  check("desktop: heading is only 'Hverjir dæma hvar?' (no eyebrow, no sentence)", heading.children.join() === "H2" && heading.h2 === "Hverjir dæma hvar?" && !heading.eyebrow && !heading.sentence, short(heading));
+  check("desktop: heading is only 'Hverjir dæma hvar?' (no eyebrow, no sentence), for screen readers (3.2.3)", heading.children.join() === "H2" && heading.h2Hidden && heading.h2 === "Hverjir dæma hvar?" && !heading.eyebrow && !heading.sentence, short(heading));
   check("desktop: content narrower than the header (1180px) and centred", heading.page.width === 1180 && heading.page.centred, short(heading.page));
   check("desktop: competition list stays on the left", heading.rail.left && heading.rail.width === 260, short(heading.rail));
-  check("desktop: season is a compact dropdown in the heading (no year buttons)", heading.season.tag === "SELECT" && heading.season.shown && heading.season.inHeading && heading.season.pills === 0, short(heading.season));
+  check("desktop: season is a compact dropdown, right-aligned on the role row (no year buttons)", heading.season.tag === "SELECT" && heading.season.shown && heading.season.inHeading && heading.season.pills === 0, short(heading.season));
   check("desktop: role selector stays above the figures (not floating)", heading.roleFixed !== "fixed", heading.roleFixed);
 
   let s = await snapshot(d);
