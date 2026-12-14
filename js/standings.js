@@ -158,7 +158,11 @@ async function loadStandingsData(year) {
 // Load the current season straight away, so the standings panel
 // opens instantly. (The sidebar used to start this download; it no
 // longer shows a standings table, so standings.js does it itself.)
-loadStandingsData().catch(() => {});
+// A Dómaraprófíll link (index.html) skips it: the profile's data comes
+// first, and Stöðutöflur still loads its table when opened.
+if (!document.documentElement.classList.contains("profile-boot")) {
+    loadStandingsData().catch(() => {});
+}
 
 
 // =====================================================

@@ -237,6 +237,10 @@
                 </span>
             `;
 
+            if (!player && teamOfficial) {
+                text = `${teamOfficial}<span class="match-report-official-label">Liðsstjórn</span>`;
+            }
+
         } else if (type === "RED" || type === "EXPULSION") {
             symbol = `<span class="event-card-icon red-card"></span>`;
 
@@ -403,19 +407,23 @@ ${headerHtml(esc(info.home), esc(info.away), esc(info.homeLogo), esc(info.awayLo
         if (keyboard) overlay.querySelector("#match-report-close")?.focus({ preventScroll: true });
     }
 
-    async function open(matchId, fallback, { keyboard = false } = {}) {
+    // report: the match report when the caller already has it (Dómaraprófíll
+    // has loaded it for its statistics) – no second download
+    async function open(matchId, fallback, { keyboard = false, report: known = null } = {}) {
         if (!matchId) return;
         const token = ++openToken;
         const overlay = ensureOverlay();
         const content = document.getElementById("match-report-content");
         if (!content) return;
 
-        let report = null;
-        try {
-            const response = await fetch(`data/match-reports/${encodeURIComponent(matchId)}.json`);
-            if (response.ok) report = await response.json();
-        } catch (error) {
-            console.log("Could not load match report:", error);
+        let report = known;
+        if (!report) {
+            try {
+                const response = await fetch(`data/match-reports/${encodeURIComponent(matchId)}.json`);
+                if (response.ok) report = await response.json();
+            } catch (error) {
+                console.log("Could not load match report:", error);
+            }
         }
         if (token !== openToken) return;
 

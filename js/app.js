@@ -2739,8 +2739,15 @@ function handleV3DeepLink() {
             setRefereeProfileReturn("referee-stats.html");
         }
 
-        renderRefereeProfileV2(profileName, params.get("timabil") || undefined);
-        history.replaceState(null, "", window.location.pathname + window.location.search);
+        // The link stays in the address while the profile is open, so a
+        // reload or the browser's forward button reopens it; closing to the
+        // homepage clears it (endProfileBoot, referee-profile.js). A name
+        // without a profile shows the homepage.
+        renderRefereeProfileV2(profileName, params.get("timabil") || undefined)
+            .catch(error => console.error(error))
+            .finally(() => {
+                if (!document.querySelector(".referee-profile-overlay-v2")) endProfileBoot();
+            });
         return;
     }
 

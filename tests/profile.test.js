@@ -192,7 +192,7 @@ const SHORT_TO_CARD = { "Dómari": "Dómari", "AD1": "Aðstoðardómari 1", "AD2
       };
     });
     check(`${label}: active season in the day selector's solid green`, ui.green, short(ui.pills));
-    check(`${label}: seasons and Öll kept`, ui.pills.at(-1) === "Öll" && ui.pills.includes("2025") && ui.pills.length >= 5, ui.pills.join(" "));
+    check(`${label}: seasons and Öll tímabil kept`, ui.pills.at(-1) === "Öll tímabil" && ui.pills.includes("2025") && ui.pills.length >= 5, ui.pills.join(" "));
     check(`${label}: no Hlutverk heading`, !ui.hlutverk, short(ui.titles));
     check(`${label}: no "Tímabilið …" labels in the statistics sections`, !ui.seasonLabels && ui.titles.includes("Keppnir"), short(ui.titles));
     const missingGames = asReferee(missingCase.name, missingCase.year);

@@ -431,7 +431,9 @@ validReferee2026Reports.forEach(report => {
             secondYellowCards += 1;
         }
 
-        if (type === "RED") {
+        // Rauð spjöld: a red card is a red card – RED (player) and
+        // EXPULSION (team official) alike
+        if (type === "RED" || type === "EXPULSION") {
             redCards += 1;
         }
 
@@ -721,6 +723,41 @@ if (backButton) {
 // in history also lets the browser restore the page as it was.
 let refereeProfileReturnPage = null;
 
+// Season selector: the horizontal pills where they fit at their normal
+// size; otherwise (narrow phones, many seasons) the compact dropdown – the
+// same select, same handler. Measured, not guessed from a breakpoint, and
+// checked again when the window changes size.
+function rpFitSeasons() {
+    const bar = document.querySelector(".referee-profile-overlay-v2 .rp-seasons-bar");
+    if (!bar) return;
+    bar.classList.remove("is-compact");
+    bar.classList.add("is-measuring");
+    const pills = bar.querySelector(".rp-seasons");
+    const style = getComputedStyle(bar);
+    const room = bar.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+    const needed = pills ? pills.getBoundingClientRect().width : 0;
+    bar.classList.remove("is-measuring");
+    bar.classList.toggle("is-compact", needed > room + 0.5);
+}
+
+let rpFitSeasonsFrame = 0;
+window.addEventListener("resize", () => {
+    cancelAnimationFrame(rpFitSeasonsFrame);
+    rpFitSeasonsFrame = requestAnimationFrame(rpFitSeasons);
+});
+
+// Dómaraprófíll link boot (the inline script at the top of index.html):
+// the homepage stays hidden while the linked profile loads and is open.
+// Called when the profile closes to the homepage, or the link names
+// nobody; drops the frame, shows the homepage and the link's hash.
+function endProfileBoot() {
+    document.querySelector(".rp-boot-overlay")?.remove();
+    document.documentElement.classList.remove("profile-boot");
+    if (/(^#|&)profill=/.test(location.hash)) {
+        history.replaceState(history.state, "", location.pathname + location.search);
+    }
+}
+
 function setRefereeProfileReturn(page) {
     refereeProfileReturnPage = page;
 }
@@ -908,7 +945,9 @@ validRefereeReports.forEach(report => {
             secondYellowCards += 1;
         }
 
-        if (type === "RED") {
+        // Rauð spjöld: a red card is a red card – RED (player) and
+        // EXPULSION (team official) alike
+        if (type === "RED" || type === "EXPULSION") {
             redCards += 1;
         }
 
@@ -935,19 +974,12 @@ const yellowCardsPerGame =
 
 // Per-game rows use the same counts as the totals and the rules from
 // Hverjir dæma hvar? (build_referee_stats.py): yellow = YELLOW; red =
-// RED + SECOND_YELLOW + EXPULSION (each dismissal is one event: a second
-// yellow is not also a RED, and EXPULSION is a team official); penalty =
-// every penalty awarded, PENALTY or PENALTY_FAILED, outside a shoot-out.
-let expulsions = 0;
-
-validRefereeReports.forEach(report => {
-    (report.events || []).forEach(event => {
-        if (event.eventType?.fcdName === "EXPULSION") expulsions += 1;
-    });
-});
-
+// Rauð spjöld (RED + EXPULSION) + Seinna gula (SECOND_YELLOW) – each
+// dismissal is one event (a second yellow is not also a RED), so the
+// two totals shown add up to the rate; penalty = every penalty awarded,
+// PENALTY or PENALTY_FAILED, outside a shoot-out.
 const rpRateYellow = yellowCards;
-const rpRateRed = redCards + secondYellowCards + expulsions;
+const rpRateRed = redCards + secondYellowCards;
 const rpRatePenalty = penalties;
 
 const rpPerGame = count =>
@@ -955,6 +987,92 @@ const rpPerGame = count =>
         ? (Math.round((count / reportsWithEvents) * 100 + 1e-9) / 100)
             .toLocaleString("is-IS", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
         : "–";
+
+// Spjöld og víti: the matches behind Seinna gula, Rauð spjöld and Víti –
+// main-referee matches of the selected season (or Öll), from the reports
+// loaded above (no new downloads). The event definitions are the ones the
+// totals use, counted per match, so every list adds up to its card. A
+// match is listed once, with its number of events; newest first.
+const rpEventTests = {
+    second: event => event.eventType?.fcdName === "SECOND_YELLOW",
+    red: event => event.eventType?.fcdName === "RED" || event.eventType?.fcdName === "EXPULSION",
+    penalty: event =>
+        event.matchPhase?.fcdName !== "PEN" &&
+        (event.eventType?.fcdName === "PENALTY" || event.eventType?.fcdName === "PENALTY_FAILED")
+};
+const rpEventMatches = { second: [], red: [], penalty: [] };
+
+refereeCenterGames.forEach((game, index) => {
+    const report = refereeReports[index];
+    if (!report) return;
+    Object.entries(rpEventTests).forEach(([kind, test]) => {
+        const count = (report.events || []).filter(test).length;
+        if (count > 0) rpEventMatches[kind].push({ game, report, count });
+    });
+});
+Object.values(rpEventMatches).forEach(list =>
+    list.sort((a, b) => (new Date(b.game.date).getTime() || 0) - (new Date(a.game.date).getTime() || 0))
+);
+
+const rpEventKinds = {
+    second: { label: "Seinna gula", one: "seinna gula", many: "seinna gul" },
+    red: { label: "Rauð spjöld", one: "rautt spjald", many: "rauð spjöld" },
+    penalty: { label: "Víti", one: "víti", many: "víti" }
+};
+const rpEventIcons = {
+    second: `<span class="second-yellow-symbol"><span class="event-card-icon yellow-card"></span><span class="event-card-icon red-card"></span></span>`,
+    red: `<span class="event-card-icon red-card"></span>`,
+    penalty: `<span class="penalty-stat-icon"><span class="penalty-box"></span><span class="penalty-spot"></span><span class="penalty-ball"></span></span>`
+};
+const rpEsc = value => String(value ?? "").replace(/[&<>'"]/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "'": "&#39;", '"': "&quot;" }[char]));
+const rpEventWord = (kind, n) => (n % 10 === 1 && n % 100 !== 11 ? rpEventKinds[kind].one : rpEventKinds[kind].many);
+const rpMatchWord = n => (n % 10 === 1 && n % 100 !== 11 ? "leik" : "leikjum");
+
+// A total card that opens its list (only when there is something to list)
+const rpEventToggle = (kind, total) => {
+    if (!rpEventMatches[kind].length) return rpEventCard(rpEventIcons[kind], rpEventKinds[kind].label, total);
+    return `
+    <button type="button" class="rp-event is-clickable" data-rp-event-list="${kind}" aria-expanded="false" aria-controls="rp-event-list-${kind}" aria-label="${rpEventKinds[kind].label}: ${total} – sýna leiki">
+        <span class="rp-event-chevron v3-chevron" aria-hidden="true"></span>
+        <span class="rp-event-icon">${rpEventIcons[kind]}</span>
+        <span class="rp-event-label">${rpEventKinds[kind].label}</span>
+        <strong class="rp-event-value">${total}</strong>
+    </button>`;
+};
+
+const rpEventListHtml = kind => {
+    const list = rpEventMatches[kind];
+    if (!list.length) return "";
+    const sum = list.reduce((n, item) => n + item.count, 0);
+    const rows = list.map(({ game, count }) => {
+        const date = typeof ProfileFacts !== "undefined" ? ProfileFacts.formatDate(game) : String(game.date || "").slice(0, 10);
+        const competition = profileCompetitionName(game.competition);
+        const fallback = {
+            home: game.home, away: game.away, homeLogo: game.homeLogo, awayLogo: game.awayLogo,
+            score: game.homeScore != null && game.awayScore != null ? `${game.homeScore} - ${game.awayScore}` : ""
+        };
+        return `
+        <li>
+            <button type="button" class="rp-event-match" data-rp-report="${rpEsc(game.id)}" data-rp-fallback="${rpEsc(JSON.stringify(fallback))}" aria-label="Leikskýrsla: ${rpEsc(game.home)} – ${rpEsc(game.away)}, ${rpEsc(date)}, ${count} ${rpEventWord(kind, count)}">
+                <span class="rp-event-match-main">
+                    <span class="rp-event-match-teams">${rpEsc(game.home)} – ${rpEsc(game.away)}</span>
+                    <span class="rp-event-match-meta"><span class="rp-event-match-date">${rpEsc(date)}</span> · <span class="rp-event-match-comp">${rpEsc(competition)}</span></span>
+                </span>
+                <span class="rp-event-match-count" data-count="${count}">${count}</span>
+                <span class="v3-chevron is-right" aria-hidden="true"></span>
+            </button>
+        </li>`;
+    }).join("");
+    return `
+    <div class="rp-event-list" id="rp-event-list-${kind}" data-rp-event-panel="${kind}" hidden>
+        <p class="rp-event-list-head">
+            <span class="rp-event-list-title">${rpEventKinds[kind].label}</span>
+            <span class="rp-event-list-sum">${sum} ${rpEventWord(kind, sum)} í ${list.length} ${rpMatchWord(list.length)}</span>
+        </p>
+        <ul class="rp-event-list-items">${rows}
+        </ul>
+    </div>`;
+};
 const roleCounts = {};
 
 selectedRefereeGames.forEach(game => {
@@ -1365,7 +1483,7 @@ const rpFifaLabel =
                         class="rp-season${season === selectedSeason ? " is-active" : ""}"
                         data-profile-season="${season}"
                         aria-pressed="${season === selectedSeason}"
-                    >${season === "all" ? "Öll" : season}</button>
+                    >${season === "all" ? "Öll tímabil" : season}</button>
                 `).join("")}
             </div>
 
@@ -1399,9 +1517,9 @@ const rpFifaLabel =
                 </div>
                 <div class="rp-event-grid">
                     ${rpEventCard(`<span class="event-card-icon yellow-card"></span>`, "Gul spjöld", yellowCards)}
-                    ${rpEventCard(`<span class="second-yellow-symbol"><span class="event-card-icon yellow-card"></span><span class="event-card-icon red-card"></span></span>`, "Seinna gula", secondYellowCards)}
-                    ${rpEventCard(`<span class="event-card-icon red-card"></span>`, "Rauð spjöld", redCards)}
-                    ${rpEventCard(`<span class="penalty-stat-icon"><span class="penalty-box"></span><span class="penalty-spot"></span><span class="penalty-ball"></span></span>`, "Víti", penalties)}
+                    ${rpEventToggle("second", secondYellowCards)}
+                    ${rpEventToggle("red", redCards)}
+                    ${rpEventToggle("penalty", penalties)}
                 </div>
                 ${/* A note only when something is missing: every report there → none */
                     refereeCenterGames.length === 0
@@ -1411,6 +1529,7 @@ const rpFifaLabel =
                         : reportsWithEvents < refereeCenterGames.length
                         ? `<p class="rp-note">Byggt á ${reportsWithEvents} af ${refereeCenterGames.length} leikjum sem aðaldómari með leikskýrslu.</p>`
                         : ""}
+                ${rpEventListHtml("second")}${rpEventListHtml("red")}${rpEventListHtml("penalty")}
             </section>` : ""}
 
             <section class="rp-section rp-competitions">
@@ -1557,6 +1676,8 @@ if (seasonSelect) {
 }
 
 document.body.classList.add("modal-open");
+// A profile link's loading frame (index.html) gives way to the profile
+document.querySelector(".rp-boot-overlay")?.remove();
 const backButton =
     gamesContainer.querySelector(".referee-profile-back");
 
@@ -1564,6 +1685,7 @@ if (backButton) {
     backButton.addEventListener("click", () => {
         if (returnFromRefereeProfile()) return;
         document.body.classList.remove("modal-open");
+        endProfileBoot();
         renderGamesForSelectedDay();
     });
 }
@@ -1606,8 +1728,44 @@ gamesContainer
         });
     });
 
+rpFitSeasons();
+
 const rpFactsSection = gamesContainer.querySelector(".rp-facts");
 if (rpFactsSection && typeof ProfileFacts !== "undefined") ProfileFacts.bind(rpFactsSection);
+
+// Spjöld og víti: a card opens its match list (one at a time; the same
+// card closes it); a match opens Leikskýrsla on top, with the report
+// already loaded. The profile under it – season, open list, scroll – is
+// left exactly as it is.
+const rpEventsSection = gamesContainer.querySelector(".rp-events");
+rpEventsSection?.addEventListener("click", event => {
+    const toggle = event.target.closest("[data-rp-event-list]");
+    if (toggle) {
+        const kind = toggle.dataset.rpEventList;
+        const opening = toggle.getAttribute("aria-expanded") !== "true";
+        rpEventsSection.querySelectorAll("[data-rp-event-list]").forEach(button => {
+            const on = opening && button === toggle;
+            button.setAttribute("aria-expanded", String(on));
+            button.classList.toggle("is-active", on);
+            button.querySelector(".rp-event-chevron")?.classList.toggle("is-up", on);
+        });
+        rpEventsSection.querySelectorAll("[data-rp-event-panel]").forEach(panel => {
+            panel.hidden = !(opening && panel.dataset.rpEventPanel === kind);
+        });
+        if (opening) {
+            rpEventsSection.querySelector(`[data-rp-event-panel="${kind}"]`)?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+        }
+        return;
+    }
+    const match = event.target.closest("[data-rp-report]");
+    if (match && window.MatchReport) {
+        const id = match.dataset.rpReport;
+        const item = Object.values(rpEventMatches).flat().find(entry => String(entry.game.id) === id);
+        let fallback = null;
+        try { fallback = JSON.parse(match.dataset.rpFallback || "null"); } catch (error) { fallback = null; }
+        MatchReport.open(id, fallback, { keyboard: event.detail === 0, report: item?.report || null });
+    }
+});
 
 gamesContainer.querySelector(".referee-profile-card-v2")?.focus?.({ preventScroll: true });
 

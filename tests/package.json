@@ -16,7 +16,12 @@
     "test:report": "node run.js report",
     "test:icons": "node run.js icons",
     "test:profile": "node run.js profile",
-    "test:facts": "node run.js facts"
+    "test:facts": "node run.js facts",
+    "test:redcards": "node run.js redcards",
+    "test:statsrows": "node run.js statsrows",
+    "test:profilenav": "node run.js profilenav",
+    "test:eventlists": "node run.js eventlists",
+    "test:seasonbar": "node run.js seasonbar"
   },
   "dependencies": {
     "puppeteer-core": "^23.11.1"

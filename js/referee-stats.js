@@ -1,4 +1,5 @@
-const state = { data: null, year: null, league: null, role: "referees", openName: null };
+// openNames: the expanded referee rows – several may be open at once
+const state = { data: null, year: null, league: null, role: "referees", openNames: new Set() };
 // Seasons come from data/referee-stats.json (build_referee_stats.py), newest first.
 function getStatsYears() {
   return Object.keys((state.data && state.data.seasons) || {})
@@ -9,7 +10,7 @@ const ALL_LEAGUES = "__all_competitions__";
 
 // -------------------------------------------------
 // Page state in the URL
-//   referee-stats.html?timabil=2026&keppni=Besta deild karla&hlutverk=domari&opinn=<name>
+//   referee-stats.html?timabil=2026&keppni=Besta deild karla&hlutverk=domari&opinn=<name>[&opinn=<name>…]
 // Every selection replaces the current history entry (no extra back
 // steps), so a reload, a link or the browser's back button from a
 // referee profile returns to the same view. The scroll position is kept
@@ -24,7 +25,7 @@ function readUrlState() {
     year: params.get("timabil"),
     league: params.get("keppni") === "allar" ? ALL_LEAGUES : params.get("keppni"),
     role: Object.keys(ROLE_SLUGS).find(key => ROLE_SLUGS[key] === params.get("hlutverk")) || null,
-    open: params.get("opinn"),
+    open: params.getAll("opinn"),
   };
 }
 
@@ -33,7 +34,7 @@ function statsUrl(extra = {}) {
   if (state.year) params.set("timabil", state.year);
   if (state.league) params.set("keppni", state.league === ALL_LEAGUES ? "allar" : state.league);
   if (state.league) params.set("hlutverk", ROLE_SLUGS[state.role]);
-  if (state.openName) params.set("opinn", state.openName);
+  state.openNames.forEach(name => params.append("opinn", name));
   Object.entries(extra).forEach(([key, value]) => params.set(key, value));
   return `${location.pathname}?${params}`;
 }
@@ -377,6 +378,11 @@ function renderRanking() {
     ? buildTopTen(league)
     : league[state.role] || [];
 const maximum = people[0]?.appearances || 1;
+// Standard competition ranking (1, 1, 3, 4, 4, 6): equal match counts share
+// a rank and the next rank skips the tied places. The list keeps its own
+// order within a tie. Rank 1 – every referee tied for the most matches –
+// gets the green number and the green bar.
+const ranks = people.map(person => 1 + people.filter(other => other.appearances > person.appearances).length);
 const roleLabel = {
   referees: "Dómari",
   assistants: "AD",
@@ -408,12 +414,14 @@ els.coverage.textContent = isOverall
   // penalty figures, and every row offers Dómaraprófíll / Leikjasaga.
   els.ranking.innerHTML = people.map((person, index) => {
     const canOpen = true;
-    const isOpen = state.openName === person.name;
+    const isOpen = state.openNames.has(person.name);
     const stats = isReferee && person.reportedGames > 0 ? detailHtml(person, league) : "";
     const tag = canOpen ? "button" : "div";
-    return `<article class="stats-row ${isOpen ? "is-open" : ""}">
+    const rank = ranks[index];
+    const rankClass = rank === 1 ? " is-leader is-top3" : rank <= 3 ? " is-top3" : "";
+    return `<article class="stats-row${isOpen ? " is-open" : ""}${rankClass}">
       <${tag} class="stats-row-button" ${canOpen ? `type="button" data-name="${escapeHtml(person.name)}" aria-expanded="${isOpen}"` : ""}>
-        <span class="stats-rank">${index + 1}</span>
+        <span class="stats-rank">${rank}</span>
        ${refereeAvatar(person)}
         <span class="stats-name-block">
   <span class="stats-name">
@@ -427,7 +435,7 @@ els.coverage.textContent = isOverall
     </span>
   ` : ""}
 </span>
-        <span class="stats-appearance-bar"><i style="width:${(person.appearances / maximum) * 100}%"></i></span>
+        <span class="stats-appearance-bar${rank === 1 ? " is-leader" : ""}"><i style="width:${(person.appearances / maximum) * 100}%"></i></span>
         <span class="stats-games"><strong>${person.appearances}</strong> leikir</span>
         ${canOpen ? '<span class="stats-chevron" aria-hidden="true"></span>' : '<span></span>'}
       </${tag}>
@@ -447,7 +455,7 @@ function selectYear(year, restore = null) {
     state.role = restore.role;
     previousRole = restore.role;
   }
-  state.openName = restore?.open || null;
+  state.openNames = new Set(restore?.open || []);
   updateRoleTabs(state.league === ALL_LEAGUES ? restore?.role : null);
   renderYears(); renderLeagues(); renderRanking();
   syncUrl();
@@ -471,7 +479,7 @@ async function start() {
     const scrollY = history.state?.scrollY;
     if (scrollY > 0) {
       window.scrollTo(0, scrollY);
-    } else if (state.openName) {
+    } else if (state.openNames.size) {
       els.ranking.querySelector(".stats-row.is-open")?.scrollIntoView({ block: "center" });
     }
   } catch (error) {
@@ -484,14 +492,14 @@ els.years.addEventListener("change", () => {
 });
 els.league.addEventListener("change", () => {
   state.league = els.league.value;
-  state.openName = null;
+  state.openNames = new Set();
   updateRoleTabs();
   renderRanking();
   syncUrl();
 });
 els.roles.addEventListener("click", event => {
   const button = event.target.closest("[data-role]"); if (!button) return;
-  state.role = button.dataset.role; state.openName = null;
+  state.role = button.dataset.role; state.openNames = new Set();
   // Allar keppnir keeps the competition role for when the user leaves it
   if (state.league !== ALL_LEAGUES) previousRole = state.role;
   paintRoleTabs();
@@ -502,7 +510,9 @@ els.ranking.addEventListener("click", event => {
   // Leaving for a referee profile: remember exactly where we are
   if (event.target.closest("[data-stats-profile]")) { syncUrl(); saveScroll(); return; }
   const button = event.target.closest("button[data-name]"); if (!button) return;
-  state.openName = state.openName === button.dataset.name ? null : button.dataset.name;
+  // Each row opens and closes on its own; other open rows stay open
+  const name = button.dataset.name;
+  if (state.openNames.has(name)) state.openNames.delete(name); else state.openNames.add(name);
   renderRanking();
   syncUrl();
 });

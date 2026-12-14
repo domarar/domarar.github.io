@@ -30,12 +30,37 @@
     <link rel="stylesheet" href="css/vs-card.css?v=3">
     <link rel="stylesheet" href="css/v3.css?v=30">
     <link rel="stylesheet" href="css/v3-standings.css?v=6">
-    <link rel="stylesheet" href="css/v3-profile.css?v=6">
+    <link rel="stylesheet" href="css/v3-profile.css?v=9">
 
 </head>
 
 
 <body class="v3 v3-home">
+
+    <script>
+        // Dómaraprófíll link (index.html#profill=…, e.g. from Hverjir dæma
+        // hvar?): open straight into the profile. Before the first paint:
+        // keep the homepage hidden, show the profile's loading frame, and
+        // start the archive download now instead of after games.json.
+        // The profile replaces the frame when it is ready (referee-profile.js).
+        (function () {
+            var name = new URLSearchParams(location.hash.slice(1)).get("profill");
+            if (!name) return;
+            document.documentElement.classList.add("profile-boot");
+            var preload = document.createElement("link");
+            preload.rel = "preload";
+            preload.as = "fetch";
+            preload.href = "data/archive.json";
+            preload.crossOrigin = "anonymous";
+            document.head.appendChild(preload);
+            var shell = document.createElement("div");
+            shell.className = "rp-boot-overlay";
+            shell.innerHTML = '<section class="rp-boot-card" role="status" aria-busy="true"><span class="rp-boot-photo"></span><span class="rp-boot-text"><strong class="rp-boot-name"></strong><span class="rp-boot-line"></span><span class="rp-boot-line is-short"></span></span></section>';
+            shell.querySelector(".rp-boot-name").textContent = name;
+            shell.querySelector(".rp-boot-card").setAttribute("aria-label", "Sæki prófíl: " + name);
+            document.body.appendChild(shell);
+        })();
+    </script>
 
 
     <!-- =========================================
@@ -498,7 +523,7 @@
 
 
                 <p class="about-meta">
-                    Dómarar · Útgáfa 3.0
+                    Dómarar · Útgáfa 3.2
                 </p>
 
 
@@ -518,12 +543,12 @@
 
     <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
 
-    <script src="js/profile-facts.js?v=2"></script>
-    <script src="js/referee-profile.js?v=14"></script>
-    <script src="js/app.js?v=59"></script>
-    <script src="js/match-report.js?v=2"></script>
+    <script src="js/profile-facts.js?v=3"></script>
+    <script src="js/referee-profile.js?v=18"></script>
+    <script src="js/app.js?v=60"></script>
+    <script src="js/match-report.js?v=4"></script>
     <script src="js/official-menu.js?v=4"></script>
-    <script src="js/standings.js?v=14"></script>
+    <script src="js/standings.js?v=15"></script>
     <script src="js/menu.js?v=6"></script>
     <script src="js/vs-card.js?v=3"></script>
     <script src="js/v3-sidebar.js?v=6"></script>

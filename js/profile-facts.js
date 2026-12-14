@@ -344,5 +344,5 @@ const ProfileFacts = (() => {
         });
     }
 
-    return { compute, render, bind, VENUE_ALIASES, ON_FIELD_ROLES };
+    return { compute, render, bind, formatDate, VENUE_ALIASES, ON_FIELD_ROLES };
 })();
