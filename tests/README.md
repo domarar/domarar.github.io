@@ -1,6 +1,6 @@
 # Browser tests
 
-Automated checks for the domarar.is frontend redesign: 793 checks in seventeen suites.
+Automated checks for the domarar.is frontend redesign: 818 checks in eighteen suites.
 They are development tooling only. The site never loads anything from this folder.
 
 | Suite | File | Checks | Covers |
@@ -22,6 +22,7 @@ They are development tooling only. The site never loads anything from this folde
 | profilenav | `profilenav.test.js` | 19 | Dómaraprófíll links (from Hverjir dæma hvar? and direct): no homepage frame on a throttled connection (every animation frame), loading frame at once, archive download starts with games.json and once, no standings download; browser back restores season, competition, role, every expanded referee and scroll; forward and reload reopen the profile; Til baka; a direct link's Til baka shows the homepage; an unknown name shows the homepage |
 | eventlists | `eventlists.test.js` | 22 | Spjöld og víti on Dómaraprófíll: Seinna gula, Rauð spjöld and Víti open a compact match list (Gul spjöld and cards with 0 do not), one list at a time, desktop + mobile; for every main referee, every season and Öll tímabil: main-referee matches only, one row per match, newest first, date, competition, teams and event count, list sum = card value, same definitions as the totals; no extra report downloads; a row opens Leikskýrsla in front of the profile (hit-tested), closing it keeps the season, the open list and the scroll |
 | seasonbar | `seasonbar.test.js` | 7 | Season selector on Dómaraprófíll at 280–1440px: "Öll tímabil" for all seasons in the pills and the dropdown; the horizontal pills wherever they fit at their natural size, a compact dropdown (16px text) otherwise; no wrapping, sideways overflow or small text; a season and Öll tímabil give the same matches with either control; resizing switches modes and keeps the season |
+| namemenu | `namemenu.test.js` | 25 | Dómarar 3.2.1, official names on Leikir: a click or tap on any name (every role, also Dómarar dagsins) opens the name menu and never searches or opens a profile by itself – with Chrome's touch events and with Safari on iOS's event order (the click reports pointerType "mouse", WebKit bug 282988, emulated hover follows); desktop hover still opens it as a shortcut, a click pins it, Enter opens it from the keyboard; one menu at a time, the name again or a tap/click outside closes it, an accidental click outside does nothing else, a scroll does not close it; inside the screen for every name at 320–430px; returning from Sýna alla leiki or Sjá prófíl (browser back, Til baka, Escape, the search's ×, forward and back, a Leikskýrsla on the way) restores the day, filters, search, open year sections and the same match card at the same place; match cards identical to production |
 
 ## Requirements
 
@@ -53,6 +54,7 @@ npm run test:statsrows # 27 checks
 npm run test:profilenav # 19 checks
 npm run test:eventlists # 22 checks
 npm run test:seasonbar # 7 checks
+npm run test:namemenu # 25 checks
 ```
 
 ## Phone preview

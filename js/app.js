@@ -792,7 +792,7 @@ const hasReport =
 const officials = game.officials || [];
 
   return `
-    <article class="fixture-card${hasScore ? " is-played" : ""}${officials.length === 0 ? " has-no-officials" : ""}" data-officials="${officials.length}">
+    <article class="fixture-card${hasScore ? " is-played" : ""}${officials.length === 0 ? " has-no-officials" : ""}" data-officials="${officials.length}" data-game-key="${escapeHtml(String(game.id ?? `${game.date}|${game.home}|${game.away}`))}">
       <div class="fixture-inner">
 
       <div class="fixture-main">
@@ -1207,7 +1207,7 @@ if (profileButton) {
         const refereeName =
             profileButton.dataset.refereeProfile;
 
-        renderRefereeProfileV2(refereeName);
+        HomeNav.profile(refereeName, profileButton);
     });
 }
 
@@ -1984,7 +1984,9 @@ document.addEventListener("click", event => {
 
     if (searchTrigger) {
         event.preventDefault();
-        runSearchFor(searchTrigger.dataset.searchTerm);
+        // A name search gets its own history entry, so browser back
+        // (and the search's ×) returns to this exact page (js/home-nav.js)
+        HomeNav.search(searchTrigger.dataset.searchTerm, searchTrigger);
         return;
     }
 
@@ -2531,6 +2533,10 @@ searchSuggestions.addEventListener("click", event => {
     renderGamesForSelectedDay();
 });
 searchClear.addEventListener("click", () => {
+    // A name search opened from the day view: × returns to that exact
+    // day view (day, filters and scroll) through the browser history
+    if (HomeNav.closeSearch()) return;
+
     searchInput.value = "";
     searchClear.hidden = true;
     searchSuggestions.hidden = true;
@@ -2696,6 +2702,8 @@ document.addEventListener("touchend", () => {
 
         setTimeout(() => {
             if (returnFromRefereeProfile()) return;
+            // Opened from this page: back to the exact page state
+            if (HomeNav.closeProfile()) return;
             document.body.classList.remove("modal-open");
             renderGamesForSelectedDay();
         }, 260);

@@ -1,18 +1,26 @@
 // =====================================
 // OFFICIAL NAME ACTION MENU
 //
-// Every official's name in a game card (.official-link) keeps its
-// direct action: a mouse click or Enter opens all of the official's
-// matches (the existing [data-search-term] handler in app.js).
-//
-// On top of that a small menu offers two actions:
+// Every official's name in a game card (.official-link), and each name
+// in Dómarar dagsins (.sb-referee), opens a small menu of actions:
 //   Sýna alla leiki  – the existing referee search
 //   Sjá prófíl       – the existing referee profile + statistics
 //                      (only listed when the official has a profile)
+// Nothing happens from the name itself: an action runs only when it is
+// chosen in the menu (Dómarar 3.2.1). Leaving and returning through
+// either action keeps the page as it was (js/home-nav.js).
 //
-//   Mouse:    hover the name (short delay)
-//   Keyboard: focus the name; ↓/↑ moves into the menu, Esc closes
-//   Touch:    tap the name (there is no hover)
+//   Click / tap: opens the menu; on the name again, closes it. A click or
+//                tap outside a menu opened this way only closes it.
+//   Mouse hover: opens it too, as a shortcut (short delay); it closes
+//                when the pointer leaves, unless the name was clicked.
+//   Keyboard:    focus the name; Enter or ↓/↑ moves into the menu, Esc
+//                closes
+//
+// Touch is recognised from the pointerdown that starts the tap, not from
+// the click: Safari on iOS reports a tap's click as pointerType "mouse"
+// (WebKit bug 282988) and also sends emulated mouse hover events after
+// a touch, so hover is ignored for a moment after any touch.
 //
 // The menu lives in <body> with position: fixed, so no card or
 // container can clip it. It is anchored to the name, opens above it
@@ -25,16 +33,35 @@
   const CLOSE_GRACE = 300;  // ms to travel from the name into the menu
   const GAP = 14;           // px between the name and the menu
   const EDGE = 8;           // px kept clear of the viewport edges
+  const TOUCH_MEMORY = 1000; // ms a touch keeps emulated mouse events out
+  const TAP_SLOP = 10;      // px a finger may move and still be a tap
 
   let menu = null;
   let anchor = null;
   let openTimer = null;
   let closeTimer = null;
-  let lastPointerType = "mouse";
+  let lastPointer = { type: "mouse", time: -Infinity };
+  let lastTouchTime = -Infinity;
+  let outsideTap = null;
+  let swallowUntil = 0;     // a click that only closes a menu does nothing else
+
+  // Opened by hover only: follows the pointer. Opened by click, tap or
+  // keyboard: stays until closed on purpose.
+  const hoverOnly = () => menu?.dataset.via === "mouse";
   let suppressFocusOpen = false;
   let repositionFrame = 0;
 
-  const isLink = element => element?.closest?.(".official-link") || null;
+  const isLink = element => element?.closest?.(".official-link, .sb-referee") || null;
+
+  const isTouchType = type => type === "touch" || type === "pen";
+  const touchedRecently = () => performance.now() - lastTouchTime < TOUCH_MEMORY;
+
+  // How a click was made: the pointerdown that started it decides (see top)
+  function clickPointerType(event) {
+    if (performance.now() - lastPointer.time < 1500) return lastPointer.type;
+    if (matchMedia("(hover: none)").matches) return "touch";
+    return event.pointerType || "mouse";
+  }
 
   // Every official has a profile (Dómarar 3.1, js/referee-profile.js)
   const hasProfile = name =>
@@ -59,7 +86,7 @@
 
     menu.addEventListener("pointerenter", cancelClose);
     menu.addEventListener("pointerleave", event => {
-      if (event.pointerType === "mouse") scheduleClose();
+      if (event.pointerType === "mouse" && !touchedRecently() && hoverOnly()) scheduleClose();
     });
     menu.addEventListener("click", onMenuClick);
     menu.addEventListener("keydown", onMenuKeydown);
@@ -244,8 +271,9 @@
       console.error("Villa við að sækja skjalasafn:", error);
     }
 
+    const from = anchor;
     close();
-    renderRefereeProfileV2(name);
+    HomeNav.profile(name, from);
   }
 
   function onMenuClick(event) {
@@ -255,8 +283,9 @@
     const name = anchor.dataset.searchTerm;
 
     if (item.dataset.action === "games") {
+      const from = anchor;
       close();
-      runSearchFor(name);
+      HomeNav.search(name, from);
     } else if (item.dataset.action === "profile") {
       openProfile(name, item);
     }
@@ -345,8 +374,9 @@
     if (from !== anchor && !menu.contains(from)) return;
     if (to && (to === anchor || menu.contains(to))) return;
 
-    // A mouse-opened menu stays while the pointer is on it.
-    if (menu.dataset.via === "mouse" && !menu.contains(from)) return;
+    // A pointer-opened menu stays until it is closed on purpose (or, for
+    // hover, until the pointer leaves).
+    if (menu.dataset.via !== "keyboard" && !menu.contains(from)) return;
 
     close();
   });
@@ -354,7 +384,7 @@
   // ---------- mouse hover ----------
 
   document.addEventListener("pointerover", event => {
-    if (event.pointerType !== "mouse") return;
+    if (event.pointerType !== "mouse" || touchedRecently()) return;
 
     const link = isLink(event.target);
     if (!link) return;
@@ -364,11 +394,15 @@
       return;
     }
 
+    // A clicked-open menu doesn't move just because the pointer passes
+    // over another name.
+    if (menu && !menu.hidden && !hoverOnly()) return;
+
     scheduleOpen(link, "mouse");
   });
 
   document.addEventListener("pointerout", event => {
-    if (event.pointerType !== "mouse") return;
+    if (event.pointerType !== "mouse" || touchedRecently()) return;
 
     const link = isLink(event.target);
     if (!link || link.contains(event.relatedTarget)) return;
@@ -378,43 +412,96 @@
       return;
     }
 
-    if (!menu.contains(event.relatedTarget)) scheduleClose();
+    if (hoverOnly() && !menu.contains(event.relatedTarget)) scheduleClose();
   });
 
   // ---------- clicks and taps ----------
 
   document.addEventListener("pointerdown", event => {
-    lastPointerType = event.pointerType || "mouse";
+    const type = event.pointerType || "mouse";
+    lastPointer = { type, time: performance.now() };
+    if (isTouchType(type)) lastTouchTime = performance.now();
+
+    // Outside the menu and its name, with the menu open on purpose:
+    //   mouse – close now; the click that follows does nothing else
+    //   touch – close when the finger lifts as a tap (a scroll is
+    //           cancelled, not a tap). Safari on iOS sends no click for
+    //           taps on plain content, so this can't wait for one.
+    outsideTap = null;
+    if (!menu || menu.hidden || menu.contains(event.target)) return;
+    const onName = isLink(event.target);
+    if (onName === anchor || hoverOnly()) return;
+
+    if (isTouchType(type)) {
+      outsideTap = { id: event.pointerId, x: event.clientX, y: event.clientY, onName: Boolean(onName) };
+    } else {
+      close();
+      if (!onName) swallowUntil = performance.now() + 1000;
+    }
   }, true);
 
-  // Capture phase, so a tap can open the menu before app.js runs the
-  // search. Mouse clicks and Enter keep the direct search.
+  document.addEventListener("pointerup", event => {
+    if (isTouchType(event.pointerType)) lastTouchTime = performance.now();
+
+    const tap = outsideTap;
+    outsideTap = null;
+    if (!tap || tap.id !== event.pointerId) return;
+    if (Math.hypot(event.clientX - tap.x, event.clientY - tap.y) > TAP_SLOP) return;
+    close();
+    if (!tap.onName) swallowUntil = performance.now() + 1000;
+  }, true);
+
+  document.addEventListener("pointercancel", () => {
+    outsideTap = null;
+  }, true);
+
+  // Capture phase: the name's own click never reaches app.js, so a name
+  // never searches or opens a profile by itself.
   document.addEventListener("click", event => {
     const link = isLink(event.target);
+    const swallow = performance.now() < swallowUntil;
+    swallowUntil = 0;
 
     if (link) {
-      const pointerType = event.pointerType || lastPointerType;
+      event.preventDefault();
+      event.stopPropagation();
+
       const isKeyboard = event.detail === 0;
-      const isTap = !isKeyboard && (pointerType === "touch" || pointerType === "pen");
+      const via = isKeyboard ? "keyboard" : isTouchType(clickPointerType(event)) ? "touch" : "click";
 
-      if (isTap) {
-        event.preventDefault();
-        event.stopPropagation();
-
-        if (anchor === link && menu && !menu.hidden) {
-          close();
+      if (anchor === link && menu && !menu.hidden) {
+        if (isKeyboard) {
+          menu.dataset.via = "keyboard";
+          focusItem(0);
+        } else if (hoverOnly()) {
+          // Hover got there first: the click keeps it open
+          cancelClose();
+          menu.dataset.via = via;
         } else {
-          open(link, "touch");
+          close();
         }
         return;
       }
 
-      close();
+      open(link, via);
+      if (isKeyboard) focusItem(0);
       return;
     }
 
     if (menu && !menu.hidden && !menu.contains(event.target)) {
+      const onPurpose = !hoverOnly();
       close();
+      if (onPurpose) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+      return;
+    }
+
+    // The click after a pointerdown that closed a menu: nothing else
+    if (swallow && !(menu && menu.contains(event.target))) {
+      event.preventDefault();
+      event.stopPropagation();
     }
   }, true);
 

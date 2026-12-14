@@ -1684,6 +1684,8 @@ const backButton =
 if (backButton) {
     backButton.addEventListener("click", () => {
         if (returnFromRefereeProfile()) return;
+        // Opened from the homepage: back to the exact page state
+        if (typeof HomeNav !== "undefined" && HomeNav.closeProfile()) return;
         document.body.classList.remove("modal-open");
         endProfileBoot();
         renderGamesForSelectedDay();

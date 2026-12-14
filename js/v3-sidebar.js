@@ -150,6 +150,8 @@
                                 type="button"
                                 class="sb-referee"
                                 data-search-term="${escapeHtml(referee.name)}"
+                                aria-haspopup="menu"
+                                aria-expanded="false"
                             >
                                 ${createAvatar(referee.name)}
                                 <span class="sb-referee-text">

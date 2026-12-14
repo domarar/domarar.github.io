@@ -1503,6 +1503,9 @@ body.v3-home .official-menu {
     left: 0;
     z-index: 85;
     min-width: 188px;
+    /* Never wider than a phone screen (js/official-menu.js keeps 8px clear) */
+    max-width: calc(100vw - 16px);
+    box-sizing: border-box;
     padding: 6px;
     border: 0;
     border-radius: 14px;
@@ -1607,7 +1610,7 @@ body.v3-home .official-menu-item.is-loading svg {
 /* Touch: finger-sized rows */
 @media (pointer: coarse) {
     body.v3-home .official-menu {
-        min-width: 212px;
+        min-width: min(212px, calc(100vw - 16px));
     }
 
     body.v3-home .official-menu-item {

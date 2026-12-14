@@ -162,9 +162,11 @@ const dayTitle = /^Dómarar (dagsins|á morgun|gærdagsins|\S+dags)$/;
     const all = await t.$$eval("#sidebar-left .sb-referee-list.is-collapsed", e => e.length);
     check("'Sýna alla' expands the list in the left column", all === 0);
   }
-  await t.click("#sidebar-left .sb-referee"); await sleep(500);
+  await t.click("#sidebar-left .sb-referee"); await sleep(400);
+  const sbMenu = await t.evaluate(() => ({ menu: !document.getElementById("official-menu")?.hidden, value: document.querySelector("#search-input").value }));
+  await t.evaluate(() => document.querySelector('#official-menu .official-menu-item[data-action="games"]')?.click()); await sleep(600);
   const searched = await t.$eval("#search-input", e => e.value).catch(() => null);
-  check("clicking a referee in the left column searches for them", !!searched, searched);
+  check("clicking a referee in the left column opens the name menu (no search); Sýna alla leiki searches for them", sbMenu.menu && sbMenu.value === "" && !!searched, `${JSON.stringify(sbMenu)} ${searched}`);
   await t.close();
 
   check("homepage never requests referee-stats.json", statsRequests.length === 0, statsRequests.slice(0, 2).join(" "));

@@ -181,11 +181,13 @@ const SIM = simJson();
   const mainRefs = await p.$$eval(".fixture-card .official-row.is-referee", e => e.length);
   check("Dómarar dagsins lists every main referee", sidebar.refs === mainRefs, `${sidebar.refs} vs ${mainRefs}`);
 
-  // referee name in card -> search
+  // referee name in card -> name menu (3.2.1) -> Sýna alla leiki -> search
   const refName = await p.$eval(".fixture-card .official-link", e => e.dataset.searchTerm);
-  await p.click(".fixture-card .official-link"); await sleep(1800);
+  await p.click(".fixture-card .official-link"); await sleep(400);
+  const menuOnly = await p.evaluate(() => ({ menu: !document.getElementById("official-menu")?.hidden, value: document.querySelector("#search-input").value }));
+  await p.evaluate(() => document.querySelector('#official-menu .official-menu-item[data-action="games"]').click()); await sleep(1800);
   const afterClick = await p.evaluate(() => ({ value: document.querySelector("#search-input").value, cards: document.querySelectorAll(".fixture-card").length, years: document.querySelectorAll("[data-search-year-toggle]").length }));
-  check("clicking a referee name opens their history", afterClick.value === refName && afterClick.cards > 0 && afterClick.years > 0, `${refName}: ${afterClick.cards} cards`);
+  check("clicking a referee name opens its menu (no search); Sýna alla leiki opens their history", menuOnly.menu && menuOnly.value === "" && afterClick.value === refName && afterClick.cards > 0 && afterClick.years > 0, `${refName}: ${JSON.stringify(menuOnly)} ${afterClick.cards} cards`);
 
   // profile button (search a referee that has a profile)
   await typeSearch(p, "Jóhann Ingi");
@@ -424,7 +426,7 @@ const SIM = simJson();
         filterLabel: document.querySelector("#filter-toggle").getAttribute("aria-label"),
         controlsHidden: getComputedStyle(document.querySelector(".top-controls-row")).display === "none" && getComputedStyle(document.querySelector(".competition-filter")).display === "none",
         footerHidden: getComputedStyle(document.querySelector(".site-footer")).display === "none",
-        aboutHasFooterInfo: /Útgáfa 3\.2/.test(document.querySelector(".about-content").textContent) && /KSÍ/.test(document.querySelector(".about-content").textContent),
+        aboutHasFooterInfo: /Útgáfa 3\.2\.1/.test(document.querySelector(".about-content").textContent) && /KSÍ/.test(document.querySelector(".about-content").textContent),
         indicator: document.querySelector("#filter-toggle").classList.contains("is-active"),
         cards: document.querySelectorAll(".fixture-card").length,
       };
