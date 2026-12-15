@@ -33,8 +33,12 @@
             .find(item => item.name === name) || null;
     };
 
+    // Lengjubikar (the league cup) sits with Reykjavíkurmót under
+    // Karlar / Konur, after the leagues; other cups under Bikarkeppnir.
     const groupOf = name =>
-        /bikar/i.test(name) ? "cups" : /kvenna/i.test(name) ? "women" : "men";
+        /bikar/i.test(name) && !/^Lengjubikar\b/.test(name)
+            ? "cups"
+            : /kvenna/i.test(name) ? "women" : "men";
 
     const groupLabels = { men: "Karlar", women: "Konur", cups: "Bikarkeppnir" };
 

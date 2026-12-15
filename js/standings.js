@@ -276,8 +276,13 @@ function normaliseStandingsKey(competition = "") {
         .trim();
 }
 
+// Reykjavíkurmót / Lengjubikar (league cup) stages: "Reykjavíkurmót karla
+// – A riðill", "Lengjubikar kvenna - A deild" → family + stage
+const STANDINGS_FAMILY_KEY = /^((?:Reykjavíkurmót|Lengjubikar) (?:karla|kvenna)) [–-] (.+)$/;
+
 function getStandingsGroupId(key) {
-    if (/bikar/i.test(key)) return "cups";
+    // The league cup's groups sit with the leagues (Karlar / Konur)
+    if (/bikar/i.test(key) && !/^Lengjubikar\b/.test(key)) return "cups";
     if (/kvenna/i.test(key)) return "women";
     return "men";
 }
@@ -385,6 +390,12 @@ function splitStandingsKey(key, keys) {
         return [key.slice(0, pipe), key.slice(pipe + 3)];
     }
 
+    const family = key.match(STANDINGS_FAMILY_KEY);
+
+    if (family) {
+        return [family[1], family[2]];
+    }
+
     const dash = key.lastIndexOf(" - ");
 
     if (dash > 0 && getStandingsGroupId(key) !== "cups") {
@@ -458,7 +469,7 @@ function getStandingsLogoMap(year) {
     const anyYear = new Map();
 
     games.forEach(game => {
-        const inYear = String(game.date || "").startsWith(String(year));
+        const inYear = gameSeason(game) === String(year);
 
         [[game.home, game.homeLogo], [game.away, game.awayLogo]].forEach(([team, logo]) => {
             if (!team || !logo) return;

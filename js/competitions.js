@@ -1,0 +1,93 @@
+// =====================================================
+// Competitions and seasons – shared by every page.
+// Mirrors ksi_competitions.py (the data pipeline), so the site and the
+// generated statistics / standings make the same decisions.
+//
+// Season: KSÍ's own season ("season" on a match, e.g. "2027" for the
+// Reykjavíkurmót 2027 matches played in December 2026). Records without
+// it – everything archived before the field was stored – belong to the
+// year of their date (Iceland uses UTC), as they always have.
+//
+// Names (no year – the season selector shows it):
+//   "Reykjavíkurmót 2027 - Meistaraflokkur karla A riðill"
+//   "Reykjavíkurmót 2026 - Meistaraflokkur karla B riðill" (a 2027 group)
+//   "Reykjavíkurmót 2027 -  Mfl. kvenna A-riðill"
+//       → "Reykjavíkurmót karla – A riðill", "Reykjavíkurmót kvenna – A riðill"
+//   Every stage as one competition (statistics, profiles):
+//       → "Reykjavíkurmót karla" / "Reykjavíkurmót kvenna"
+//   "Lengjubikar karla 2027 - A deild Riðill 1" → "Lengjubikar karla"
+// =====================================================
+
+const KSI_SEASON_PATTERN = /^20\d{2}$/;
+
+// The Íslandsmót leagues (as in build_referee_stats.py). The default
+// season is the newest one with a league match: Reykjavíkurmót 2027 makes
+// 2027 selectable from December, 2026 stays the default until the 2027
+// leagues start.
+const ISLANDSMOT_LEAGUE_PATTERN =
+    /(Besta deild (?:karla|kvenna)|Lengjudeild (?:karla|kvenna)|[234]\. deild karla)/i;
+
+function normaliseCompetitionText(value) {
+    return String(value ?? "").trim().split(/\s+/).join(" ");
+}
+
+function gameSeason(game) {
+    const season = String(game?.season ?? "").trim();
+    if (KSI_SEASON_PATTERN.test(season)) return season;
+
+    const year = String(game?.date ?? "").slice(0, 4);
+    return KSI_SEASON_PATTERN.test(year) ? year : null;
+}
+
+// seasons: the selectable seasons (any order); games: the loaded matches
+function defaultSeason(seasons, games) {
+    const ordered = [...new Set((seasons || []).map(String))]
+        .filter(season => KSI_SEASON_PATTERN.test(season))
+        .sort((a, b) => b.localeCompare(a));
+
+    const withLeague = new Set();
+    (games || []).forEach(game => {
+        if (ISLANDSMOT_LEAGUE_PATTERN.test(normaliseCompetitionText(game?.competition))) {
+            withLeague.add(gameSeason(game));
+        }
+    });
+
+    return ordered.find(season => withLeague.has(season)) || ordered[0] || null;
+}
+
+function competitionGenderWord(name, gender) {
+    const match = name.match(/\b(karla|kvenna)\b/i);
+    if (match) return match[1].toLowerCase();
+    return { Male: "karla", Female: "kvenna" }[gender] || null;
+}
+
+// "Reykjavíkurmót karla" / "Lengjubikar kvenna" for every stage; null otherwise
+function competitionFamilyName(name, gender) {
+    const text = normaliseCompetitionText(name);
+    const word = competitionGenderWord(text, gender);
+    if (!word) return null;
+    if (/^Reykjavíkurmót\b/i.test(text)) return `Reykjavíkurmót ${word}`;
+    if (/^(?:Lengjubikar|Deildabikar(?:keppni)?)\b/i.test(text)) return `Lengjubikar ${word}`;
+    return null;
+}
+
+function reykjavikurmotStage(name) {
+    return normaliseCompetitionText(name)
+        .replace(/^Reykjavíkurmót(?:\s+20\d{2})?\s*-?\s*/i, "")
+        .replace(/^(?:Meistaraflokkur|Mfl\.?)\s+(?:karla|kvenna)\s*/i, "")
+        .replace(/\s+20\d{2}$/, "")
+        .replace(/^[\s\-–]+|[\s\-–]+$/g, "")
+        .replace(/^([A-ZÁÐÉÍÓÚÝÞÆÖ])-riðill$/, "$1 riðill");
+}
+
+// Reykjavíkurmót: "Reykjavíkurmót karla – A riðill"; null for others
+function reykjavikurmotDisplayName(name, gender) {
+    const text = normaliseCompetitionText(name);
+    if (!/^Reykjavíkurmót\b/i.test(text)) return null;
+
+    const family = competitionFamilyName(text, gender);
+    if (!family) return null;
+
+    const stage = reykjavikurmotStage(text);
+    return stage ? `${family} – ${stage}` : family;
+}

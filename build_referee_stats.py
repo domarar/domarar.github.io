@@ -8,6 +8,8 @@ from collections import defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
 
+from ksi_competitions import competition_family, game_season
+
 
 LEAGUE_PATTERN = re.compile(
     r"(Besta deild (?:karla|kvenna)|Lengjudeild (?:karla|kvenna)|[234]\. deild karla)",
@@ -42,10 +44,12 @@ def official_group(role):
     return None
 
 
-def league_name(competition):
+def league_name(competition, gender=None):
     match = LEAGUE_PATTERN.search(normalize_text(competition))
     if not match:
-        return None
+        # Every stage of Reykjavíkurmót / Lengjubikar as one competition:
+        # "Reykjavíkurmót karla", "Lengjubikar kvenna" (ksi_competitions)
+        return competition_family(competition, gender)
     value = match.group(1)
     return value[0].upper() + value[1:]
 
@@ -91,13 +95,15 @@ def build_statistics(archive_path, reports_dir):
     for game in archive.get("games") or []:
         if normalize_text(game.get("status")).upper() != "PLAYED":
             continue
-        league = league_name(game.get("competition"))
+        league = league_name(game.get("competition"), game.get("gender"))
         if not league:
             continue
-        year_match = re.match(r"(20\d{2})", normalize_text(game.get("date")))
-        if not year_match:
+        # KSÍ's season (a December match can belong to the next season),
+        # else the year of the date – the same rule as the frontend
+        season = game_season(game)
+        if not season:
             continue
-        year = int(year_match.group(1))
+        year = int(season)
         key = (year, league)
         group = groups[key]
         group["games"] += 1
@@ -187,12 +193,28 @@ def build_statistics(archive_path, reports_dir):
             "Besta deild karla", "Besta deild kvenna",
             "Lengjudeild karla", "Lengjudeild kvenna",
             "2. deild karla", "3. deild karla", "4. deild karla",
+            # After the leagues (the rail lists them under Karlar / Konur)
+            "Reykjavíkurmót karla", "Reykjavíkurmót kvenna",
+            "Lengjubikar karla", "Lengjubikar kvenna",
         ])
     }
     for leagues in seasons.values():
         leagues.sort(key=lambda item: preferred.get(item["name"], 999))
 
+    # The default season: the newest with an Íslandsmót league. Reykjavíkurmót
+    # 2027 (from December 2026) makes 2027 selectable; 2026 stays the
+    # default until the 2027 leagues start.
+    league_seasons = sorted(
+        (
+            year for year, leagues in seasons.items()
+            if any(LEAGUE_PATTERN.fullmatch(item["name"]) for item in leagues)
+        ),
+        reverse=True,
+    )
+    default_season = (league_seasons or sorted(seasons, reverse=True) or [None])[0]
+
     return {
+        "defaultSeason": default_season,
         "methodology": {
             "appearances": "Played matches only; referee and assistant roles counted separately.",
             "yellow": "YELLOW events.",

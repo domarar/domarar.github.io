@@ -798,17 +798,22 @@ function returnFromRefereeProfile() {
     return true;
 }
 
-// Seasons offered in a profile: every season in the loaded data, newest
-// first, plus "all". The newest season is the default.
+// Seasons offered in a profile: every season in the loaded data (KSÍ's
+// season – js/competitions.js), newest first, plus "all". The default is
+// the newest season with Íslandsmót league matches (getProfileDefaultSeason).
 function getProfileSeasons() {
     const years = new Set();
 
     allGames.forEach(game => {
-        const year = new Date(game.date).getFullYear();
-        if (Number.isFinite(year)) years.add(String(year));
+        const season = gameSeason(game);
+        if (season) years.add(season);
     });
 
     return [...years].sort((a, b) => b.localeCompare(a));
+}
+
+function getProfileDefaultSeason(seasons) {
+    return defaultSeason(seasons, allGames) || seasons[0] || "all";
 }
 
 // -----------------------------------------------------
@@ -831,6 +836,11 @@ const PROFILE_COMPETITION_STAGE =
     /\s+-\s+(?:Efri hluti|Neðri hluti|Umspil(?:\s.*)?|[A-Z] úrslit|Úrslit(?:akeppni)?|Undankeppni|Forkeppni|Aðalkeppni|Riðill\s+\S+|\d+\.\s*umferð)$/i;
 
 function profileCompetitionName(name = "") {
+    // Every stage of Reykjavíkurmót / Lengjubikar as one competition:
+    // "Reykjavíkurmót karla", "Lengjubikar kvenna" (js/competitions.js)
+    const family = competitionFamilyName(name);
+    if (family) return family;
+
     let label = String(name || "")
         .replace(/\s+/g, " ")
         .trim()
@@ -860,7 +870,7 @@ async function renderRefereeProfileV2(refereeName, selectedSeason) {
     const profileSeasons = getProfileSeasons();
 
     if (!selectedSeason || (selectedSeason !== "all" && !profileSeasons.includes(String(selectedSeason)))) {
-        selectedSeason = profileSeasons[0] || "all";
+        selectedSeason = getProfileDefaultSeason(profileSeasons);
     }
 
     selectedSeason = String(selectedSeason);
@@ -884,7 +894,7 @@ async function renderRefereeProfileV2(refereeName, selectedSeason) {
     allGames.forEach(game => {
         if (!(game.officials || []).some(official => official.name === refereeName)) return;
 
-        const year = String(new Date(game.date).getFullYear());
+        const year = gameSeason(game);
         if (refereeGamesByYear.has(year)) refereeGamesByYear.get(year).push(game);
     });
 

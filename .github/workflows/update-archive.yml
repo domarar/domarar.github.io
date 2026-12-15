@@ -58,6 +58,8 @@ jobs:
           import urllib.request
           from datetime import date, datetime, timedelta, timezone
           
+          from ksi_competitions import api_season, is_followed_match
+          
           endpoint = "https://www.abler.io/comet-backend/graphql"
           archive_year = int(os.environ.get("ARCHIVE_YEAR", "2026"))
           year_start = date(archive_year, 1, 1)
@@ -88,7 +90,8 @@ jobs:
                   homeScore
                   awayScore
                   facilityName
-                  competition { name category gender competitionType }
+                  season
+                  competition { name category gender competitionType season }
                   homeTeam { name logo }
                   awayTeam { name logo }
                 }
@@ -105,23 +108,6 @@ jobs:
             }
           }
           """
-          
-          allowed_competitions = (
-              "Besta deild karla",
-              "Besta deild kvenna",
-              "Lengjudeild karla",
-              "Lengjudeild kvenna",
-              "2. deild karla",
-              "2. deild kvenna",
-              "3. deild karla",
-              "4. deild karla",
-              "Mjólkurbikar karla",
-              "Mjólkurbikar kvenna",
-              "Deildabikar karla",
-              "Deildabikar kvenna",
-              # Any season: the name carries the year ("Gatorade bikarinn 2026 - …")
-              "Gatorade bikarinn",
-          )
           
           def send_graphql_request(payload):
               request = urllib.request.Request(
@@ -169,11 +155,9 @@ jobs:
                   raise RuntimeError(f"Incomplete match page: {window_start} to {window_end}")
               for edge in edges:
                   match = edge.get("node") or {}
-                  competition = match.get("competition") or {}
-                  competition_name = competition.get("name") or ""
-                  if competition.get("category") != "Adults":
-                      continue
-                  if not any(allowed in competition_name for allowed in allowed_competitions):
+                  # Followed competitions: ksi_competitions.py (shared with
+                  # the games workflow)
+                  if not is_followed_match(match):
                       continue
                   match_id = match.get("matchId")
                   if match_id is not None:
@@ -233,6 +217,8 @@ jobs:
               games.append({
                   "id": match_id,
                   "date": match_date,
+                  # KSÍ's season; the file stays split by match date
+                  "season": api_season(match),
                   "description": match.get("matchDescription"),
                   "competition": competition.get("name"),
                   "gender": competition.get("gender"),
@@ -309,10 +295,14 @@ jobs:
           print(f"Combined {len(combined_games)} matches from years {sorted(set(included_years))}")
           PY
           done
+      # Every season in the archived years: a December match can belong to
+      # the next season (Reykjavíkurmót 2027 in December 2026).
       - name: Generate standings
         run: |
-          for year in $ARCHIVE_YEARS; do
-            python generate_standings.py "$year"
+          files=""
+          for year in $ARCHIVE_YEARS; do files="$files data/archive-$year.json"; done
+          for season in $(python ksi_competitions.py seasons $files); do
+            python generate_standings.py "$season"
           done
       - name: Commit updated archive
         run: |

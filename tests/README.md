@@ -1,6 +1,6 @@
 # Browser tests
 
-Automated checks for the domarar.is frontend redesign: 954 checks in twenty-one suites.
+Automated checks for the domarar.is frontend redesign: 1026 checks in twenty-two suites.
 They are development tooling only. The site never loads anything from this folder.
 
 | Suite | File | Checks | Covers |
@@ -26,6 +26,7 @@ They are development tooling only. The site never loads anything from this folde
 | sidebars | `sidebars.test.js` | 24 | Dómarar 3.2.2, with a fake clock and a games.json built in memory from archived matches. Næstu leikir: always the next five matches after the current time (later today included, by kickoff, all competitions and genders), unchanged by every day tab, gender, competition filter and search; a passed kickoff leaves by the timer, midnight moves the day links, new match data shows at once, fewer than five / none, the link still opens the match's day, the refresh replaces only that panel; 1440px and 1200px. Dómarar dagsins: Sjá leikspjald as the third choice (match cards keep two), goes to the row's match card by match id – a referee with two matches the same day gets each – smooth scroll, brief green outline that fades, no reload / search / profile / history entry, every day tab, a competition filter or search that hides the card is cleared. Hverjir dæma hvar? rail: Karlar / Konur headings larger and brighter, more space and a faint divider, competitions indented, active green and colours unchanged; phones identical to production |
 | badges | `badges.test.js` | 8 | Bríet Bragadóttir: KSÍ Milliríkjadómari and FIFA dómari badges, the same logos, styling and position as Jóhann Ingi Jónsson's, without a photograph (initials), desktop + mobile; every other entry in the profile list unchanged from production |
 | branding | `branding.test.js` | 104 | Dómarar 3.2.3. The wordmark SVG: one solid white path, no gradients / filters / strokes / images, transparent background, no surrounding whitespace, Version B proportions, under 20 kB. Header on Leikir, Hverjir dæma hvar? and with Stöðutöflur open (768–1920px): the wordmark replaces the app icon, DÓMARAR and the subtitle, no glow or shadow; from 1100px the wordmark starts at the match-card column, the three links sit together at its right end (Stöðutöflur ends with the match cards), spacing between the links as before, (i) on the right edge; one centre line, header ≤ 66px, identical on every view, no sideways scrolling. Phones 320–430px: wordmark readable on the (i) row, tabs under it, header ≤ 104px, nothing clipped. Hverjir dæma hvar?: large heading gone but kept for screen readers, Tímabil right-aligned on the Dómari / AD / Fjórði / TOPP 10 row, rail level with the content, tablet and phone order, the season still switches. App icon, home-screen icon, favicon and manifest unchanged from production |
+| season | `season.test.js` + `season_sim.py` | 72 | Dómarar 3.2.4: seasons that start in December and competitions followed by KSÍ competition type (Reykjavíkurmót, Lengjubikar). Pipeline (needs Python 3; set PYTHON if it is not on the path): the real build_referee_stats.py / generate_standings.py / ksi_competitions.py on copies of data/ – production statistics and standings unchanged; a December 2026 match of KSÍ season 2027 counted once, in 2027 only, with cards (second yellow as red), penalties (shoot-out excluded), averages, roles and career totals; a newly completed match and corrections to referee, score and report flow through; records without a season field mean the year of their date; 2026 stays the default season until a 2027 league exists, then 2027 with Reykjavíkurmót after the leagues; standings tables per group with clean names; which competitions are followed (adult only, backfill gate for 2026 and older). Frontend on the simulated data: Leikir card name, Stöðutöflur (season, Karlar / Konur grouping, Lengjubikar with the leagues), profile (2027 selectable, 2026 default, groups combined), Tölfræði rail and table, search year sections, and JS / Python parity of the season and name rules |
 
 ## Requirements
 
@@ -61,6 +62,7 @@ npm run test:namemenu # 25 checks
 npm run test:sidebars # 24 checks
 npm run test:badges  # 8 checks
 npm run test:branding # 104 checks
+npm run test:season  # 72 checks (needs Python 3)
 ```
 
 ## Phone preview

@@ -5,12 +5,14 @@ from pathlib import Path
 from collections import defaultdict
 from datetime import datetime, timezone, timedelta
 
+from ksi_competitions import display_competition_name, game_season
+
 
 # Season to generate. Defaults to the current year (Iceland uses UTC), so a
 # new season needs no code change: `python generate_standings.py 2024`
 # regenerates an old one.
 YEAR = (
-    sys.argv[1]
+    sys.argv[1].strip()
     if len(sys.argv) > 1
     else str(datetime.now(timezone.utc).year)
 )
@@ -22,6 +24,11 @@ DATA_DIR = Path("data")
 
 ARCHIVE_FILE = DATA_DIR / f"archive-{YEAR}.json"
 
+# A season can start in the previous December (Reykjavíkurmót 2027 starts
+# in December 2026). Archive files are split by match date, so that file
+# is read too; only matches of this season are used.
+PREVIOUS_ARCHIVE_FILE = DATA_DIR / f"archive-{int(YEAR) - 1}.json"
+
 # Fresh KSÍ data (a few days around today). Only its games from YEAR are
 # used, so it never leaks into another season.
 CURRENT_GAMES_FILE = DATA_DIR / "games.json"
@@ -31,16 +38,19 @@ SPLIT_FIXTURES_FILE = DATA_DIR / "archive.json"
 
 MATCH_REPORTS_DIR = DATA_DIR / "match-reports"
 
-# One file per season. standings.json is a copy of the newest season with
-# a table (kept for pages that read it directly), and standings-index.json
-# lists every season with a table for the season selector.
+# One file per season. standings-index.json lists every season with a
+# table for the season selector, and "current": the newest season with an
+# Íslandsmót league table (a Reykjavíkurmót season starting in December
+# does not replace it). standings.json is a copy of the current season
+# (kept for pages that read it directly).
 OUTPUT_FILE = DATA_DIR / f"standings-{YEAR}.json"
 LATEST_FILE = DATA_DIR / "standings.json"
 INDEX_FILE = DATA_DIR / "standings-index.json"
 
 
 def is_season_game(game):
-    return str(game.get("date") or "").startswith(f"{YEAR}-")
+    # KSÍ's season when stored, else the year of the date (ksi_competitions)
+    return game_season(game) == YEAR
 
 
 # ============================================================
@@ -50,6 +60,9 @@ def is_season_game(game):
 def clean_competition_name(name):
     if not name:
         return "Unknown"
+
+    # "Reykjavíkurmót karla – A riðill" etc. (ksi_competitions)
+    name = display_competition_name(name)
 
     name = name.replace("Íslandsmót KSÍ - ", "")
 
@@ -229,10 +242,14 @@ def with_official_result(game):
 def load_all_games():
     games_by_id = {}
 
-    # Full-season archive
-    if ARCHIVE_FILE.exists():
+    # Full-season archive (and the previous year's file, for a season
+    # that starts in December)
+    for archive_file in (PREVIOUS_ARCHIVE_FILE, ARCHIVE_FILE):
+        if not archive_file.exists():
+            continue
+
         with open(
-            ARCHIVE_FILE,
+            archive_file,
             "r",
             encoding="utf-8",
         ) as f:
@@ -281,12 +298,10 @@ def load_split_fixture_games():
     # Only use fixtures from the standings year when determining
     # split-league membership. Otherwise teams from older split
     # groups can leak into the current Efri/Neðri hluti tables.
-    year_prefix = f"{YEAR}-"
-
     return [
         game
         for game in data.get("games", [])
-        if str(game.get("date") or "").startswith(year_prefix)
+        if is_season_game(game)
     ]
 
 
@@ -681,6 +696,11 @@ def write_json(path, data):
         )
 
 
+LEAGUE_TABLE = re.compile(
+    r"^(?:Besta deild|Lengjudeild|\d\. deild) (?:karla|kvenna)$"
+)
+
+
 def update_season_index():
     """
     List every season that has at least one table, newest first, and keep
@@ -704,16 +724,28 @@ def update_season_index():
 
     ordered = sorted(seasons, reverse=True)
 
+    # The default season is the newest one with an Íslandsmót league table:
+    # Reykjavíkurmót / Lengjubikar 2027 make 2027 selectable from December,
+    # but 2026 stays the default until the 2027 leagues start.
+    league_seasons = [
+        season for season in ordered
+        if any(
+            LEAGUE_TABLE.match(key) and isinstance(table, list) and table
+            for key, table in seasons[season].items()
+        )
+    ]
+    current = (league_seasons or ordered or [None])[0]
+
     write_json(
         INDEX_FILE,
         {
-            "current": ordered[0] if ordered else None,
+            "current": current,
             "seasons": ordered,
         },
     )
 
-    if ordered:
-        write_json(LATEST_FILE, seasons[ordered[0]])
+    if current:
+        write_json(LATEST_FILE, seasons[current])
 
     print(f"Standings seasons: {', '.join(ordered) or 'none'}")
 

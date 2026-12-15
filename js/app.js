@@ -396,6 +396,10 @@ function formatIcelandicDate(dateString) {
 // "2. deild kvenna 2026 - A úrslit" -> "2. deild kvenna - A úrslit".
 // (Same rule as normaliseStandingsKey in standings.js.)
 function cleanCompetitionName(name = "") {
+  // "Reykjavíkurmót karla – A riðill" (js/competitions.js)
+  const reykjavikurmot = reykjavikurmotDisplayName(name);
+  if (reykjavikurmot) return reykjavikurmot;
+
   return String(name || "")
     .replace("Íslandsmót KSÍ - ", "")
     .replace(/\s20\d{2}(?=\s[-|]|\s*$)/, "")
@@ -406,16 +410,13 @@ function cleanCompetitionName(name = "") {
 // A historical fact, not a yearly setting.
 const FIRST_MATCH_REPORT_SEASON = 2023;
 
-// The newest season in the loaded data (fixtures + archive).
+// The current season: the default season of the loaded data (fixtures +
+// archive) – the newest with Íslandsmót league matches (js/competitions.js).
+// A newer season that has only started (Reykjavíkurmót 2027 in December
+// 2026) is selectable but not the default.
 function getCurrentSeasonYear() {
-  let newest = 0;
-
-  allGames.forEach(game => {
-    const year = new Date(game.date).getFullYear();
-    if (Number.isFinite(year) && year > newest) newest = year;
-  });
-
-  return newest || new Date().getFullYear();
+  const seasons = allGames.map(gameSeason).filter(Boolean);
+  return Number(defaultSeason(seasons, allGames)) || new Date().getFullYear();
 }
 
 function createSearchYearSection(year, games, open) {
@@ -824,7 +825,7 @@ const officials = game.officials || [];
                 '${cleanCompetitionName(game.competition).replace(/'/g, "\\'")}',
                 '${game.home.replace(/'/g, "\\'")}',
                 '${game.away.replace(/'/g, "\\'")}',
-                '${new Date(game.date).getFullYear()}'
+                '${gameSeason(game)}'
               )"
             >
               <span class="standings-trigger-dot"></span>
@@ -1038,7 +1039,8 @@ if (search) {
     gamesForDay
         .filter(game => new Date(game.date) < now)
         .forEach(game => {
-            const year = new Date(game.date).getFullYear();
+            // KSÍ's season (a December match can open the next season)
+            const year = Number(gameSeason(game));
 
             if (!pastSearchGamesByYear.has(year)) {
                 pastSearchGamesByYear.set(year, []);
@@ -1128,7 +1130,7 @@ const profileSection = matchedProfile
         `
         : "";
 
-    // The current season (the newest in the data) starts open,
+    // The current season (and a newer one that has started) start open,
     // earlier seasons start collapsed.
     const currentSeason = getCurrentSeasonYear();
 
@@ -1136,7 +1138,7 @@ const profileSection = matchedProfile
         .map(year => createSearchYearSection(
             year,
             pastSearchGamesByYear.get(year),
-            year === currentSeason
+            year >= currentSeason
         ))
         .join("");
 

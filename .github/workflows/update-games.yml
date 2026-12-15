@@ -30,6 +30,8 @@ jobs:
           import urllib.request
           from datetime import datetime, timezone, timedelta
 
+          from ksi_competitions import api_season, is_followed_match
+
           endpoint = "https://www.abler.io/comet-backend/graphql"
 
           today = datetime.now(timezone.utc).date()
@@ -63,12 +65,14 @@ jobs:
                   homeScore
                   awayScore
                   facilityName
+                  season
 
                   competition {
                     name
                     category
                     gender
                     competitionType
+                    season
                   }
 
                   homeTeam {
@@ -153,40 +157,14 @@ jobs:
               .get("edges", [])
           )
 
-          allowed_competitions = (
-              "Besta deild karla",
-              "Besta deild kvenna",
-              "Lengjudeild karla",
-              "Lengjudeild kvenna",
-              "2. deild karla",
-              "2. deild kvenna",
-              "3. deild karla",
-              "4. deild karla",
-              "Mjólkurbikar karla",
-              "Mjólkurbikar kvenna",
-              "Deildabikar karla",
-              "Deildabikar kvenna",
-              # Any season: the name carries the year ("Gatorade bikarinn 2026 - …")
-              "Gatorade bikarinn",
-          )
-
-          filtered_matches = []
-
-          for edge in edges:
-              match = edge.get("node") or {}
-              competition = match.get("competition") or {}
-              competition_name = competition.get("name", "")
-
-              if competition.get("category") != "Adults":
-                  continue
-
-              if not any(
-                  allowed in competition_name
-                  for allowed in allowed_competitions
-              ):
-                  continue
-
-              filtered_matches.append(match)
+          # Which competitions are followed: ksi_competitions.py (shared
+          # with the archive workflow) – the leagues and cups by name, and
+          # every stage of Reykjavíkurmót and Lengjubikar by KSÍ type.
+          filtered_matches = [
+              edge.get("node") or {}
+              for edge in edges
+              if is_followed_match(edge.get("node"))
+          ]
 
           match_ids = [
               match.get("matchId")
@@ -250,6 +228,8 @@ jobs:
               games.append({
                   "id": match_id,
                   "date": match.get("matchDate"),
+                  # KSÍ's season ("2027" for Reykjavíkurmót 2027 in December 2026)
+                  "season": api_season(match),
                   "competition": competition.get("name"),
                   "gender": competition.get("gender"),
                   "home": home_team.get("name"),
@@ -350,11 +330,18 @@ jobs:
 
             
 
-      # The current season (Iceland uses UTC). A season without matches yet
-      # does not replace the previous season's standings.json.
+      # The current season (Iceland uses UTC) and every season in the fresh
+      # fixtures (e.g. 2027 while Reykjavíkurmót 2027 is played in December
+      # 2026). A season without matches yet does not replace the previous
+      # season's standings.json.
       - name: Generate standings
         run: |
           python generate_standings.py
+          for season in $(python ksi_competitions.py seasons data/games.json); do
+            if [ "$season" != "$(date -u +%Y)" ]; then
+              python generate_standings.py "$season"
+            fi
+          done
 
       - name: Generate referee statistics
         run: |

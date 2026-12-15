@@ -51,12 +51,15 @@
     const norm = value => String(value ?? "").trim().split(/\s+/).join(" ");
     const lower = value => norm(value).toLocaleLowerCase("is");
 
-    function leagueOf(competition) {
+    function leagueOf(competition, gender) {
         const match = norm(competition).match(LEAGUE_PATTERN);
-        return match ? match[1][0].toUpperCase() + match[1].slice(1) : null;
+        if (!match) return competitionFamilyName(competition, gender);   // Reykjavíkurmót / Lengjubikar
+        return match[1][0].toUpperCase() + match[1].slice(1);
     }
 
     function competitionLabel(competition) {
+        const reykjavikurmot = reykjavikurmotDisplayName(competition);   // js/competitions.js
+        if (reykjavikurmot) return reykjavikurmot;
         return norm(competition)
             .replace("Íslandsmót KSÍ - ", "")
             .replace(/\s20\d{2}(?=\s[-|]|\s*$)/, "");
@@ -84,8 +87,8 @@
         return (overallArchiveGames || [])
             .filter(game =>
                 norm(game.status).toUpperCase() === "PLAYED" &&
-                String(game.date || "").startsWith(state.year) &&
-                (overall || leagueOf(game.competition) === state.league)
+                gameSeason(game) === String(state.year) &&
+                (overall || leagueOf(game.competition, game.gender) === state.league)
             )
             .map(game => {
                 const played = (game.officials || [])

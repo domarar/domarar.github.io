@@ -77,7 +77,7 @@ function overallRoleRanking(year, roleKey) {
   const names = OVERALL_ROLE_NAMES[roleKey] || [];
   const people = new Map();
   (overallArchiveGames || [])
-    .filter(game => String(game.date || "").startsWith(year) && game.status === "PLAYED")
+    .filter(game => gameSeason(game) === String(year) && game.status === "PLAYED")
     .forEach(game => {
       const seen = new Set();
       (game.officials || []).forEach(official => {
@@ -103,7 +103,7 @@ function overallRoleRanking(year, roleKey) {
 function overallTopTwenty(year) {
   const people = new Map();
   const games = (overallArchiveGames || []).filter(game =>
-    String(game.date || "").startsWith(year) && game.status === "PLAYED"
+    gameSeason(game) === String(year) && game.status === "PLAYED"
   );
 
   games.forEach(game => {
@@ -472,7 +472,11 @@ async function start() {
     state.data = await response.json();
     const saved = readUrlState();
     const years = getStatsYears();
-    selectYear(years.includes(saved.year) ? saved.year : years[0], saved);
+    // Default: the newest season with Íslandsmót leagues (defaultSeason in
+    // referee-stats.json); a newer season with only Reykjavíkurmót is
+    // selectable but not the default.
+    const fallback = years.includes(String(state.data.defaultSeason)) ? String(state.data.defaultSeason) : years[0];
+    selectYear(years.includes(saved.year) ? saved.year : fallback, saved);
     await rankingReady();
     // Back on the page (reload, or back from a referee profile):
     // return to the same place.
