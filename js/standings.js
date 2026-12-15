@@ -87,11 +87,12 @@ let STANDINGS_SEASONS = [];
 let STANDINGS_CURRENT_SEASON = null;
 
 async function findStandingsSeasonsWithoutIndex() {
-    // Fallback only (index missing): look for recent season files.
+    // Fallback only (index missing): look for recent season files – from
+    // next year, since a season can start in December (Reykjavíkurmót).
     const thisYear = new Date().getFullYear();
     const found = [];
 
-    for (let year = thisYear; year >= thisYear - 4; year--) {
+    for (let year = thisYear + 1; year >= thisYear - 4; year--) {
         try {
             const response = await fetch(`data/standings-${year}.json`, { method: "HEAD" });
             if (response.ok) found.push(String(year));
@@ -103,7 +104,15 @@ async function findStandingsSeasonsWithoutIndex() {
     return found;
 }
 
-const standingsSeasonsReady = (async () => {
+// The workflows regenerate the tables as results arrive (and a new
+// season's index entry with its first table). A page left open fetches
+// them again when the panel is opened after STANDINGS_MAX_AGE, so
+// Stöðutöflur never stays on an old table; a failed refresh keeps the
+// last good copy.
+const STANDINGS_MAX_AGE = 2 * 60 * 1000;
+let standingsSeasonsLoadedAt = 0;
+
+async function loadStandingsSeasons() {
     let seasons = [];
     let current = null;
 
@@ -119,6 +128,8 @@ const standingsSeasonsReady = (async () => {
         console.warn("Could not load the standings index:", error);
     }
 
+    if (!seasons.length && STANDINGS_SEASONS.length) return; // keep the last good list
+
     if (!seasons.length) {
         seasons = await findStandingsSeasonsWithoutIndex();
         current = seasons[0] || null;
@@ -126,33 +137,55 @@ const standingsSeasonsReady = (async () => {
 
     STANDINGS_SEASONS = seasons.sort((a, b) => b.localeCompare(a));
     STANDINGS_CURRENT_SEASON = current;
-})();
+    standingsSeasonsLoadedAt = Date.now();
+}
+
+let standingsSeasonsReady = loadStandingsSeasons();
+
+// Before the panel opens: the season list again when it is old.
+function refreshStandingsSeasons() {
+    if (Date.now() - standingsSeasonsLoadedAt > STANDINGS_MAX_AGE) {
+        standingsSeasonsReady = standingsSeasonsReady.then(loadStandingsSeasons);
+    }
+    return standingsSeasonsReady;
+}
 
 async function loadStandingsData(year) {
     await standingsSeasonsReady;
 
     const season = String(year || STANDINGS_CURRENT_SEASON || "");
+    const cached = standingsDataByYear[season];
 
-    if (standingsDataByYear[season]) {
-        return standingsDataByYear[season];
+    if (cached && Date.now() - cached.loadedAt <= STANDINGS_MAX_AGE) {
+        return cached.data;
     }
 
-    let response = /^\d{4}$/.test(season)
-        ? await fetch(`data/standings-${season}.json`)
-        : null;
+    const options = cached ? { cache: "no-cache" } : undefined;
+    let response = null;
 
-    // standings.json is always a copy of the newest season
-    if ((!response || !response.ok) && (!season || season === STANDINGS_CURRENT_SEASON)) {
-        response = await fetch("data/standings.json");
+    try {
+        response = /^\d{4}$/.test(season)
+            ? await fetch(`data/standings-${season}.json`, options)
+            : null;
+
+        // standings.json is always a copy of the newest season
+        if ((!response || !response.ok) && (!season || season === STANDINGS_CURRENT_SEASON)) {
+            response = await fetch("data/standings.json", options);
+        }
+    } catch (error) {
+        if (cached) return cached.data;
+        throw error;
     }
 
     if (!response || !response.ok) {
+        if (cached) return cached.data;
         throw new Error("Could not load standings data");
     }
 
-    standingsDataByYear[season] = await response.json();
+    const data = await response.json();
+    standingsDataByYear[season] = { data, loadedAt: Date.now() };
 
-    return standingsDataByYear[season];
+    return data;
 }
 
 // Load the current season straight away, so the standings panel
@@ -349,8 +382,23 @@ function isKnockoutPlayoffKey(key) {
     return KNOCKOUT_PLAYOFF_NAME.test(key);
 }
 
+// Reykjavíkurmót / Lengjubikar: the groups ("A riðill", "A deild Riðill 1",
+// a whole division such as "B deild") are round robins with real tables;
+// the "Úrslit" stages (semi-finals and final, e.g. "A deild Úrslit") are
+// knockout ties. Checked against KSÍ's own standings: KSÍ publishes no
+// table, or only a placeholder, for every Úrslit stage. Checked before the
+// round-robin test, which a one-match final would otherwise pass.
+function isKnockoutStageKey(key) {
+    const family = String(key || "").match(STANDINGS_FAMILY_KEY);
+    return Boolean(family) && /úrslit/i.test(family[2]) && !/riðil|riðl/i.test(family[2]);
+}
+
 function isKnockoutCupTable(key, table, knownTypes = getKnownCompetitionTypes()) {
     if (!Array.isArray(table) || table.length === 0) return false;
+    // Reykjavíkurmót / Lengjubikar: Úrslit is knockout, every other stage
+    // (a group, or a whole division such as "B deild") is a real table,
+    // also mid-way through – "Lengjubikar" itself must not read as a cup
+    if (STANDINGS_FAMILY_KEY.test(String(key || ""))) return isKnockoutStageKey(key);
     if (isGroupStageTable(key, table)) return false;
     if (isKnockoutPlayoffKey(key)) return true;
 
@@ -597,7 +645,7 @@ function standingsTableBody(data) {
         return `
             <div class="st-empty">
                 <strong>Útsláttarkeppni</strong>
-                <span>${standingsEscape(key)} ${isKnockoutPlayoffKey(key) ? "er umspil" : "er bikarkeppni"} með útsláttarfyrirkomulagi og því ekki með stöðutöflu. Veldu aðra keppni hér að ofan.</span>
+                <span>${standingsEscape(key)} ${isKnockoutStageKey(key) ? "er úrslitakeppni" : isKnockoutPlayoffKey(key) ? "er umspil" : "er bikarkeppni"} með útsláttarfyrirkomulagi og því ekki með stöðutöflu. Veldu aðra keppni hér að ofan.</span>
             </div>
         `;
     }
@@ -811,7 +859,7 @@ function closeStandings() {
 const closeStandingsMenu = closeStandings;
 
 async function openStandings(competition, homeTeam, awayTeam, year) {
-    await standingsSeasonsReady;
+    await refreshStandingsSeasons();
 
     standingsState.year = String(year || STANDINGS_CURRENT_SEASON);
     standingsState.competition = normaliseStandingsKey(competition);
@@ -824,7 +872,7 @@ async function openStandings(competition, homeTeam, awayTeam, year) {
 // the last one shown during the visit, else Besta deild karla in the
 // current season.
 async function openStandingsView() {
-    await standingsSeasonsReady;
+    await refreshStandingsSeasons();
 
     const memory = readStandingsMemory();
 

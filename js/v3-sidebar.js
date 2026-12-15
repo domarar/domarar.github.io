@@ -7,8 +7,11 @@
 // site already loads:
 //   - upcomingGames / allGames  (data/games.json via app.js)
 //
-// Dómarar dagsins follows the selected day (and gender);
-// Næstu leikir follows the actual current date and time only.
+// Both panels follow the clock only (Icelandic time), never the
+// selected day tab, the filters or the search:
+//   Dómarar dagsins – today's main referees (KSÍ often publishes
+//                     later assignments only shortly before a match)
+//   Næstu leikir    – the next five matches not yet started
 //   - refereeProfiles           (js/referee-profile.js)
 //
 // Layout: from 1440px Dómarar dagsins sits in the left column
@@ -69,39 +72,18 @@
         return `<span class="sb-avatar sb-avatar-initials" aria-hidden="true">${escapeHtml(getInitials(name))}</span>`;
     }
 
-    function getSelectedDayGames() {
-        const dateKey = getDateKey(getDateForOffset(selectedDayOffset));
+    // Today in Icelandic time (getDateKey uses Atlantic/Reykjavik)
+    function getTodayKey(now = Date.now()) {
+        return getDateKey(new Date(now));
+    }
 
-        return upcomingGames
-            .filter(game => getGameDateKey(game.date) === dateKey)
-            .filter(game =>
-                selectedGender === "all" || game.gender === selectedGender
-            )
+    // Today's matches, every competition and gender, each once
+    function getTodayGames(now = Date.now()) {
+        const todayKey = getTodayKey(now);
+
+        return getKnownGames()
+            .filter(game => getGameDateKey(game.date) === todayKey)
             .sort((a, b) => new Date(a.date) - new Date(b.date));
-    }
-
-    function getTabIndexForGame(game) {
-        const key = getGameDateKey(game.date);
-
-        return [-2, -1, 0, 1, 2].findIndex(
-            offset => getDateKey(getDateForOffset(offset)) === key
-        );
-    }
-
-    // Genitive weekday names: "Dómarar laugardagsins"
-    const WEEKDAY_GENITIVE = [
-        "sunnudagsins", "mánudagsins", "þriðjudagsins", "miðvikudagsins",
-        "fimmtudagsins", "föstudagsins", "laugardagsins"
-    ];
-
-    // The heading follows the selected day, so it is obvious
-    // when another day than today is shown.
-    function getDayPanelTitle() {
-        if (selectedDayOffset === 0) return "Dómarar dagsins";
-        if (selectedDayOffset === 1) return "Dómarar á morgun";
-        if (selectedDayOffset === -1) return "Dómarar í gær";
-
-        return `Dómarar ${WEEKDAY_GENITIVE[getDateForOffset(selectedDayOffset).getDay()]}`;
     }
 
     function panel(title, body, options = {}) {
@@ -118,14 +100,16 @@
 
 
     // -------------------------------------------------
-    // Panel: the selected day's referees, in kickoff order
+    // Panel: today's referees, in kickoff order
+    //
+    // Always today (Icelandic time), whatever day tab, gender or
+    // competition filter is selected: later days often have no
+    // referees published yet. Matches already played today stay.
     // -------------------------------------------------
 
     function renderDayPanel() {
-        const games = getSelectedDayGames();
-        const dateText = formatIcelandicDate(
-            getDateForOffset(selectedDayOffset).toISOString()
-        );
+        const games = getTodayGames();
+        const dateText = formatIcelandicDate(new Date().toISOString());
 
         const referees = games
             .map(game => ({
@@ -182,11 +166,11 @@
             : `<p class="sb-empty">${
                 games.length
                     ? "Dómarar hafa ekki verið birtir fyrir leiki dagsins."
-                    : "Engir dómarar skráðir þennan dag."
+                    : "Engir leikir eru á dagskrá í dag."
             }</p>`;
 
         return panel(
-            escapeHtml(getDayPanelTitle()),
+            "Dómarar dagsins",
             refereeList,
             { meta: escapeHtml(dateText), className: "sb-panel-day" }
         );
@@ -218,11 +202,16 @@
         return [...byId.values()];
     }
 
+    // Finished or called-off matches never count as upcoming, even
+    // when KSÍ's kickoff time is still ahead (e.g. a moved match)
+    const NOT_UPCOMING_STATUS = /^(PLAYED|FINISHED|COMPLETED|CANCELL?ED|ABANDONED|POSTPONED)$/i;
+
     function getNextGames(now = Date.now()) {
         return getKnownGames()
             .filter(game => {
                 const kickoff = new Date(game.date).getTime();
-                return Number.isFinite(kickoff) && kickoff > now;
+                return Number.isFinite(kickoff) && kickoff > now &&
+                    !NOT_UPCOMING_STATUS.test(String(game.status || "").trim());
             })
             .sort((a, b) =>
                 new Date(a.date) - new Date(b.date) ||
@@ -238,15 +227,14 @@
             ? `
                 <ul class="sb-list">
                     ${upcoming.map(game => {
-                        const tabIndex = getTabIndexForGame(game);
-                        const tag = tabIndex >= 0 ? "button" : "div";
-                        const attrs = tabIndex >= 0
-                            ? `type="button" data-jump-tab="${tabIndex}"`
-                            : "";
+                        // The whole row goes to the match's card (by match
+                        // id, js/home-nav.js showCard) – any day, also
+                        // beyond the five day tabs.
+                        const gameKey = String(game.id ?? `${game.date}|${game.home}|${game.away}`);
 
                         return `
                             <li>
-                                <${tag} class="sb-upcoming" ${attrs} data-upcoming-id="${escapeHtml(String(game.id ?? ""))}">
+                                <button class="sb-upcoming" type="button" data-upcoming-id="${escapeHtml(gameKey)}">
                                     <span class="sb-upcoming-when">
                                         <span>${formatIcelandicDate(game.date)}</span>
                                         <strong>${formatTime(game.date)}</strong>
@@ -257,7 +245,7 @@
                                     <span class="sb-upcoming-comp">
                                         ${escapeHtml(cleanCompetitionName(game.competition))}
                                     </span>
-                                </${tag}>
+                                </button>
                             </li>
                         `;
                     }).join("")}
@@ -274,6 +262,7 @@
     // replaced, and only when it changes, so nothing else is disturbed
     // (an open name menu in Dómarar dagsins stays open).
     let upcomingTimer = null;
+    let renderedDayKey = null;
 
     function scheduleUpcomingRefresh() {
         clearTimeout(upcomingTimer);
@@ -287,6 +276,12 @@
     }
 
     function refreshUpcoming() {
+        // A new day (midnight in Iceland): Dómarar dagsins moves on too
+        if (renderedDayKey && renderedDayKey !== getTodayKey()) {
+            renderSidebar();
+            return;
+        }
+
         const current = document.querySelector(".sb-panel-upcoming");
 
         if (current) {
@@ -321,6 +316,7 @@
         }
 
         const useLeft = Boolean(leftSidebar) && wideQuery.matches;
+        renderedDayKey = getTodayKey();
 
         if (leftSidebar) leftSidebar.innerHTML = useLeft ? renderDayPanel() : "";
 
@@ -358,7 +354,12 @@
         if (event.target.closest("[data-sb-toggle-referees]")) {
             showAllReferees = !showAllReferees;
             renderSidebar();
+            return;
         }
+
+        // Næstu leikir: go to the match's card on the page (no overlay)
+        const upcoming = event.target.closest(".sb-upcoming[data-upcoming-id]");
+        if (upcoming) HomeNav.showCard(upcoming.dataset.upcomingId);
     });
 
 

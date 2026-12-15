@@ -16,12 +16,28 @@
 //   the same match card at the same place on screen.
 //
 //   The match cards are unchanged from production (the baseline server).
+const fs = require("fs");
 const path = require("path");
 const puppeteer = require("puppeteer-core");
 const { PREVIEW, BASELINE, CHROME_PATH, DATA_DIR } = require("./config");
 const { sampleWeek } = require("./sample-week");
 
 const SAMPLE = JSON.stringify(sampleWeek(path.join(DATA_DIR, "archive.json")));
+
+// The sample week fills the five day tabs. Real matches the archive holds
+// for those days (e.g. Reykjavíkurmót fixtures in December) would join it
+// once the archive loads and change the day's cards mid-check, so the
+// archive files are served without anything from yesterday on.
+const ARCHIVE_CUTOFF = (() => { const d = new Date(); d.setUTCHours(0, 0, 0, 0); return d.getTime() - 864e5; })();
+const archiveCache = new Map();
+const archiveBody = file => {
+  if (!archiveCache.has(file)) {
+    const data = JSON.parse(fs.readFileSync(path.join(DATA_DIR, file), "utf8"));
+    data.games = (data.games || []).filter(g => Date.parse(g.date) < ARCHIVE_CUTOFF);
+    archiveCache.set(file, JSON.stringify(data));
+  }
+  return archiveCache.get(file);
+};
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const results = [];
 const check = (name, ok, detail = "") => { results.push({ name, ok }); console.log(`${ok ? "PASS" : "FAIL"}  ${name}${detail ? "  — " + detail : ""}`); };
@@ -42,6 +58,8 @@ const DESKTOP = { width: 1440, height: 900 };
     page.on("request", r => {
       if (r.url().includes("cloudflareinsights")) return r.abort();
       if (r.url().includes("data/games.json")) return r.respond({ status: 200, contentType: "application/json", body: SAMPLE });
+      const archive = r.url().match(/data\/(archive(?:-\d{4})?\.json)/);
+      if (archive && fs.existsSync(path.join(DATA_DIR, archive[1]))) return r.respond({ status: 200, contentType: "application/json", body: archiveBody(archive[1]) });
       r.continue();
     });
     await page.goto(base + "index.html", { waitUntil: "networkidle0" });
@@ -477,8 +495,12 @@ const DESKTOP = { width: 1440, height: 900 };
       await sleep(250);
       out.push(await p.evaluate(() => [...document.querySelectorAll("#games-container .fixture-card")].map(c => {
         const r = c.getBoundingClientRect();
-        return [Math.round(r.width), Math.round(r.height), c.className, c.textContent.replace(/\s+/g, " ").trim(),
-          [...c.querySelectorAll(".official-link")].map(l => { const b = l.getBoundingClientRect(); return `${Math.round(b.width)}x${Math.round(b.height)}`; }).join(",")].join("|");
+        // 3.2.5 restyled Dómarateymi on purpose (larger main referee name,
+        // no box), which changes card heights and name sizes – checked in
+        // v325.test.js. Width, classes, text and every name link still
+        // match production.
+        return [Math.round(r.width), c.className, c.textContent.replace(/\s+/g, " ").trim(),
+          [...c.querySelectorAll(".official-link")].map(l => l.dataset.searchTerm).join(",")].join("|");
       })));
     }
     await p.close();
@@ -488,7 +510,7 @@ const DESKTOP = { width: 1440, height: 900 };
   for (const [label, vp] of [["desktop", DESKTOP], ["mobile", MOBILE]]) {
     cardSame.push([label, (await layout(vp, PREVIEW)) === (await layout(vp, BASELINE))]);
   }
-  check("match cards identical to production (size, text, names), desktop + mobile, every day", cardSame.every(([, ok]) => ok), short(cardSame));
+  check("match cards identical to production (width, text, name links), desktop + mobile, every day", cardSame.every(([, ok]) => ok), short(cardSame));
 
   check("no page errors", errors.length === 0, short(errors));
 

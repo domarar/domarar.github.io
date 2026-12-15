@@ -47,6 +47,10 @@ OUTPUT_FILE = DATA_DIR / f"standings-{YEAR}.json"
 LATEST_FILE = DATA_DIR / "standings.json"
 INDEX_FILE = DATA_DIR / "standings-index.json"
 
+# Official team lists (fetch_competition_teams.py): teams that have not
+# played yet are listed with zero matches and zero points.
+TEAMS_FILE = DATA_DIR / f"standings-teams-{YEAR}.json"
+
 
 def is_season_game(game):
     # KSÍ's season when stored, else the year of the date (ksi_competitions)
@@ -426,6 +430,32 @@ def apply_split_league_carry_over(
 # GENERATE
 # ============================================================
 
+def add_listed_teams(competitions):
+    """Add every listed team that has no counted match yet, at zero.
+
+    Teams that have played are untouched (their order among equal teams
+    too), so a table only changes where a listed team was missing.
+    """
+    if not TEAMS_FILE.exists():
+        return
+
+    try:
+        with open(TEAMS_FILE, "r", encoding="utf-8") as f:
+            listed = json.load(f).get("competitions") or {}
+        entries = [e for e in listed.values() if isinstance(e, dict)]
+    except (OSError, ValueError, AttributeError) as error:
+        # Standings without the zero rows rather than no standings
+        print(f"Warning: {TEAMS_FILE} unreadable ({error}); listed teams skipped")
+        return
+
+    for entry in entries:
+        competition = clean_competition_name(entry.get("competition"))
+        table = competitions[competition]
+        for team in entry.get("teams") or []:
+            if team and team not in table:
+                table[team] = empty_team_stats()
+
+
 def generate_standings():
     games = load_all_games()
 
@@ -582,6 +612,8 @@ def generate_standings():
         competitions,
         split_members,
     )
+
+    add_listed_teams(competitions)
 
     # --------------------------------------------------------
     # Output

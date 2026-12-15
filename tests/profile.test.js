@@ -52,6 +52,14 @@ const EXPECTED_NAMES = {
   "Bikarkeppni KSÍ - Mjólkurbikar kvenna | Aðalkeppni": "Mjólkurbikar kvenna",
   "Bikarkeppni KSÍ - Mjólkurbikar kvenna | Undankeppni": "Mjólkurbikar kvenna",
   "Gatorade bikarinn - Bikarkeppni neðri deilda": "Gatorade bikarinn",
+  // Reykjavíkurmót (in the data from December 2026): every group and the
+  // final stage are one competition per gender on the profile
+  "Reykjavíkurmót karla – A riðill": "Reykjavíkurmót karla",
+  "Reykjavíkurmót karla – B riðill": "Reykjavíkurmót karla",
+  "Reykjavíkurmót karla – Úrslit": "Reykjavíkurmót karla",
+  "Reykjavíkurmót kvenna – A riðill": "Reykjavíkurmót kvenna",
+  "Reykjavíkurmót kvenna – B riðill": "Reykjavíkurmót kvenna",
+  "Reykjavíkurmót kvenna – Úrslit": "Reykjavíkurmót kvenna",
 };
 const SHORT_TO_CARD = { "Dómari": "Dómari", "AD1": "Aðstoðardómari 1", "AD2": "Aðstoðardómari 2", "4. dómari": "Fjórði dómari", "Vara AD": "Vara aðstoðardómari", "Eftirlitsmaður": "Eftirlitsmaður" };
 

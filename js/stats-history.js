@@ -35,18 +35,13 @@
     const FOURTH_OVERALL = [...FOURTH_LEAGUE, "varadómari", "reserve referee"];
 
     const ROLE_LABELS = { referees: "Dómari", assistants: "AD", fourthOfficials: "Fjórði", topTen: "Topp 10" };
-    const FIRST_REPORT_SEASON = 2023;
-    const WEEKDAYS = ["sun.", "mán.", "þri.", "mið.", "fim.", "fös.", "lau."];
-    const MONTHS = ["jan.", "feb.", "mar.", "apr.", "maí", "jún.", "júl.", "ágú.", "sep.", "okt.", "nóv.", "des."];
 
     let current = null;      // { name, pushed }
     let returnFocus = null;
     let openToken = 0;
 
-    const esc = value =>
-        String(value ?? "").replace(/[&<>'"]/g, char => ({
-            "&": "&amp;", "<": "&lt;", ">": "&gt;", "'": "&#39;", '"': "&quot;"
-        }[char]));
+    // Markup shared with Dómaraprófíll's Keppnir lists (js/match-history.js)
+    const esc = MatchHistory.esc;
 
     const norm = value => String(value ?? "").trim().split(/\s+/).join(" ");
     const lower = value => norm(value).toLocaleLowerCase("is");
@@ -63,12 +58,6 @@
         return norm(competition)
             .replace("Íslandsmót KSÍ - ", "")
             .replace(/\s20\d{2}(?=\s[-|]|\s*$)/, "");
-    }
-
-    function dateLabel(value) {
-        const [y, m, d] = String(value).slice(0, 10).split("-").map(Number);
-        const weekday = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
-        return `${WEEKDAYS[weekday]} ${d}. ${MONTHS[m - 1]}`;
     }
 
     // The matches behind the official's count in the current view
@@ -101,46 +90,14 @@
             .sort((a, b) => String(b.game.date).localeCompare(String(a.game.date)));
     }
 
-    function logo(src) {
-        return src
-            ? `<img class="sh-logo" src="${esc(src)}" alt="" loading="lazy">`
-            : `<span class="sh-logo sh-logo-empty" aria-hidden="true"></span>`;
-    }
-
-    // The score opens Leikskýrsla (js/match-report.js). Reports exist from
-    // the 2023 season (FIRST_MATCH_REPORT_SEASON in js/app.js); a played
-    // match without one shows the teams and a note instead.
-    function reportButton(game, score) {
-        if (!game.id || Number(String(game.date).slice(0, 4)) < FIRST_REPORT_SEASON || typeof MatchReport === "undefined") {
-            return `<strong class="sh-score">${esc(score)}</strong>`;
-        }
-        return `<button class="sh-score is-link" type="button"
-                        data-report-id="${esc(game.id)}"
-                        data-home="${esc(game.home)}" data-away="${esc(game.away)}"
-                        data-home-logo="${esc(game.homeLogo || "")}" data-away-logo="${esc(game.awayLogo || "")}"
-                        aria-label="Leikskýrsla: ${esc(game.home)} ${esc(score)} ${esc(game.away)}">${esc(score)}</button>`;
-    }
-
     function matchRow({ game, roles }, showRole, showCompetition) {
         const label = competitionLabel(game.competition);
         const extraCompetition = showCompetition || label !== state.league;
-        const score = Number.isInteger(game.homeScore) && Number.isInteger(game.awayScore)
-            ? `${game.homeScore} – ${game.awayScore}`
-            : "–";
-
-        return `
-            <li class="sh-match">
-                <span class="sh-date">${esc(dateLabel(game.date))}</span>
-                <span class="sh-teams">
-                    <span class="sh-team sh-home"><span class="sh-team-name">${esc(game.home)}</span>${logo(game.homeLogo)}</span>
-                    ${reportButton(game, score)}
-                    <span class="sh-team sh-away">${logo(game.awayLogo)}<span class="sh-team-name">${esc(game.away)}</span></span>
-                </span>
-                <span class="sh-tags">
-                    ${extraCompetition ? `<span class="sh-tag">${esc(label)}</span>` : ""}
-                    ${showRole ? roles.map(role => `<span class="sh-tag is-role">${ROLE_LABELS[role]}</span>`).join("") : ""}
-                </span>
-            </li>`;
+        const tags = [
+            ...(extraCompetition ? [{ text: label }] : []),
+            ...(showRole ? roles.map(role => ({ text: ROLE_LABELS[role], role: true })) : []),
+        ];
+        return MatchHistory.rowHtml(game, { tags });
     }
 
     function panelHtml(name, body, count) {
@@ -151,21 +108,7 @@
             state.year,
         ].join(" · ");
 
-        return `
-            <div class="sh-backdrop" data-sh-close></div>
-            <section class="sh-panel" role="dialog" aria-modal="true" aria-labelledby="statsHistoryTitle" tabindex="-1">
-                <header class="sh-head">
-                    <button class="sh-back" type="button" data-sh-close>
-                        <span class="v3-chevron is-inline is-left" aria-hidden="true"></span> Til baka
-                    </button>
-                    <div class="sh-title">
-                        <h2 id="statsHistoryTitle">${esc(name)}</h2>
-                        <p class="sh-context">${esc(context)}</p>
-                    </div>
-                    ${count == null ? "" : `<p class="sh-count"><strong>${count}</strong> ${count === 1 ? "leikur" : "leikir"}</p>`}
-                </header>
-                <div class="sh-body">${body}</div>
-            </section>`;
+        return MatchHistory.panelHtml({ title: name, context, count, body });
     }
 
     async function open(name, { pushed }) {

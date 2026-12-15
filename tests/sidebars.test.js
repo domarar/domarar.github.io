@@ -60,6 +60,20 @@ const GAMES = [
 ];
 const ID = Object.fromEntries(GAMES.map(g => [g.id, g]));
 const GAMES_JSON = JSON.stringify({ updatedAt: new Date(NOON).toISOString(), games: GAMES });
+
+// The real archive holds KSÍ's whole schedule, including real matches in
+// the days around today (e.g. Reykjavíkurmót fixtures in December). They
+// would mix with the synthetic week, so the archive files are served
+// without anything from yesterday on: the checks see only GAMES there.
+const archiveCache = new Map();
+const archiveBody = file => {
+  if (!archiveCache.has(file)) {
+    const data = JSON.parse(fs.readFileSync(path.join(DATA_DIR, file), "utf8"));
+    data.games = (data.games || []).filter(g => Date.parse(g.date) < T0 - DAY);
+    archiveCache.set(file, JSON.stringify(data));
+  }
+  return archiveCache.get(file);
+};
 const upcomingAt = now => GAMES.filter(g => Date.parse(g.date) > now).sort((a, b) => Date.parse(a.date) - Date.parse(b.date)).slice(0, 5).map(g => g.id);
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -92,6 +106,8 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
     page.on("request", r => {
       if (r.url().includes("cloudflareinsights")) return r.abort();
       if (r.url().includes("data/games.json")) return r.respond({ status: 200, contentType: "application/json", body: GAMES_JSON });
+      const archive = r.url().match(/data\/(archive(?:-\d{4})?\.json)/);
+      if (archive && fs.existsSync(path.join(DATA_DIR, archive[1]))) return r.respond({ status: 200, contentType: "application/json", body: archiveBody(archive[1]) });
       r.continue();
     });
     await page.goto(base + file, { waitUntil: "networkidle0" });
@@ -100,7 +116,19 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   }
 
   const upcoming = page => page.evaluate(() => [...document.querySelectorAll(".sb-panel-upcoming .sb-upcoming")].map(e => e.dataset.upcomingId));
-  const jumpTabs = page => page.evaluate(() => [...document.querySelectorAll(".sb-panel-upcoming .sb-upcoming")].map(e => e.dataset.jumpTab ?? null));
+  // Click a Næstu leikir row (3.2.5: goes to the match's card by id): the
+  // selected tab afterwards (-1 = a day outside the five tabs) and whether
+  // that match's card is on the page.
+  const clickUpcoming = async (page, id) => {
+    // from another day (Í gær), so the card is not already on the page
+    await page.evaluate(() => { document.querySelectorAll(".date-tab")[1].click(); scrollTo(0, 0); }); await sleep(300);
+    await page.evaluate(id => document.querySelector(`.sb-panel-upcoming .sb-upcoming[data-upcoming-id="${id}"]`).click(), id);
+    await sleep(500);
+    return page.evaluate(id => ({
+      tab: [...document.querySelectorAll(".date-tab")].findIndex(t => t.classList.contains("active")),
+      card: Boolean(document.querySelector(`.fixture-card[data-game-key="${id}"]`)),
+    }), id);
+  };
   const setNow = async (page, t) => { await page.evaluate(v => { window.__setNow(v); document.dispatchEvent(new Event("visibilitychange")); }, t); await sleep(300); };
 
   // ---------------------------------------------------------------
@@ -137,10 +165,10 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
   // The link still opens the match's day
   await d.evaluate(() => document.querySelectorAll(".date-tab")[0].click()); await sleep(300);
-  const link = await d.evaluate(() => { const b = document.querySelector(".sb-panel-upcoming .sb-upcoming[data-jump-tab]"); b.click(); return b.dataset.jumpTab; });
-  await sleep(400);
-  const activeTab = await d.evaluate(() => [...document.querySelectorAll(".date-tab")].findIndex(t => t.classList.contains("active")));
-  check("a Næstu leikir match still opens its day", String(activeTab) === link && same(await upcoming(d), expected), `tab ${activeTab}, link ${link}`);
+  const firstId = expected[0];
+  const firstTab = await d.evaluate(id => { const g = upcomingGames.find(x => String(x.id) === id); return [-2, -1, 0, 1, 2].findIndex(o => getDateKey(getDateForOffset(o)) === getGameDateKey(g.date)); }, firstId);
+  const opened = await clickUpcoming(d, firstId);
+  check("a Næstu leikir match still opens its day", firstTab >= 0 && opened.tab === firstTab && opened.card && same(await upcoming(d), expected), short({ firstTab, opened }));
 
   // Kickoff passes: the timer removes it (now 2 s before the 12:30 kickoff)
   await setNow(d, Date.parse(ID.t4.date) - 2000);
@@ -151,7 +179,8 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
   // A menu open in Dómarar dagsins is not disturbed by the refresh
   await setNow(d, Date.parse(ID.t5.date) - 2000);
-  await d.evaluate(() => document.querySelectorAll(".date-tab")[2].click()); await sleep(300);
+  // back to the top: the Næstu leikir click above scrolled to a match card
+  await d.evaluate(() => { document.querySelectorAll(".date-tab")[2].click(); scrollTo(0, 0); }); await sleep(300);
   await d.evaluate(() => document.querySelector("#sidebar-left .sb-referee").click()); await sleep(300);
   await sleep(3000);
   const menuKept = await d.evaluate(() => !document.getElementById("official-menu").hidden);
@@ -159,12 +188,15 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   await d.keyboard.press("Escape");
 
   // Midnight: links follow the new day; showing the tab again refreshes
-  await setNow(d, T0 + DAY - 1000);
-  const lateList = await upcoming(d), lateTabs = await jumpTabs(d);
+  await setNow(d, T0 + DAY - 10000);
+  const lateList = await upcoming(d), lateT9 = await clickUpcoming(d, "t9");
   await setNow(d, T0 + DAY + 5000);
-  const nextList = await upcoming(d), nextTabs = await jumpTabs(d);
-  const idx = (list, tabs, id) => tabs[list.indexOf(id)];
-  check("date change at midnight: the list and its day links move to the new day", same(lateList, upcomingAt(T0 + DAY - 1000)) && same(nextList, upcomingAt(T0 + DAY + 5000)) && idx(lateList, lateTabs, "t9") === "3" && idx(nextList, nextTabs, "t9") === "2" && nextTabs.at(-1) === null, short({ lateList, lateTabs, nextList, nextTabs }));
+  const nextList = await upcoming(d), nextT9 = await clickUpcoming(d, "t9");
+  const lastId = nextList.at(-1), lastOpened = await clickUpcoming(d, lastId);
+  check("date change at midnight: the list and its day links move to the new day (the last match beyond the five tabs still opens its card)",
+    same(lateList, upcomingAt(T0 + DAY - 10000)) && same(nextList, upcomingAt(T0 + DAY + 5000)) && lateT9.tab === 3 && nextT9.tab === 2 && lateT9.card && nextT9.card && lastOpened.tab === -1 && lastOpened.card,
+    short({ lateList, lateT9, nextList, nextT9, lastId, lastOpened }));
+  await d.evaluate(() => document.querySelectorAll(".date-tab")[2].click()); await sleep(300);
 
   // New match data: shows at once
   await setNow(d, NOON);

@@ -232,10 +232,11 @@ const HomeNav = (() => {
       return true;
     },
 
-    // Sjá leikspjald (Dómarar dagsins): bring that match's card into view
-    // and mark it briefly. Found by match id. When the search or a filter
-    // hides the card, the page goes back to the match's day with the
-    // filter that hides it cleared. No reload, no search.
+    // Sjá leikspjald (Dómarar dagsins) and Næstu leikir: bring that match's
+    // card into view and mark it briefly. Found by match id. When the search
+    // or a filter hides the card, the page goes to the match's day with the
+    // filter that hides it cleared – also a day outside the five day tabs
+    // (shown with no tab selected). No reload, no search.
     showCard(gameId) {
       if (!gameId) return false;
 
@@ -246,9 +247,10 @@ const HomeNav = (() => {
         const game = [...upcomingGames, ...allGames].find(g => String(g.id ?? `${g.date}|${g.home}|${g.away}`) === String(gameId));
         if (!game) return false;
 
-        const dayIndex = [...dateTabs].findIndex((tab, index) =>
-          getDateKey(getDateForOffset(index - 2)) === getGameDateKey(game.date));
-        if (dayIndex < 0) return false;
+        // Days from today (Icelandic calendar dates, "YYYY-MM-DD")
+        const dayOffset = Math.round(
+          (Date.parse(getGameDateKey(game.date)) - Date.parse(getDateKey(new Date()))) / 86400000);
+        if (!Number.isFinite(dayOffset)) return false;
 
         searchInput.value = "";
         searchClear.hidden = true;
@@ -257,11 +259,11 @@ const HomeNav = (() => {
         searchBackdrop.hidden = true;
         activeDayBeforeSearch = null;
 
-        selectedDayOffset = dayIndex - 2;
-        dateTabs.forEach((tab, index) => tab.classList.toggle("active", index === dayIndex));
+        selectedDayOffset = dayOffset;
+        dateTabs.forEach((tab, index) => tab.classList.toggle("active", index - 2 === dayOffset));
 
         if (selectedGender !== "all" && game.gender !== selectedGender) selectedGender = "all";
-        if (selectedCompetition !== "all" && cleanCompetitionName(game.competition) !== selectedCompetition) selectedCompetition = "all";
+        if (selectedCompetition !== "all" && !gameInFilterCompetition(game, selectedCompetition)) selectedCompetition = "all";
         if (typeof syncGenderDropdown === "function") syncGenderDropdown();
         if (typeof updateFilterIndicator === "function") updateFilterIndicator();
 

@@ -1458,12 +1458,15 @@ body.v3-home .official-row {
     font-size: 13px;
 }
 
+/* Every role label alike: the card's green, small spaced capitals
+   (DÓMARI, AÐSTOÐARDÓMARI 1, AD1 …). The hierarchy between the
+   officials comes from the names, not from the labels or a box. */
 body.v3-home .official-role {
-    color: var(--v3-text-3);
-    font-size: 12.5px;
-    font-weight: 500;
-    letter-spacing: 0;
-    text-transform: none;
+    color: var(--v3-accent-text);
+    font-size: 11px;
+    font-weight: 650;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
     line-height: 1.35;
 }
 
@@ -1497,15 +1500,10 @@ body.v3-home .official-name {
     letter-spacing: 0;
 }
 
-/* … the main referee a step up: green role (the card's one
-   accent), full-white name, medium weight. */
+/* … the main referee by typography alone: full-white name, about
+   a sixth larger and bolder than the other officials. No box. */
 body.v3-home .official-row.is-referee {
     padding-bottom: 8px;
-}
-
-body.v3-home .official-row.is-referee .official-role {
-    color: var(--v3-accent-text);
-    font-weight: 600;
 }
 
 body.v3-home .official-row.is-referee .official-role::before {
@@ -1514,7 +1512,8 @@ body.v3-home .official-row.is-referee .official-role::before {
 
 body.v3-home .official-row.is-referee .official-name {
     color: var(--v3-text);
-    font-weight: 600;
+    font-size: 17px;
+    font-weight: 650;
 }
 
 body.v3-home .official-link {
@@ -1821,14 +1820,15 @@ body.v3-home .official-row-pending .official-name {
     }
 
     body.v3-home .official-row {
-        grid-template-columns: 172px minmax(0, 1fr);
+        grid-template-columns: 184px minmax(0, 1fr);
         align-items: baseline;
         padding: 10px 0;
     }
 
     body.v3-home .official-role {
-        font-size: 13.5px;
-        font-weight: 550;
+        font-size: 11.5px;
+        font-weight: 700;
+        letter-spacing: 0.1em;
     }
 
     body.v3-home .official-name {
@@ -1839,21 +1839,10 @@ body.v3-home .official-row-pending .official-name {
         overflow-wrap: break-word;
     }
 
-    /* Main referee: soft filled row, green DÓMARI, larger bolder name.
-       The negative margin keeps the role and name columns in line
-       with the rows below. */
+    /* Main referee: same row as the others (no box), larger bolder
+       name (20px / 700 against 17px / 550, about 18% larger) */
     body.v3-home .official-row.is-referee {
-        margin: 0 -16px 8px;
-        padding: 14px 16px;
-        border-radius: 18px;
-        background: var(--v3-surface-2);
-    }
-
-    body.v3-home .official-row.is-referee .official-role {
-        font-size: 11.5px;
-        font-weight: 700;
-        letter-spacing: 0.12em;
-        text-transform: uppercase;
+        padding-bottom: 12px;
     }
 
     body.v3-home .official-row.is-referee .official-name {
@@ -2994,6 +2983,11 @@ body.v3-home .about-meta {
         padding-right: 34px;
     }
 
+    /* Empty field: the × is hidden, so its room goes to the placeholder */
+    body.v3-home .search-box input:placeholder-shown {
+        padding-right: 0;
+    }
+
     body.v3-home .search-clear {
         right: 46px;
         width: 28px;
@@ -3130,7 +3124,7 @@ body.v3-home .about-meta {
     }
 
     body.v3-home .official-role {
-        font-size: 12.5px;
+        font-size: 11px;
         font-variant-numeric: tabular-nums;
         overflow-wrap: anywhere;
     }
@@ -3186,9 +3180,9 @@ body.v3-home .about-meta {
 /* -----------------------------------------------------
    MOBILE REFEREE TEAM
    The referee team is a section of the card in its own
-   right: the centred DÓMARATEYMI heading, the main
-   referee on a soft filled row with a green DÓMARI, the
-   other officials aligned beneath. Every name starts on
+   right: the centred DÓMARATEYMI heading, every role in
+   the same green capitals, the main referee's name larger
+   and bolder, the other officials aligned beneath. Every name starts on
    the same line. Phones only (cards narrower than 640px
    on a ≤ 767px screen).
 ----------------------------------------------------- */
@@ -3211,8 +3205,9 @@ body.v3-home .about-meta {
         }
 
         body.v3-home .official-role {
-            font-size: 12.5px;
-            font-weight: 600;
+            font-size: 10.5px;
+            font-weight: 700;
+            letter-spacing: 0.06em;
         }
 
         body.v3-home .official-name {
@@ -3222,25 +3217,14 @@ body.v3-home .about-meta {
             line-height: 1.3;
         }
 
-        /* Main referee: soft filled row, green DÓMARI in the role
-           column, larger bolder name. The negative margin keeps the
-           name on the same line as the names below. */
+        /* Main referee: same row as the others (no box), larger
+           bolder name (19px / 650 against 16px / 500, about 19% larger) */
         body.v3-home .official-row.is-referee {
-            margin: 0 -10px 6px;
-            padding: 12px 10px;
-            border-radius: 14px;
-            background: var(--v3-surface-2);
-        }
-
-        body.v3-home .official-row.is-referee .official-role {
-            font-size: 10.5px;
-            font-weight: 700;
-            letter-spacing: 0.06em;
-            text-transform: uppercase;
+            padding-bottom: 10px;
         }
 
         body.v3-home .official-row.is-referee .official-name {
-            font-size: 18px;
+            font-size: 19px;
             font-weight: 650;
         }
 

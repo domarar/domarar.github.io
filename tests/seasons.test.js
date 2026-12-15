@@ -18,6 +18,7 @@ const check = (name, ok, detail = "") => { results.push({ name, ok }); console.l
 const short = v => { const s = JSON.stringify(v); return s.length > 180 ? s.slice(0, 177) + "…" : s; };
 
 const ARCHIVE = readData("archive.json");
+const GAMES = readData("games.json");
 const INDEX = readData("standings-index.json");
 const STATS = readData("referee-stats.json");
 const STANDINGS_2026 = readData("standings-2026.json");
@@ -26,14 +27,23 @@ const STANDINGS_2026 = readData("standings-2026.json");
 const SYN_YEAR = "2027";
 const synthetic = ARCHIVE.games
   .filter(g => /Besta deild karla 2026$/.test(g.competition))
-  .map((g, i) => ({ ...g, id: 9000000 + i, date: g.date.replace(/^2026/, SYN_YEAR), competition: g.competition.replace("2026", SYN_YEAR) }));
+  // records carry KSÍ's season since 3.2.4: the copies are season 2027
+  .map((g, i) => ({ ...g, id: 9000000 + i, date: g.date.replace(/^2026/, SYN_YEAR), season: SYN_YEAR, competition: g.competition.replace("2026", SYN_YEAR) }));
+// The simulated 2027 season is the only one: real records of KSÍ season
+// 2027 or later (e.g. Reykjavíkurmót 2027 from December 2026) are left out,
+// and the statistics' default season is what the pipeline sets once a
+// 2027 league exists.
+const realSeason = g => (/^20\d{2}$/.test(String(g.season || "")) ? String(g.season) : String(g.date).slice(0, 4));
 const WORLD_2027 = {
-  "data/archive.json": { ...ARCHIVE, years: [...(ARCHIVE.years || []), 2027], games: [...ARCHIVE.games, ...synthetic] },
-  "data/standings-index.json": { current: SYN_YEAR, seasons: [SYN_YEAR, ...INDEX.seasons] },
+  "data/archive.json": { ...ARCHIVE, years: [...(ARCHIVE.years || []), 2027], games: [...ARCHIVE.games.filter(g => realSeason(g) < SYN_YEAR), ...synthetic] },
+  "data/games.json": { ...GAMES, games: (GAMES.games || []).filter(g => realSeason(g) < SYN_YEAR) },
+  "data/standings-index.json": { current: SYN_YEAR, seasons: [SYN_YEAR, ...INDEX.seasons.filter(y => y < SYN_YEAR)] },
   "data/standings-2027.json": STANDINGS_2026, // stands in for the 2027 table (selector test only)
-  "data/referee-stats.json": { ...STATS, seasons: { ...STATS.seasons, [SYN_YEAR]: STATS.seasons["2026"] } },
+  "data/referee-stats.json": { ...STATS, defaultSeason: SYN_YEAR, seasons: { ...STATS.seasons, [SYN_YEAR]: STATS.seasons["2026"] } },
 };
 const FAKE_NOW = Date.parse("2027-11-01T12:00:00Z");
+// The seasons before the simulated one (the real index may already list 2027).
+const PRIOR_SEASONS = INDEX.seasons.filter(y => y < SYN_YEAR);
 
 (async () => {
   const browser = await puppeteer.launch({ executablePath: CHROME_PATH, headless: "new", protocolTimeout: 120000 });
@@ -112,7 +122,7 @@ const FAKE_NOW = Date.parse("2027-11-01T12:00:00Z");
 
   // standings
   const menu = await standingsMenu(p);
-  check("2027: standings selector adds the new season first and opens it", menu.seasons[0] === SYN_YEAR && menu.active === SYN_YEAR && menu.seasons.slice(1).join(",") === INDEX.seasons.join(","), menu.seasons.join(","));
+  check("2027: standings selector adds the new season first and opens it", menu.seasons[0] === SYN_YEAR && menu.active === SYN_YEAR && menu.seasons.slice(1).join(",") === PRIOR_SEASONS.join(","), menu.seasons.join(","));
   await p.evaluate(() => closeStandingsMenu()); await sleep(300);
 
   // a referee who has games in 2027 and in earlier seasons
@@ -164,7 +174,7 @@ const FAKE_NOW = Date.parse("2027-11-01T12:00:00Z");
       };
     }, referee);
     const p27 = await profile();
-    check("2027: referee profile offers the new season first, then every earlier season", p27.pills.join() === [SYN_YEAR, ...INDEX.seasons, "all"].join() && p27.options.join() === p27.pills.join(), p27.pills.join(","));
+    check("2027: referee profile offers the new season first, then every earlier season", p27.pills.join() === [SYN_YEAR, ...PRIOR_SEASONS, "all"].join() && p27.options.join() === p27.pills.join(), p27.pills.join(","));
     check("2027: profile opens on the new season with its games", p27.active === SYN_YEAR && p27.total === p27.expected && p27.total > 0, `${p27.total}/${p27.expected}`);
     check("2027: share card names the selected season", p27.share === `Tímabilið ${SYN_YEAR}`, p27.share);
     await p.evaluate(() => document.querySelector('.rp-season[data-profile-season="2025"]').click()); await sleep(1200);

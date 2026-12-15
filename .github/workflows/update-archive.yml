@@ -91,7 +91,7 @@ jobs:
                   awayScore
                   facilityName
                   season
-                  competition { name category gender competitionType season }
+                  competition { id name category gender competitionType season }
                   homeTeam { name logo }
                   awayTeam { name logo }
                 }
@@ -221,6 +221,7 @@ jobs:
                   "season": api_season(match),
                   "description": match.get("matchDescription"),
                   "competition": competition.get("name"),
+                  "competitionId": competition.get("id"),
                   "gender": competition.get("gender"),
                   "competitionType": competition.get("competitionType"),
                   "home": home_team.get("name"),

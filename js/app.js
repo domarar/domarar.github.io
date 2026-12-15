@@ -23,6 +23,48 @@ const genderDropdownOptions =
     document.querySelectorAll(".gender-dropdown-option");
 
 // =====================================
+// SEARCH PLACEHOLDER
+// The full wording where it fits (desktop, tablet); on phones the
+// longest variant that fits the field, so it is never cut off. The
+// field's aria-label keeps the full wording. The font stays at 16px
+// (iOS zooms into smaller inputs).
+// =====================================
+
+const SEARCH_PLACEHOLDERS = [
+    "Leita að dómara, liði, keppni eða eftirlitsmanni…",
+    "Dómari, lið, keppni eða eftirlitsmaður…",
+    "Dómari, lið, keppni, eftirlitsmaður…",
+    "Dómari, lið eða eftirlitsmaður…",
+    "Dómari, lið, eftirlitsmaður…",
+    "Dómari, lið, keppni…",
+    "Dómari, lið…",
+    "Leita…"
+];
+
+function fitSearchPlaceholder() {
+    if (!searchInput) return;
+
+    const style = getComputedStyle(searchInput, "::placeholder");
+    const field = getComputedStyle(searchInput);
+    const room = searchInput.clientWidth -
+        parseFloat(field.paddingLeft) - parseFloat(field.paddingRight) - 2;
+
+    if (!(room > 0)) return;
+
+    const context = (fitSearchPlaceholder.canvas ||= document.createElement("canvas")).getContext("2d");
+    context.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+
+    const text = SEARCH_PLACEHOLDERS.find(item => context.measureText(item).width <= room) ||
+        SEARCH_PLACEHOLDERS[SEARCH_PLACEHOLDERS.length - 1];
+
+    if (searchInput.placeholder !== text) searchInput.placeholder = text;
+}
+
+fitSearchPlaceholder();
+window.addEventListener("resize", fitSearchPlaceholder);
+document.fonts?.ready.then(fitSearchPlaceholder);
+
+// =====================================
 // APP STATE
 // =====================================
 
@@ -942,13 +984,6 @@ return (
     officials.includes(search)
 );
     })
-.filter(game => {
-    if (selectedGender === "all") {
-        return true;
-    }
-
-    return game.gender === selectedGender;
-})
     .sort((firstGame, secondGame) => {
     const firstDate = new Date(firstGame.date);
     const secondDate = new Date(secondGame.date);
@@ -978,15 +1013,26 @@ return (
 });
 
 // -----------------------------------------
-// COMPETITION FILTER (day view only)
+// FILTERS ("Allir leikir": gender, competition)
+// The same filter for the day view and the search results: in a
+// search it works on every matching game (all seasons), so the
+// counts, Næstu leikir and the season groups follow it.
 // -----------------------------------------
 const isDayView = !search && !forcedGame;
+const isSearchView = Boolean(search) && !forcedGame;
 
-if (isDayView) {
+// What the filter counts: the search matches, else the selected day
+searchFilterGames = isSearchView ? gamesForDay : null;
+
+if (!forcedGame && selectedGender !== "all") {
+    gamesForDay = gamesForDay.filter(game => game.gender === selectedGender);
+}
+
+if (isDayView || isSearchView) {
     const competitionCounts = new Map();
 
     gamesForDay.forEach(game => {
-        const name = cleanCompetitionName(game.competition);
+        const name = filterCompetitionName(game);
         competitionCounts.set(name, (competitionCounts.get(name) || 0) + 1);
     });
 
@@ -999,12 +1045,13 @@ if (isDayView) {
         competitionCounts.set(selectedCompetition, 0);
     }
 
-    renderCompetitionFilter(competitionCounts, gamesForDay.length);
+    if (isDayView) renderCompetitionFilter(competitionCounts, gamesForDay.length);
+    else renderCompetitionFilter(new Map(), 0);
     dayFilterCompetitions = competitionCounts;
 
     if (selectedCompetition !== "all") {
         gamesForDay = gamesForDay.filter(game =>
-            cleanCompetitionName(game.competition) === selectedCompetition
+            gameInFilterCompetition(game, selectedCompetition)
         );
     }
 } else {
@@ -1014,11 +1061,18 @@ if (isDayView) {
 
  if (gamesForDay.length === 0) {
     gamesContainer.innerHTML = search
-        ? `
+        ? (searchFilterGames?.length
+            // Matches exist, the filter hides them: keep the filter to clear it
+            ? createSearchHeader(0) + `
+                <p class="loading-message">
+                    Engir leikir í leitarniðurstöðunum passa við síuna.
+                </p>
+            `
+            : `
             <p class="loading-message">
                 Engar niðurstöður fundust.
             </p>
-        `
+        `)
         : createDayHeader(selectedDate, 0) +
           createEmptyDayState(selectedDateKey);
 
@@ -1143,6 +1197,7 @@ const profileSection = matchedProfile
         .join("");
 
     gamesContainer.innerHTML =
+    createSearchHeader(gamesForDay.length) +
     profileSection +
     upcomingSection +
     yearSections;
@@ -1306,7 +1361,10 @@ function formatGameCount(count) {
 
 function getSelectedDayLabel() {
     const tab = dateTabs[selectedDayOffset + 2];
-    return tab?.querySelector("strong")?.textContent.trim() || "";
+    if (tab) return tab.querySelector("strong")?.textContent.trim() || "";
+
+    // A day outside the five tabs (opened from Næstu leikir): its weekday
+    return icelandicWeekdaysShort[getDateForOffset(selectedDayOffset).getUTCDay()] || "";
 }
 
 // "lau. 12. des." → "Laugardagur 12. des." (phone day heading)
@@ -1356,9 +1414,51 @@ function createDayHeader(selectedDate, count) {
 // Hidden on phones (css/v3.css), where the filter sheet is used.
 // =====================================
 
-// Competitions on the selected day (after the gender filter), with counts.
-// Set by renderGamesForSelectedDay; null outside the day view.
+// Competitions on the selected day – or in the search results – after
+// the gender filter, with counts. Set by renderGamesForSelectedDay; null
+// when no filter applies (a single forced match).
 let dayFilterCompetitions = null;
+
+// Every game matching the current search (before the filters), across
+// all seasons; null outside a search. Set by renderGamesForSelectedDay.
+let searchFilterGames = null;
+
+// The games the filter (dropdown and phone sheet) counts and offers
+function getFilterScopeGames() {
+    return searchFilterGames || getSelectedDayGames();
+}
+
+// A game's competition in the filter. The day view lists each stage
+// as KSÍ names it ("Besta deild karla - Efri hluti"); search results
+// span many seasons, so there every stage is one competition, as on
+// the referee profiles ("Besta deild karla", "Mjólkurbikar karla",
+// "Reykjavíkurmót karla").
+function filterCompetitionName(game) {
+    return searchFilterGames && typeof profileCompetitionName === "function"
+        ? profileCompetitionName(game.competition)
+        : cleanCompetitionName(game.competition);
+}
+
+function gameInFilterCompetition(game, competition) {
+    return competition === "all" ||
+        filterCompetitionName(game) === competition ||
+        // a stage chosen in the day view, kept into a search
+        cleanCompetitionName(game.competition) === competition;
+}
+
+// Search results: the day heading's row, with the same filter on the right
+function createSearchHeader(count) {
+    return `
+        <div class="day-header search-results-header">
+            <h2 class="day-title">
+                <span class="day-title-label">Leitarniðurstöður</span>
+            </h2>
+            <span class="day-count">${formatGameCount(count)}</span>
+            <p class="day-subline">${formatGameCount(count)}</p>
+            ${createDayFilter()}
+        </div>
+    `;
+}
 
 function getDayFilterLabel() {
     const gender = genderChoices.find(choice => choice.value === selectedGender);
@@ -1377,7 +1477,7 @@ function createDayFilter() {
 
     // Nothing to filter on a day without games (unless a filter is on,
     // so it can still be cleared here).
-    if (!active && getSelectedDayGames().length === 0) return "";
+    if (!active && getFilterScopeGames().length === 0) return "";
 
     const competitions = [...dayFilterCompetitions.keys()].sort((a, b) =>
         getCompetitionPriority(a) - getCompetitionPriority(b) ||
@@ -1439,7 +1539,7 @@ function createDayFilter() {
                 <p class="day-filter-heading">Kyn</p>
                 ${genderOptions}
                 ${competitions.length
-                    ? `<p class="day-filter-heading">Keppnir ${selectedGender === "all" ? "dagsins" : `dagsins · ${selectedGender === "Male" ? "karlar" : "konur"}`}</p>
+                    ? `<p class="day-filter-heading">${searchFilterGames ? "Keppnir" : "Keppnir dagsins"}${selectedGender === "all" ? "" : ` · ${selectedGender === "Male" ? "karlar" : "konur"}`}</p>
                        <div class="day-filter-competitions">${competitionOptions}</div>`
                     : ""}
             </div>
@@ -1706,12 +1806,11 @@ function getSelectedDayGames() {
 }
 
 function getFilterSheetCompetitions() {
-    // Competitions in the current fixtures window (games.json)
-    // plus anything on the selected day.
+    // In a search: the competitions in the results (all seasons).
+    // Otherwise the competitions in the current fixtures window
+    // (games.json) plus anything on the selected day.
     const names = new Set(
-        [...upcomingGames, ...getSelectedDayGames()].map(game =>
-            cleanCompetitionName(game.competition)
-        )
+        (searchFilterGames || [...upcomingGames, ...getSelectedDayGames()]).map(filterCompetitionName)
     );
 
     if (selectedCompetition !== "all") {
@@ -1725,12 +1824,10 @@ function getFilterSheetCompetitions() {
 }
 
 function countGamesFor(gender, competition) {
-    return getSelectedDayGames()
+    return getFilterScopeGames()
         .filter(game => gender === "all" || game.gender === gender)
-        .filter(game =>
-            competition === "all" ||
-            cleanCompetitionName(game.competition) === competition
-        ).length;
+        .filter(game => gameInFilterCompetition(game, competition))
+        .length;
 }
 
 function renderFilterSheet() {
@@ -1789,7 +1886,9 @@ function renderFilterSheet() {
             <section class="sheet-section">
                 <h3 class="sheet-section-title">
                     Keppni
-                    <span>${escapeHtml(getSelectedDayLabel())} · ${formatIcelandicDate(getDateForOffset(selectedDayOffset).toISOString())}</span>
+                    <span>${searchFilterGames
+                        ? "Leitarniðurstöður"
+                        : `${escapeHtml(getSelectedDayLabel())} · ${formatIcelandicDate(getDateForOffset(selectedDayOffset).toISOString())}`}</span>
                 </h3>
                 ${
                     competitions.length
@@ -2053,6 +2152,9 @@ function moveActiveDayIndicator() {
         tab.classList.contains("active")
     );
 
+    // No tab selected (a day outside the five tabs): no highlight
+    activeDayIndicator.style.opacity = activeTab ? "" : "0";
+
     if (!activeTab) return;
 
     activeDayIndicator.style.width =
@@ -2165,8 +2267,11 @@ gamesContainer.addEventListener("touchend", event => {
         newOffset += 1;
     }
 
-    // Stay within visible five-day range.
-    if (newOffset < -2 || newOffset > 2) {
+    // Stay within visible five-day range. From a day outside it (opened
+    // from Næstu leikir) a swipe returns to the nearest tab.
+    if (selectedDayOffset < -2 || selectedDayOffset > 2) {
+        newOffset = Math.max(-2, Math.min(2, selectedDayOffset));
+    } else if (newOffset < -2 || newOffset > 2) {
         return;
     }
 

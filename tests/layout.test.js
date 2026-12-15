@@ -150,9 +150,12 @@ const dayTitle = /^Dómarar (dagsins|á morgun|gærdagsins|\S+dags)$/;
 
   // ================= left column behaviour =================
   await resize(t, 1600);
+  // 3.2.5: the left column shows today's referees whatever day is selected
+  const leftPanel = () => t.$eval("#sidebar-left .sb-panel-day", e => e.textContent.replace(/\s+/g, " ").trim());
+  const leftToday = await leftPanel();
   await t.evaluate(() => document.querySelectorAll(".date-tab")[3].click()); await sleep(400);
-  const tomorrow = await t.$eval("#sidebar-left .sb-panel-title", e => e.textContent.trim());
-  check("left column follows the selected day", tomorrow === "Dómarar á morgun", tomorrow);
+  const leftTomorrow = await leftPanel();
+  check("left column stays on today's referees when another day is selected", leftTomorrow === leftToday && /^Dómarar dagsins/.test(leftTomorrow), short([leftToday, leftTomorrow]));
   await t.evaluate(() => document.querySelectorAll(".date-tab")[2].click()); await sleep(400);
   const day = await t.evaluate(() => ({
     refs: document.querySelectorAll("#sidebar-left .sb-referee").length,

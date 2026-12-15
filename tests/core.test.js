@@ -174,10 +174,13 @@ const SIM = simJson();
   // and the standings and competition panels left the sidebar (intentional).
   check("sidebar: 'Dómarar dagsins' lists referees in kickoff order", sidebar.title === "Dómarar dagsins" && sidebar.chronological, JSON.stringify(sidebar));
   check("sidebar: no match count, standings table or competition picker", sidebar.removed && !sidebar.panels.some(t => /Staðan|Keppnir/.test(t)), sidebar.panels.join(" | "));
+  // 3.2.5: Dómarar dagsins is always today, whatever day tab is selected
+  const dayPanel = () => p.$eval(".sb-panel-day", e => e.textContent.replace(/\s+/g, " ").trim());
+  const todayPanel = await dayPanel();
   await p.evaluate(() => document.querySelectorAll(".date-tab")[3].click()); await sleep(300);
-  const tomorrowTitle = await p.$eval(".sb-panel-day .sb-panel-title", e => e.textContent.trim());
+  const tomorrowPanel = await dayPanel();
   await p.evaluate(() => document.querySelectorAll(".date-tab")[2].click()); await sleep(300);
-  check("sidebar: heading follows the selected day", tomorrowTitle === "Dómarar á morgun", tomorrowTitle);
+  check("sidebar: Dómarar dagsins stays on today when another day is selected", tomorrowPanel === todayPanel && /^Dómarar dagsins/.test(tomorrowPanel), JSON.stringify([todayPanel, tomorrowPanel]).slice(0, 300));
   const mainRefs = await p.$$eval(".fixture-card .official-row.is-referee", e => e.length);
   check("Dómarar dagsins lists every main referee", sidebar.refs === mainRefs, `${sidebar.refs} vs ${mainRefs}`);
 
@@ -291,9 +294,11 @@ const SIM = simJson();
         referee: full.every(c => {
           const ref = c.querySelector(".official-row.is-referee"), other = c.querySelector(".official-row:not(.is-referee)");
           const cs = e => getComputedStyle(e);
-          return cs(ref).backgroundColor !== "rgba(0, 0, 0, 0)" &&
+          // 3.2.5: no filled row – the hierarchy is typographic; every
+          // role label in the same green capitals
+          return cs(ref).backgroundColor === "rgba(0, 0, 0, 0)" &&
             parseFloat(cs(ref.querySelector(".official-name")).fontSize) > parseFloat(cs(other.querySelector(".official-name")).fontSize) &&
-            cs(ref.querySelector(".official-role")).color !== cs(other.querySelector(".official-role")).color &&
+            cs(ref.querySelector(".official-role")).color === cs(other.querySelector(".official-role")).color &&
             /^DÓMARI$/.test(ref.querySelector(".official-role").innerText.trim());
         }),
         truncated: [...document.querySelectorAll(".fixture-card .official-name")].filter(n => n.scrollWidth > n.clientWidth + 1 || getComputedStyle(n).textOverflow === "ellipsis").map(n => n.textContent.trim()),
@@ -303,7 +308,7 @@ const SIM = simJson();
     check("desktop card: date/time left, competition centre, venue right", exp.meta);
     check("desktop card: no referee pictures on match cards", exp.noPictures);
     check("desktop card: every official's name starts on the same line", exp.aligned, `${exp.cards} cards`);
-    check("desktop card: main referee on a filled row, green DÓMARI, larger name", exp.referee);
+    check("desktop card: main referee without a box, green DÓMARI like every role, larger name", exp.referee);
     check("desktop card: long names wrap, never truncated", exp.truncated.length === 0, exp.truncated.join(", ") || "none");
     await x.close();
   }
@@ -364,8 +369,9 @@ const SIM = simJson();
     check("desktop card: officials in role–name rows", cardInfo.rowsOk, `${cardInfo.cards} cards`);
     check("desktop card: no referee name wraps at 1440px", cardInfo.wrapped.length === 0, cardInfo.wrapped.join(", ") || "all single-line");
     check("desktop card: stacked team centred under the match", cardInfo.stackedCentred);
-    check("desktop card: full role names", cardInfo.fullRoles.includes("Aðstoðardómari 1") && !cardInfo.fullRoles.includes("AD1"), cardInfo.fullRoles.join(", "));
-    check("desktop card: main referee distinguishable", cardInfo.refRoleColor !== cardInfo.otherRoleColor && cardInfo.refNameWeight > cardInfo.otherNameWeight,
+    // 3.2.5: role labels are shown in capitals (text-transform), so compare case-insensitively
+    check("desktop card: full role names", cardInfo.fullRoles.some(r => r.toLowerCase() === "aðstoðardómari 1") && !cardInfo.fullRoles.some(r => r.toLowerCase() === "ad1"), cardInfo.fullRoles.join(", "));
+    check("desktop card: main referee distinguishable (by its name: larger, bolder; role labels alike)", cardInfo.refRoleColor === cardInfo.otherRoleColor && cardInfo.refNameWeight > cardInfo.otherNameWeight,
       `role ${cardInfo.refRoleColor} vs ${cardInfo.otherRoleColor}, weight ${cardInfo.refNameWeight} vs ${cardInfo.otherNameWeight}`);
     // Softer hierarchy (this round): other officials use the secondary text colour on purpose;
     // their readability is covered by the contrast check below (otherName ≥ 4.5:1).
@@ -426,7 +432,7 @@ const SIM = simJson();
         filterLabel: document.querySelector("#filter-toggle").getAttribute("aria-label"),
         controlsHidden: getComputedStyle(document.querySelector(".top-controls-row")).display === "none" && getComputedStyle(document.querySelector(".competition-filter")).display === "none",
         footerHidden: !document.querySelector(".site-footer") || getComputedStyle(document.querySelector(".site-footer")).display === "none",
-        aboutHasFooterInfo: /Útgáfa 3\.2\.4/.test(document.querySelector(".about-content").textContent) && /KSÍ/.test(document.querySelector(".about-content").textContent),
+        aboutHasFooterInfo: /Útgáfa 3\.2\.5/.test(document.querySelector(".about-content").textContent) && /KSÍ/.test(document.querySelector(".about-content").textContent),
         indicator: document.querySelector("#filter-toggle").classList.contains("is-active"),
         cards: document.querySelectorAll(".fixture-card").length,
       };

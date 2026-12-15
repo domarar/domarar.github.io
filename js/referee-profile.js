@@ -861,6 +861,9 @@ function profileCompetitionName(name = "") {
     return label || String(name || "").trim();
 }
 
+// Set by each profile render: the person, season and games behind Keppnir
+let rpCompetitionContext = null;
+
 async function renderRefereeProfileV2(refereeName, selectedSeason) {
     // Seasons come from the data, so make sure every season is loaded.
     if (typeof loadArchives === "function") {
@@ -1362,15 +1365,17 @@ const rpCompetitionRows = counts => {
             .map(([role, count]) => `${rpShortRole(role)} ${count}`)
             .join(" · ");
 
+        // The row opens its matches (Leikjasaga, js/match-history.js)
         return `
-            <div class="rp-comp-row">
-                <div class="rp-comp-main">
+            <button type="button" class="rp-comp-row is-clickable" data-rp-competition="${escapeHtml(competition)}" aria-haspopup="dialog" aria-label="${escapeHtml(`${competition}: ${data.total} ${data.total === 1 ? "leikur" : "leikir"} – sýna leiki`)}">
+                <span class="rp-comp-main">
                     <span class="rp-comp-name">${competition}</span>
                     <span class="rp-comp-roles">${roles}</span>
-                </div>
+                </span>
                 <span class="rp-comp-bar" aria-hidden="true"><span style="width:${Math.max(4, Math.round((data.total / max) * 100))}%"></span></span>
                 <strong class="rp-comp-count">${data.total}</strong>
-            </div>
+                <span class="v3-chevron is-inline is-right rp-comp-chevron" aria-hidden="true"></span>
+            </button>
         `;
     }).join("");
 };
@@ -1436,6 +1441,17 @@ if (typeof ProfileFacts !== "undefined") {
 const rpFactsHtml = typeof ProfileFacts !== "undefined"
     ? ProfileFacts.render(ProfileFacts.compute(refereeName, selectedRefereeGames, rpReportsById))
     : "";
+
+// Keppnir → Leikjasaga: the same games and grouping as the counts above
+// (selectedRefereeGames by profileCompetitionName), every role.
+rpCompetitionContext = {
+    name: refereeName,
+    season: selectedSeason,
+    games: selectedRefereeGames,
+    roleLabel: game => (game.officials || [])
+        .filter(official => official.name === refereeName)
+        .map(official => rpShortRole(profileRoleName(official.role))),
+};
 
 const rpFifaLabel =
     profile.fifaRole === "referee" ? "FIFA dómari"
@@ -1784,6 +1800,11 @@ rpEventsSection?.addEventListener("click", event => {
     }
 });
 
+gamesContainer.querySelector(".rp-competitions")?.addEventListener("click", event => {
+    const row = event.target.closest("[data-rp-competition]");
+    if (row) ProfileCompetitionHistory.open(row.dataset.rpCompetition, row);
+});
+
 gamesContainer.querySelector(".referee-profile-card-v2")?.focus?.({ preventScroll: true });
 
 const shareButton =
@@ -1867,3 +1888,130 @@ document.addEventListener("keydown", event => {
 
     back?.click();
 });
+
+
+// =====================================================
+// Keppnir → Leikjasaga
+//
+// A competition row opens the official's matches in that competition for
+// the selected season (or Öll tímabil): the profile's own games, grouped
+// by profileCompetitionName as the counts are, every role (Dómari, AD,
+// 4. dómari, Eftirlitsmaður, …), newest first, in the Leikjasaga design
+// (js/match-history.js). The list is as long as the row's count.
+//
+// The panel has its own history entry on top of the profile's (the same
+// view for js/home-nav.js), so browser back and swipe-back close only the
+// panel. A score opens Leikskýrsla on top; closing it leaves the panel –
+// competition, season and scroll – and the profile under it as they were.
+// =====================================================
+const ProfileCompetitionHistory = (() => {
+    let root = null;
+    let current = null;   // { competition, context, pushed, returnFocus }
+
+    function ensureRoot() {
+        if (root?.isConnected) return root;
+        root = document.createElement("div");
+        root.className = "stats-history profile-history";
+        root.id = "profileHistory";
+        root.hidden = true;
+        document.body.appendChild(root);
+        return root;
+    }
+
+    function matchesFor(competition, context) {
+        return context.games
+            .filter(game => profileCompetitionName(game.competition) === competition)
+            .slice()
+            .sort(MatchHistory.byDateDesc);
+    }
+
+    function render(competition, context) {
+        const games = matchesFor(competition, context);
+        const allSeasons = context.season === "all";
+        const years = new Set(games.map(game => String(game.date).slice(0, 4)));
+        const withYear = allSeasons || years.size > 1;
+
+        const rows = games.map(game => {
+            // The stage or group when it is more than the competition's name
+            const stage = cleanCompetitionName(game.competition);
+            const tags = [
+                ...(stage && stage !== competition ? [{ text: stage }] : []),
+                ...[...new Set(context.roleLabel(game))].map(text => ({ text, role: true })),
+            ];
+            return MatchHistory.rowHtml(game, { tags, withYear });
+        }).join("");
+
+        return MatchHistory.panelHtml({
+            title: competition,
+            context: `${context.name} · ${allSeasons ? "Öll tímabil" : context.season}`,
+            count: games.length,
+            body: games.length ? `<ol class="sh-list">${rows}</ol>` : `<p class="sh-empty">Engir leikir fundust.</p>`,
+            titleId: "profileHistoryTitle",
+        });
+    }
+
+    function open(competition, trigger) {
+        const context = rpCompetitionContext;
+        if (!context || !competition) return;
+
+        const panel = ensureRoot();
+        current = { competition, context, pushed: false, returnFocus: trigger || document.activeElement };
+        panel.innerHTML = render(competition, context);
+        panel.hidden = false;
+        document.body.classList.add("modal-open");
+
+        history.pushState({ ...(history.state || {}), profileCompetition: competition }, "");
+        current.pushed = true;
+
+        panel.querySelector(".sh-back")?.focus({ preventScroll: true });
+    }
+
+    function close() {
+        if (!current) return;
+        const target = current.returnFocus;
+        current = null;
+        root.hidden = true;
+        root.innerHTML = "";
+        document.body.classList.remove("modal-open");
+        if (target?.isConnected) target.focus({ preventScroll: true });
+    }
+
+    // Til baka, Escape and the backdrop: back through the panel's entry
+    function requestClose() {
+        if (!current) return;
+        if (current.pushed && history.state?.profileCompetition === current.competition) {
+            history.back();
+            return;
+        }
+        close();
+    }
+
+    document.addEventListener("click", event => {
+        if (current && event.target.closest("#profileHistory [data-sh-close]")) requestClose();
+    });
+
+    // Capture: before the profile's own Escape (which would close the
+    // profile); an open Leikskýrsla closes first (js/match-report.js).
+    document.addEventListener("keydown", event => {
+        if (event.key !== "Escape" || !current || event.defaultPrevented) return;
+        if (window.MatchReport?.isOpen?.()) return;
+        event.preventDefault();
+        event.stopPropagation();
+        requestClose();
+    }, true);
+
+    window.addEventListener("popstate", () => {
+        if (!current) return;
+        // Back with a report open over the panel: the report closes, the
+        // panel stays with its entry put back.
+        if (window.MatchReport?.isOpen?.()) {
+            window.MatchReport.close();
+            history.pushState({ ...(history.state || {}), profileCompetition: current.competition }, "");
+            return;
+        }
+        if (history.state?.profileCompetition !== current.competition) close();
+    });
+
+    return { open, close, isOpen: () => Boolean(current) };
+})();
+

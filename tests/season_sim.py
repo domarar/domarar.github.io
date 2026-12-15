@@ -26,8 +26,9 @@ from pathlib import Path
 REPO = Path(sys.argv[1]).resolve()
 WORK = Path(sys.argv[2]).resolve()
 DATA = REPO / "data"
-SCRIPTS = ("ksi_competitions.py", "build_referee_stats.py", "generate_standings.py")
+SCRIPTS = ("ksi_competitions.py", "build_referee_stats.py", "generate_standings.py", "fetch_competition_teams.py")
 
+sys.dont_write_bytecode = True  # no __pycache__ in the repository
 sys.path.insert(0, str(REPO))
 import ksi_competitions as kc  # noqa: E402
 
@@ -153,11 +154,18 @@ committed_stats = load(DATA / "referee-stats.json")
 reports_dir = WORK / "extra-reports"
 reports_dir.mkdir(parents=True, exist_ok=True)
 
-base = build_stats(production_games, reports_dir)
+full = build_stats(production_games, reports_dir)
 check("stats: production data rebuilt with the new code = committed referee-stats.json",
-      {k: v for k, v in base.items() if k != "defaultSeason"} == {k: v for k, v in committed_stats.items() if k != "defaultSeason"})
-check("stats: default season on production data is 2026", base["defaultSeason"] == "2026", base["defaultSeason"])
-check("stats: production data has no 2027 season yet", "2027" not in base["seasons"], list(base["seasons"]))
+      {k: v for k, v in full.items() if k != "defaultSeason"} == {k: v for k, v in committed_stats.items() if k != "defaultSeason"})
+check("stats: default season on production data = the committed one",
+      full["defaultSeason"] == committed_stats.get("defaultSeason", full["defaultSeason"]), (full["defaultSeason"], committed_stats.get("defaultSeason")))
+
+# The scenarios simulate season 2027 themselves: real records of KSÍ season
+# 2027 or later (Reykjavíkurmót 2027 from 15 December 2026 on) are set aside,
+# so the checks do not depend on how far the real season has got.
+production_games = [g for g in production_games if kc.game_season(g) < "2027"]
+base = build_stats(production_games, reports_dir)
+check("simulation base: seasons up to 2026, default 2026", "2027" not in base["seasons"] and base["defaultSeason"] == "2026", (list(base["seasons"]), base["defaultSeason"]))
 
 # Scenario A: tonight's match played (with report), B group not yet played, women's match played
 dump(reports_dir / "990001.json", REPORT_G1)
@@ -256,9 +264,13 @@ for record in production_games:
         shutil.copy(report, std / "data" / "match-reports" / report.name)
 
 archive_2026 = load(DATA / "archive-2026.json")
-archive_2026["games"] += [G1, G3]                       # split by date, as the archive workflow does
+archive_2026["games"] = [g for g in archive_2026["games"] if kc.game_season(g) < "2027"] + [G1, G3]                       # split by date, as the archive workflow does
 dump(std / "data" / "archive-2026.json", archive_2026)
 dump(std / "data" / "archive-2027.json", {"year": 2027, "games": [G2_played]})
+current = load(DATA / "games.json")
+current["games"] = [g for g in current.get("games", []) if kc.game_season(g) < "2027"]
+dump(std / "data" / "games.json", current)
+(std / "data" / "standings-2027.json").unlink(missing_ok=True)
 combined = {**production_archive, "games": scenario_b}
 dump(std / "data" / "archive.json", combined)
 
@@ -277,6 +289,21 @@ check("standings: seasons found in the split archive files = 2026 2027", seasons
     "sys.argv = sys.argv[1:]\n"
     "runpy.run_path(sys.argv[0], run_name='__main__')\n",
     encoding="utf-8")
+# Official team lists (fetch_competition_teams.py): the A group's five
+# teams, the women's A group's four. A 2026 list naming only teams that have
+# played must change nothing. Real lists in data/ are replaced.
+for path in (std / "data").glob("standings-teams-*.json"):
+    path.unlink()
+A_TEAMS = ["Fjölnir", "Fram", "Leiknir R.", "Víkingur R.", "Þróttur R."]
+dump(std / "data" / "standings-teams-2027.json", {"season": "2027", "competitions": {
+    "11": {"competition": G1["competition"], "gender": "Male", "teams": A_TEAMS},
+    "12": {"competition": G3["competition"], "gender": "Female", "teams": ["Fram", "Fylkir", "KR", "Víkingur R."]},
+}})
+committed_2026_pre = load(DATA / "standings-2026.json")
+dump(std / "data" / "standings-teams-2026.json", {"season": "2026", "competitions": {
+    "21": {"competition": "Besta deild karla", "gender": "Male",
+           "teams": [row["team"] for row in reversed(committed_2026_pre["Besta deild karla"])]},
+}})
 for season in seasons_out:
     run(["run_at.py", "generate_standings.py", season], std)
 
@@ -289,6 +316,17 @@ check("standings 2027: clean group names, no year",
 group_a = {row["team"]: row for row in standings_2027.get("Reykjavíkurmót karla – A riðill", [])}
 check("standings 2027: the December match is in the A group table (Fram 2–1 Fjölnir)",
       group_a.get("Fram", {}).get("points") == 3 and group_a.get("Fjölnir", {}).get("played") == 1, group_a)
+rows_a = standings_2027.get("Reykjavíkurmót karla – A riðill", [])
+check("standings 2027: every listed team in the A group, the three that have not played at zero",
+      [r["team"] for r in rows_a] == ["Fram", "Leiknir R.", "Víkingur R.", "Þróttur R.", "Fjölnir"]
+      and all(r["played"] == r["won"] == r["drawn"] == r["lost"] == r["goalsFor"] == r["goalsAgainst"] == r["points"] == 0
+              for r in rows_a if r["team"] in ("Leiknir R.", "Víkingur R.", "Þróttur R.")),
+      [(r["position"], r["team"], r["played"], r["points"]) for r in rows_a])
+check("standings 2027: positions 1–5, a loss (goal difference −1) below the teams at zero",
+      [r["position"] for r in rows_a] == [1, 2, 3, 4, 5] and rows_a[-1]["team"] == "Fjölnir", [r["team"] for r in rows_a])
+women_a = {row["team"]: row for row in standings_2027.get("Reykjavíkurmót kvenna – A riðill", [])}
+check("standings 2027: the women's A group has its own four teams (lists never mix groups)",
+      sorted(women_a) == ["Fram", "Fylkir", "KR", "Víkingur R."] and women_a["KR"]["points"] == 3, sorted(women_a))
 group_b = {row["team"]: row for row in standings_2027.get("Reykjavíkurmót karla – B riðill", [])}
 check("standings 2027: the misnamed January B group is in 2027",
       group_b.get("Valur", {}).get("points") == 1, group_b)
@@ -297,6 +335,81 @@ index = load(std / "data" / "standings-index.json")
 check("standings index: current stays 2026, 2027 selectable",
       index.get("current") == "2026" and index.get("seasons", [])[:2] == ["2027", "2026"], index)
 check("standings.json is the current (2026) season", load(std / "data" / "standings.json") == committed_2026)
+
+# fetch_competition_teams.py, offline (KSÍ replaced by a fake): ids from the
+# season's matches, cached lists not fetched again, knockout stages and lists
+# that do not contain the known fixtures' teams left out.
+import fetch_competition_teams as fct  # noqa: E402
+ft = WORK / "fetch"
+shutil.rmtree(ft, ignore_errors=True)
+(ft / "data").mkdir(parents=True)
+KO = game(990004, "2027-01-30T14:00:00.000Z", "2027", "Reykjavíkurmót 2027 - Meistaraflokkur karla Úrslit",
+          "Reykjavíkurmót mfl. karla", "Male", "Fram", "Valur", "SCHEDULED", None, [])
+dump(ft / "data" / "games.json", {"games": [{**G1, "competitionId": 11}, {**G3, "competitionId": 12},
+                                            {**G2, "competitionId": 14}, {**KO, "competitionId": 13},
+                                            {**G1, "id": 990005, "season": "2026", "competitionId": 99}]})
+dump(ft / "data" / "archive-2026.json", {"games": []})
+fake_ksi = {"11": A_TEAMS, "12": ["Fram", "KR"], "13": [".", "Úrslitaleikur"], "14": ["Fylkir", "KR", "Valur", "ÍR"]}
+asked = []
+fct.DATA_DIR = ft / "data"
+fct.fetch_teams = lambda cid: asked.append(cid) or list(fake_ksi[cid])
+import contextlib, io  # noqa: E402
+with contextlib.redirect_stdout(io.StringIO()):
+    fct.main("2027")
+lists = load(ft / "data" / "standings-teams-2027.json")["competitions"]
+check("team lists: groups fetched by KSÍ id, knockout stage (Úrslit) never asked, other seasons ignored",
+      sorted(asked) == ["11", "12", "14"], asked)
+check("team lists: a list without a team from the group's fixtures (Víkingur R.) is left out",
+      sorted(lists) == ["11", "12"] and lists["11"]["teams"] == A_TEAMS, {k: v["teams"] for k, v in lists.items()})
+asked.clear()
+with contextlib.redirect_stdout(io.StringIO()):
+    fct.main("2027")
+check("team lists: a second run makes no request (stored lists kept, a rejected list not asked again the same day)",
+      asked == [] and load(ft / "data" / "standings-teams-2027.json")["competitions"] == lists, asked)
+teams_file = ft / "data" / "standings-teams-2027.json"
+saved = load(teams_file)
+dump(teams_file, {**saved, "rejected": {"14": "2000-01-01"}})
+with contextlib.redirect_stdout(io.StringIO()):
+    fct.main("2027")
+check("team lists: a rejected list is asked again on a later day, once", asked == ["14"], asked)
+
+# KSÍ unavailable: the first error ends the run, stored lists stay
+asked.clear()
+dump(teams_file, {"season": "2027", "competitions": {"11": saved["competitions"]["11"]}})
+before = teams_file.read_bytes()
+def down(cid):
+    asked.append(cid)
+    raise OSError("KSÍ unavailable")
+fct.fetch_teams = down
+with contextlib.redirect_stdout(io.StringIO()):
+    fct.main("2027")
+check("team lists: KSÍ unavailable – one request, then stop; the stored list is kept unchanged",
+      len(asked) == 1 and teams_file.read_bytes() == before, (asked, teams_file.read_bytes() == before))
+
+# An unreadable file is never overwritten and nothing is asked
+asked.clear()
+teams_file.write_text("{ not json", encoding="utf-8")
+with contextlib.redirect_stdout(io.StringIO()):
+    fct.main("2027")
+check("team lists: an unreadable file is left as it is, no request", asked == [] and teams_file.read_text(encoding="utf-8") == "{ not json", asked)
+
+# Run as the workflow runs it: any failure exits 0 (match updates go on)
+shutil.copy(REPO / "fetch_competition_teams.py", ft / "fetch_competition_teams.py")
+shutil.copy(REPO / "ksi_competitions.py", ft / "ksi_competitions.py")
+(ft / "data" / "games.json").write_text("{ broken", encoding="utf-8")
+crash = subprocess.run([sys.executable, "-B", "fetch_competition_teams.py", "2027"], cwd=ft, capture_output=True, text=True, encoding="utf-8")
+check("team lists: the script never fails the workflow (broken data → warning, exit 0)", crash.returncode == 0 and "Warning" in crash.stdout, (crash.returncode, crash.stdout[-200:], crash.stderr[-200:]))
+
+# generate_standings.py with an unreadable list: standings still written
+good_teams = (std / "data" / "standings-teams-2027.json").read_text(encoding="utf-8")
+(std / "data" / "standings-teams-2027.json").write_text("{ broken", encoding="utf-8")
+(std / "data" / "standings-2027.json").unlink()
+run(["run_at.py", "generate_standings.py", "2027"], std)
+broken_a = {row["team"]: row for row in load(std / "data" / "standings-2027.json").get("Reykjavíkurmót karla – A riðill", [])}
+check("standings: an unreadable team list never stops the standings (results kept, no zero rows)",
+      broken_a.get("Fram", {}).get("points") == 3 and "Leiknir R." not in broken_a, sorted(broken_a))
+(std / "data" / "standings-teams-2027.json").write_text(good_teams, encoding="utf-8")
+run(["run_at.py", "generate_standings.py", "2027"], std)
 
 # ---------------------------------------------------------------------------
 # Which competitions are followed

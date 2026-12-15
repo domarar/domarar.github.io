@@ -520,11 +520,50 @@ body.v3 .rp-comp-table {
 
 body.v3 .rp-comp-row {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 72px 34px;
+    grid-template-columns: minmax(0, 1fr) 72px 34px 14px;
     align-items: center;
     gap: 12px;
     padding: 8px 0;
     border-bottom: 0;
+}
+
+/* 3.2.5: a row opens its matches (Leikjasaga). A plain button – same text,
+   bar and count – with a small chevron; a faint hover inside the card's
+   padding, so nothing moves. */
+body.v3 button.rp-comp-row {
+    appearance: none;
+    width: calc(100% + 16px);
+    margin: 0 -8px;
+    padding: 8px;
+    border: 0;
+    border-radius: var(--v3-radius-sm, 10px);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+}
+
+body.v3 .rp-comp-chevron {
+    --v3-chevron-size: 14px;
+    --v3-chevron-color: var(--v3-text-3);
+    justify-self: end;
+}
+
+@media (hover: hover) {
+    body.v3 button.rp-comp-row:hover {
+        background: rgba(255, 255, 255, 0.04);
+    }
+
+    body.v3 button.rp-comp-row:hover .rp-comp-chevron {
+        --v3-chevron-color: var(--v3-text);
+    }
+}
+
+body.v3 button.rp-comp-row:focus-visible {
+    outline: 2px solid var(--v3-accent);
+    outline-offset: -2px;
 }
 
 body.v3 .rp-comp-main {
@@ -688,8 +727,12 @@ body.v3 .rp-empty {
     }
 
     body.v3 .rp-comp-row {
-        grid-template-columns: minmax(0, 1fr) 48px 30px;
+        grid-template-columns: minmax(0, 1fr) 48px 30px 12px;
         gap: 10px;
+    }
+
+    body.v3 .rp-comp-chevron {
+        --v3-chevron-size: 12px;
     }
 }
 
@@ -1165,3 +1208,46 @@ body.v3 .rp-event-match:hover .rp-event-match-teams {
         padding: 8px 10px 2px;
     }
 }
+
+
+/* =====================================================
+   3.2.5 – CLEANER PROFILE SURFACES
+   The profile's three surface steps were light greys inside a
+   dark panel, which read as foggy. Within the profile only (and
+   its loading frame), the same neutral family a few steps darker
+   and more solid: panel → sections → tiles still step up, but by
+   less, so nothing looks washed out. Each section and tile gets a
+   near-invisible edge for separation. No new colours; the green
+   accent, the content and the structure are unchanged. Applies to
+   every profile: referees, assistants, observers and delegates.
+   ===================================================== */
+
+body.v3 .rp-card,
+body.v3 .rp-boot-card {
+    --v3-surface: #101317;
+    --v3-surface-hover: #14181c;
+    --v3-surface-2: #171b20;
+    --v3-surface-3: #1f252b;
+    --rp-edge: inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+}
+
+body.v3 .rp-card {
+    box-shadow: var(--v3-shadow-pop), inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+}
+
+body.v3 .rp-section {
+    box-shadow: var(--rp-edge);
+}
+
+body.v3 .rp-stat:not(.is-total),
+body.v3 .rp-fact,
+body.v3 .rp-chip {
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.04);
+}
+
+/* Clearer hierarchy: small labels a step brighter on the darker
+   surfaces, values and names stay full white */
+body.v3 .rp-fact-label {
+    color: var(--v3-text-2);
+}
+
