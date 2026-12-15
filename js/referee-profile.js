@@ -1955,7 +1955,12 @@ const ProfileCompetitionHistory = (() => {
         if (!context || !competition) return;
 
         const panel = ensureRoot();
-        current = { competition, context, pushed: false, returnFocus: trigger || document.activeElement };
+        // The profile under the list keeps the page locked (modal-open):
+        // only a lock this list added is lifted when it closes. Without the
+        // lock, touches on the profile reach the day swipe (js/app.js),
+        // whose transform moves the fixed profile out of place on phones.
+        const lockedBefore = document.body.classList.contains("modal-open");
+        current = { competition, context, pushed: false, returnFocus: trigger || document.activeElement, lockedBefore };
         panel.innerHTML = render(competition, context);
         panel.hidden = false;
         document.body.classList.add("modal-open");
@@ -1969,10 +1974,11 @@ const ProfileCompetitionHistory = (() => {
     function close() {
         if (!current) return;
         const target = current.returnFocus;
+        const lockedBefore = current.lockedBefore;
         current = null;
         root.hidden = true;
         root.innerHTML = "";
-        document.body.classList.remove("modal-open");
+        if (!lockedBefore) document.body.classList.remove("modal-open");
         if (target?.isConnected) target.focus({ preventScroll: true });
     }
 

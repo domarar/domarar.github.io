@@ -552,6 +552,60 @@ const PHONE = { width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, h
       check("Keppnir: names, roles, bars, counts and row heights as in production (only the chevron added)", sameLook, short({ mine: mine[0], prod: prod[0] }));
     }
 
+    // ---------------------------------------------------------------
+    // 8b. 3.2.6: leaving a Keppnir list on a phone (taps, as on iPhone).
+    // The profile under the list keeps the page locked (modal-open), so
+    // the day swipe never moves the profile; back and swipe-back close the
+    // list only; the profile keeps its season and scroll and can be left.
+    // ---------------------------------------------------------------
+    for (const [vp, label, touch] of [[PHONE, "phone", true], [{ width: 1440, height: 1000 }, "desktop", false]]) {
+      const page = await open(vp, { real: true });
+      const press = async el => { if (!el) return; if (touch) await el.tap(); else await el.click(); };   // missing = the check below fails
+      const state = () => page.evaluate(() => {
+        const card = document.querySelector(".rp-card");
+        return {
+          list: Boolean(document.getElementById("profileHistory")) && !document.getElementById("profileHistory").hidden,
+          locked: document.body.classList.contains("modal-open"),
+          profile: Boolean(card), top: card ? Math.round(card.getBoundingClientRect().top) : null,
+          scroll: card ? Math.round(card.scrollTop + scrollY) : null,
+          season: document.querySelector(".rp-season.is-active")?.dataset.profileSeason || null,
+          transform: document.getElementById("games-container").style.transform,
+        };
+      });
+      // Home -> a name -> Sjá prófíl (the way people arrive)
+      const name = await page.$(".fixture-card [data-search-term]");
+      await name.evaluate(e => e.scrollIntoView({ block: "center" })); await sleep(200);
+      await press(name); await sleep(500);
+      for (const item of await page.$$("#official-menu button, #official-menu a")) {
+        if (/prófíl/i.test(await item.evaluate(e => e.textContent))) { await press(item); break; }
+      }
+      await sleep(1500);
+      const seasons = await page.$$eval(".rp-season[data-profile-season]", b => b.map(x => x.dataset.profileSeason));
+      const season = seasons.find(x => x !== "all" && x !== seasons[0]) || seasons[0];
+      await page.evaluate(sv => document.querySelector(`.rp-season[data-profile-season="${sv}"]`)?.click(), season); await sleep(1200);
+      const row = await page.$(".rp-comp-row");
+      await row.evaluate(e => e.scrollIntoView({ block: "center" })); await sleep(300);
+      const before = await state();
+      await press(row); await sleep(600);
+      const opened = await state();
+      await press(await page.$("#profileHistory .sh-back")); await sleep(800);
+      const closed = await state();
+      // the profile still answers taps: the same row opens again, in place
+      await press(await page.$(".rp-comp-row")); await sleep(600);
+      const again = await state();
+      await page.goBack(); await sleep(800);          // = iPhone swipe-back
+      const swiped = await state();
+      await press(await page.$(".referee-profile-overlay-v2 .referee-profile-back")); await sleep(1200);
+      const left = await state();
+      check(`Keppnir list (${label}): Til baka returns to the same profile – season, scroll, page still locked, nothing moved`,
+        opened.list && !closed.list && closed.profile && closed.locked && closed.season === season && closed.scroll === before.scroll && closed.top === before.top && !closed.transform,
+        short({ before, opened, closed }));
+      check(`Keppnir list (${label}): the profile still works afterwards – the row opens its list again`, again.list && again.top === before.top, short(again));
+      check(`Keppnir list (${label}): back / swipe-back closes the list only; the profile's Til baka then leaves the profile`,
+        !swiped.list && swiped.profile && swiped.season === season && swiped.scroll === before.scroll && swiped.locked && !left.profile && !left.locked, short({ swiped, left }));
+      await page.close();
+    }
+
     check("no page errors", errors.length === 0, errors.join(" | "));
   } finally {
     await browser.close();
