@@ -30,6 +30,9 @@ const puppeteer = require("puppeteer-core");
 const { PREVIEW, CHROME_PATH, DATA_DIR } = require("./config");
 
 const ARCHIVE = JSON.parse(fs.readFileSync(path.join(DATA_DIR, "archive.json"), "utf8")).games;
+// KSÍ's season (stored since 3.2.4), else the year of the date – as the
+// profile and the statistics count them (a December match can be 2027's)
+const seasonOf = g => (/^20\d{2}$/.test(String(g.season || "")) ? String(g.season) : String(g.date).slice(0, 4));
 const STATS = JSON.parse(fs.readFileSync(path.join(DATA_DIR, "referee-stats.json"), "utf8"));
 const REPORT_DIR = path.join(DATA_DIR, "match-reports");
 const REPORT_FILES = fs.readdirSync(REPORT_DIR).filter(f => f.endsWith(".json"));
@@ -66,7 +69,7 @@ function counts(rep) {
 
 // The profile view of one person: main-referee matches in a season (or all)
 function expectedProfile(name, season) {
-  const games = ARCHIVE.filter(g => isRef(g, name) && (season === "all" || g.date.startsWith(season)));
+  const games = ARCHIVE.filter(g => isRef(g, name) && (season === "all" || seasonOf(g) === season));
   const t = { games: games.length, reports: 0, yellow: 0, second: 0, red: 0, expulsion: 0, redOnly: 0, penalty: 0 };
   for (const g of games) {
     const rep = REPORTS.get(String(g.id));
@@ -204,7 +207,7 @@ function expectedProfile(name, season) {
   const bad = { totals: [], reconcile: [], note: [], cross: [], seen: [] };
   let views = 0, withExpulsion = 0, partial = 0, crossChecked = 0;
   for (const name of referees) {
-    const seasons = [...new Set(ARCHIVE.filter(g => isRef(g, name)).map(g => g.date.slice(0, 4)))].sort();
+    const seasons = [...new Set(ARCHIVE.filter(g => isRef(g, name)).map(seasonOf))].sort();
     for (const season of [...seasons, "all"]) {
       const got = await readProfile(page, name, season);
       const want = expectedProfile(name, season);
@@ -230,7 +233,7 @@ function expectedProfile(name, season) {
       if (want.reports < want.games) partial++;
       // Same matches as Hverjir dæma hvar?: a season whose main-referee matches are all league matches
       if (season !== "all") {
-        const games = ARCHIVE.filter(g => isRef(g, name) && g.date.startsWith(season));
+        const games = ARCHIVE.filter(g => isRef(g, name) && seasonOf(g) === season);
         if (games.length && games.every(g => leagueName(g.competition) && lc(g.status) === "played")) {
           const rows = (STATS.seasons[season] || []).flatMap(L => L.referees.filter(r => r.name === name));
           const sum = rows.reduce((t, r) => ({ reports: t.reports + r.reportedGames, red: t.red + r.red, games: t.games + r.appearances }), { reports: 0, red: 0, games: 0 });
