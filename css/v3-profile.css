@@ -45,9 +45,27 @@ body.v3 .rp-card::-webkit-scrollbar-thumb {
     background: var(--v3-surface-3);
 }
 
-body.v3 .rp-card.is-loading {
-    opacity: 0.6;
-    pointer-events: none;
+/* 3.2.7: while a season loads the card stays opaque (the page under it
+   never shows through); its content dims slightly instead. */
+body.v3 .rp-card.is-loading > :not(.rp-topbar) {
+    opacity: 0.72;
+    transition: opacity 120ms ease;
+}
+
+/* The new season's content: a short fade, no delay */
+body.v3 .rp-card.is-season-in > :not(.rp-topbar) {
+    animation: rp-season-in 120ms ease-out;
+}
+
+@keyframes rp-season-in {
+    from { opacity: 0.72; }
+    to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    body.v3 .rp-card.is-season-in > :not(.rp-topbar) {
+        animation: none;
+    }
 }
 
 /* ---- Top bar: back + share ---- */

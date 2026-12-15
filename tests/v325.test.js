@@ -17,6 +17,10 @@
 //   3b. Stöðutöflur refresh while the page is open; seasons from the data.
 //   8. Dómaraprófíll Keppnir: a competition row opens its matches
 //      (Leikjasaga design), as many as the row's count, every role.
+//   8c. 3.2.7: changing season in a profile updates it in place – overlay,
+//      card, scroll and page lock stay; the pill answers at once; the
+//      content is identical to a fresh render; rapid switching ends on the
+//      last choice; seasons already seen are not downloaded again.
 const fs = require("fs");
 const path = require("path");
 const puppeteer = require("puppeteer-core");
@@ -603,6 +607,101 @@ const PHONE = { width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, h
       check(`Keppnir list (${label}): the profile still works afterwards – the row opens its list again`, again.list && again.top === before.top, short(again));
       check(`Keppnir list (${label}): back / swipe-back closes the list only; the profile's Til baka then leaves the profile`,
         !swiped.list && swiped.profile && swiped.season === season && swiped.scroll === before.scroll && swiped.locked && !left.profile && !left.locked, short({ swiped, left }));
+      await page.close();
+    }
+
+    // ---------------------------------------------------------------
+    // 8c. 3.2.7: season switching inside a profile, desktop and phone.
+    // ---------------------------------------------------------------
+    for (const [vp, label] of [[{ width: 1440, height: 1000 }, "desktop"], [PHONE, "phone"]]) {
+      const page = await open(vp, { real: true });
+      let reports = 0;
+      page.on("request", r => { if (r.url().includes("/data/match-reports/")) reports++; });
+      const person = "Vilhjálmur Alvar Þórarinsson";
+      await page.goto("about:blank");
+      await page.goto(PREVIEW + "index.html#" + new URLSearchParams({ profill: person }), { waitUntil: "networkidle0" });
+      await page.waitForSelector(".rp-card .rp-season", { timeout: 15000 }); await sleep(800);
+      await page.evaluate(() => {
+        window.__p = { overlay: document.querySelector(".referee-profile-overlay-v2"), card: document.querySelector(".rp-card"), replaced: 0, minOpacity: 1, unlocked: 0 };
+        new MutationObserver(() => { if (document.querySelector(".referee-profile-overlay-v2") !== __p.overlay) __p.replaced++; })
+          .observe(document.getElementById("games-container"), { childList: true });
+        new MutationObserver(() => { if (!document.body.classList.contains("modal-open")) __p.unlocked++; })
+          .observe(document.body, { attributes: true, attributeFilter: ["class"] });
+        const watch = () => { const c = document.querySelector(".rp-card"); if (c) __p.minOpacity = Math.min(__p.minOpacity, +getComputedStyle(c).opacity); requestAnimationFrame(watch); };
+        watch();
+      });
+      const seasons = await page.$$eval(".rp-season[data-profile-season]", b => b.map(x => x.dataset.profileSeason));
+      const order = [...seasons.filter(x => x !== "all").slice(1, 3), "all", seasons.filter(x => x !== "all")[0]];
+      const steps = [];
+      for (const season of order) {
+        await page.evaluate(() => { document.querySelector(".rp-card").scrollTop = 120; });
+        steps.push(await page.evaluate(async sv => {
+          const card = document.querySelector(".rp-card");
+          const scroll = card.scrollTop;
+          document.querySelector(`.rp-season[data-profile-season="${sv}"]`).click();
+          const pillNow = document.querySelector(".rp-season.is-active")?.dataset.profileSeason === sv;
+          const t0 = performance.now();
+          while (document.querySelector(".rp-card.is-loading") && performance.now() - t0 < 8000) await new Promise(r => requestAnimationFrame(r));
+          const after = document.querySelector(".rp-card");
+          return { sv, pillNow, sameCard: after === card && after.parentElement === __p.overlay, scrollKept: Math.abs(after.scrollTop - Math.min(scroll, after.scrollHeight - after.clientHeight)) <= 1, select: document.querySelector("#refereeSeasonSelect")?.value === sv };
+        }, season));
+      }
+      const stable = await page.evaluate(() => ({ replaced: __p.replaced, minOpacity: __p.minOpacity, unlocked: __p.unlocked, locked: document.body.classList.contains("modal-open") }));
+      check(`Season switch (${label}): the pill answers at once; overlay and card stay mounted, scroll kept – seasons and Öll tímabil`,
+        steps.every(x => x.pillNow && x.sameCard && x.scrollKept && x.select) && stable.replaced === 0, short({ steps, stable }));
+      check(`Season switch (${label}): the card never fades (the page under it never shows) and the page stays locked`,
+        stable.minOpacity === 1 && stable.unlocked === 0 && stable.locked, short(stable));
+
+      // seasons already seen: no downloads
+      reports = 0;
+      for (const season of order) {
+        await page.evaluate(async sv => {
+          document.querySelector(`.rp-season[data-profile-season="${sv}"]`).click();
+          while (document.querySelector(".rp-card.is-loading")) await new Promise(r => requestAnimationFrame(r));
+        }, season);
+      }
+      check(`Season switch (${label}): seasons already shown load no match reports again`, reports === 0, `${reports} requests`);
+
+      // rapid switching ends on the last choice; content = a fresh render of it
+      const last = order[1];
+      await page.evaluate(async (list, end) => {
+        for (const sv of [...list, "all", end]) { document.querySelector(`.rp-season[data-profile-season="${sv}"]`).click(); await new Promise(r => setTimeout(r, 15)); }
+        const t0 = performance.now();
+        while (document.querySelector(".rp-card.is-loading") && performance.now() - t0 < 8000) await new Promise(r => requestAnimationFrame(r));
+        await new Promise(r => setTimeout(r, 600));
+      }, order, last);
+      const compare = await page.evaluate(async (name, seasonsToCheck) => {
+        // (ids of the fact lists count renders – not content)
+        const norm = html => html.replace(/\s+/g, " ").replace(/(rp-fact-[a-z]+)-\d+/g, "$1").trim();
+        const out = [];
+        const current = document.querySelector(".rp-season.is-active")?.dataset.profileSeason;
+        const shown = norm(document.querySelector(".rp-card").innerHTML);
+        out.push({ which: "rapid", active: current, replaced: __p.replaced });
+        // fresh render of the same season: identical content
+        const container = document.getElementById("games-container");
+        container.innerHTML = "";
+        await renderRefereeProfileV2(name, current);
+        out[0].same = norm(document.querySelector(".rp-card").innerHTML) === shown;
+        // and every season: in place == fresh
+        for (const sv of seasonsToCheck) {
+          document.querySelector(`.rp-season[data-profile-season="${sv}"]`).click();
+          while (document.querySelector(".rp-card.is-loading")) await new Promise(r => requestAnimationFrame(r));
+          const inPlace = norm(document.querySelector(".rp-card").innerHTML);
+          container.innerHTML = "";
+          await renderRefereeProfileV2(name, sv);
+          out.push({ sv, same: norm(document.querySelector(".rp-card").innerHTML) === inPlace });
+        }
+        return out;
+      }, person, order);
+      check(`Season switch (${label}): rapid switching (incl. Öll tímabil) ends on the last choice without rebuilding the profile`,
+        compare[0].active === last && compare[0].replaced === 0 && compare[0].same, short(compare[0]));
+      check(`Season switch (${label}): every season's content (figures, lists, Keppnir) is identical to a fresh render`,
+        compare.slice(1).every(x => x.same), short(compare.slice(1)));
+
+      // the profile still closes normally and lifts the lock
+      await page.evaluate(() => document.querySelector(".referee-profile-overlay-v2 .referee-profile-back")?.click()); await sleep(1200);
+      const closed = await page.evaluate(() => ({ profile: Boolean(document.querySelector(".rp-card")), locked: document.body.classList.contains("modal-open") }));
+      check(`Season switch (${label}): Til baka then leaves the profile and unlocks the page`, !closed.profile && !closed.locked, short(closed));
       await page.close();
     }
 

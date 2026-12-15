@@ -864,11 +864,36 @@ function profileCompetitionName(name = "") {
 // Set by each profile render: the person, season and games behind Keppnir
 let rpCompetitionContext = null;
 
+// 3.2.7: a season switch updates the open profile in place.
+// Match reports are loaded once per visit and shared by every render
+// (a failed download is not kept, so it is tried again later); the
+// latest render wins – an older one that finishes later is dropped.
+const rpReportCache = new Map();
+let rpRenderToken = 0;
+
+function loadProfileReport(id) {
+    const key = String(id);
+    if (!rpReportCache.has(key)) {
+        const request = fetch(`data/match-reports/${key}.json`)
+            .then(response => (response.ok ? response.json() : null))
+            .catch(error => {
+                rpReportCache.delete(key);
+                console.warn(`Could not load match report for ${key}`, error);
+                return null;
+            });
+        rpReportCache.set(key, request);
+    }
+    return rpReportCache.get(key);
+}
+
 async function renderRefereeProfileV2(refereeName, selectedSeason) {
+    const rpToken = ++rpRenderToken;
+
     // Seasons come from the data, so make sure every season is loaded.
     if (typeof loadArchives === "function") {
         await loadArchives().catch(() => {});
     }
+    if (rpToken !== rpRenderToken) return;
 
     const profileSeasons = getProfileSeasons();
 
@@ -920,27 +945,9 @@ const refereeCenterGames = selectedRefereeGames.filter(game =>
 );
 
 const refereeReports = await Promise.all(
-    refereeCenterGames.map(async game => {
-        try {
-            const response = await fetch(
-                `data/match-reports/${game.id}.json`
-            );
-
-            if (!response.ok) {
-                return null;
-            }
-
-            return await response.json();
-        } catch (error) {
-            console.warn(
-                `Could not load match report for ${game.id}`,
-                error
-            );
-
-            return null;
-        }
-    })
+    refereeCenterGames.map(game => loadProfileReport(game.id))
 );
+if (rpToken !== rpRenderToken) return;
 
 const validRefereeReports =
     refereeReports.filter(Boolean);
@@ -1426,14 +1433,8 @@ if (typeof ProfileFacts !== "undefined") {
                 official.name === refereeName &&
                 ProfileFacts.ON_FIELD_ROLES.has(String(official.role || "").replace(/\s+/g, " ").trim().toLowerCase())))
         .map(game => [String(game.id), game])).values()];
-    const rpOtherReports = await Promise.all(rpOtherGames.map(async game => {
-        try {
-            const response = await fetch(`data/match-reports/${game.id}.json`);
-            return response.ok ? await response.json() : null;
-        } catch (error) {
-            return null;
-        }
-    }));
+    const rpOtherReports = await Promise.all(rpOtherGames.map(game => loadProfileReport(game.id)));
+    if (rpToken !== rpRenderToken) return;
     rpOtherGames.forEach((game, index) => {
         if (rpOtherReports[index]) rpReportsById.set(String(game.id), rpOtherReports[index]);
     });
@@ -1458,10 +1459,10 @@ const rpFifaLabel =
     : profile.fifaRole === "assistant" ? "FIFA aðstoðardómari"
     : "";
 
-    gamesContainer.innerHTML = `
+    const rpMarkup = `
     <div class="referee-profile-overlay-v2">
 
-    <section class="referee-profile-card-v2 rp-card" role="dialog" aria-modal="true" aria-label="${refereeName}" tabindex="-1">
+    <section class="referee-profile-card-v2 rp-card" role="dialog" aria-modal="true" aria-label="${refereeName}" tabindex="-1" data-rp-person="${escapeHtml(refereeName)}">
 
         <div class="rp-topbar">
             <button type="button" class="referee-profile-back"><span class="v3-chevron is-inline is-left" aria-hidden="true"></span> Til baka</button>
@@ -1692,6 +1693,33 @@ const rpFifaLabel =
 </div>
 `;
 
+// A season switch (same person, profile open): the overlay, its
+// background, the card and its scroll stay mounted – only what is inside
+// changes, with a short fade. Anything else builds the profile anew.
+const rpOpenCard = gamesContainer.querySelector(":scope > .referee-profile-overlay-v2 > .rp-card");
+const rpInPlace = Boolean(rpOpenCard) && rpOpenCard.dataset.rpPerson === refereeName;
+const rpPillFocused = Boolean(document.activeElement?.closest?.(".rp-seasons-bar"));
+
+if (rpInPlace) {
+    const template = document.createElement("template");
+    template.innerHTML = rpMarkup.trim();
+    const nextOverlay = template.content.firstElementChild;
+    const nextCard = nextOverlay.querySelector(":scope > .rp-card");
+    const overlay = rpOpenCard.parentElement;
+    const scroll = rpOpenCard.scrollTop;
+
+    rpOpenCard.replaceChildren(...nextCard.childNodes);
+    rpOpenCard.className = nextCard.className;
+    overlay.replaceChildren(...[...nextOverlay.childNodes].map(node => (node === nextCard ? rpOpenCard : node)));
+    rpOpenCard.scrollTop = scroll;
+
+    rpOpenCard.classList.remove("is-season-in");
+    void rpOpenCard.offsetWidth;   // restart the fade on quick switches
+    rpOpenCard.classList.add("is-season-in");
+} else {
+    gamesContainer.innerHTML = rpMarkup;
+}
+
 const seasonSelect =
     gamesContainer.querySelector("#refereeSeasonSelect");
 
@@ -1699,6 +1727,10 @@ if (seasonSelect) {
     seasonSelect.value = selectedSeason;
 
     seasonSelect.addEventListener("change", () => {
+        gamesContainer.querySelectorAll(".rp-season").forEach(pill => {
+            pill.classList.toggle("is-active", pill.dataset.profileSeason === seasonSelect.value);
+        });
+        gamesContainer.querySelector(".referee-profile-card-v2")?.classList.add("is-loading");
         renderRefereeProfileV2(
             refereeName,
             seasonSelect.value
@@ -1754,6 +1786,13 @@ gamesContainer
             const season = button.dataset.profileSeason;
             if (season === selectedSeason) return;
 
+            // The choice shows at once; the content follows
+            gamesContainer.querySelectorAll(".rp-season").forEach(pill => {
+                pill.classList.toggle("is-active", pill === button);
+            });
+            const select = gamesContainer.querySelector("#refereeSeasonSelect");
+            if (select) select.value = season;
+
             const card = gamesContainer.querySelector(".referee-profile-card-v2");
             card?.classList.add("is-loading");
 
@@ -1805,7 +1844,11 @@ gamesContainer.querySelector(".rp-competitions")?.addEventListener("click", even
     if (row) ProfileCompetitionHistory.open(row.dataset.rpCompetition, row);
 });
 
-gamesContainer.querySelector(".referee-profile-card-v2")?.focus?.({ preventScroll: true });
+if (rpInPlace && rpPillFocused) {
+    gamesContainer.querySelector(".rp-season.is-active, #refereeSeasonSelect")?.focus({ preventScroll: true });
+} else if (!rpInPlace) {
+    gamesContainer.querySelector(".referee-profile-card-v2")?.focus?.({ preventScroll: true });
+}
 
 const shareButton =
     gamesContainer.querySelector(".referee-share-button");
