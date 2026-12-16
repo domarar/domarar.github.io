@@ -79,7 +79,7 @@ const games = season => ARCHIVE.filter(g => (season === "all" || g.date.startsWi
     for (const season of ["2024", "all"]) {
       if (b.compact) await page.evaluate(s => { const sel = document.getElementById("refereeSeasonSelect"); sel.value = s; sel.dispatchEvent(new Event("change")); }, season);
       else await page.click(`.rp-season[data-profile-season="${season}"]`);
-      await page.waitForFunction(s => document.querySelector(`.rp-season.is-active[data-profile-season="${s}"]`), { timeout: 30000 }, season); await sleep(250);
+      await page.waitForFunction(s => document.querySelector(`.rp-season.is-active[data-profile-season="${s}"]`) && !document.querySelector(".rp-card.is-loading"), { timeout: 30000 }, season); await sleep(250);
       const after = await readBar(page);
       if (after.total !== games(season) || after.selectValue !== season || after.compact !== b.compact) bad.mode.push(`${width} → ${season}: total ${after.total} ≠ ${games(season)} or ${short({ value: after.selectValue, compact: after.compact })}`);
     }

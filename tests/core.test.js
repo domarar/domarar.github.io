@@ -432,7 +432,7 @@ const SIM = simJson();
         filterLabel: document.querySelector("#filter-toggle").getAttribute("aria-label"),
         controlsHidden: getComputedStyle(document.querySelector(".top-controls-row")).display === "none" && getComputedStyle(document.querySelector(".competition-filter")).display === "none",
         footerHidden: !document.querySelector(".site-footer") || getComputedStyle(document.querySelector(".site-footer")).display === "none",
-        aboutHasFooterInfo: /Útgáfa 3\.2\.7/.test(document.querySelector(".about-content").textContent) && /KSÍ/.test(document.querySelector(".about-content").textContent),
+        aboutHasFooterInfo: /Útgáfa 3\.3/.test(document.querySelector(".about-content").textContent) && /KSÍ/.test(document.querySelector(".about-content").textContent),
         indicator: document.querySelector("#filter-toggle").classList.contains("is-active"),
         cards: document.querySelectorAll(".fixture-card").length,
       };

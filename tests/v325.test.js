@@ -363,8 +363,9 @@ const PHONE = { width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, h
         return { card, sections: [...new Set(sections)], tiles: [...new Set(tiles)], labels };
       });
       const darker = (a, b) => lum(a) < lum(b);
-      check(`${label}: solid, neutral, darker surfaces (panel #101317 → sections #171b20 → tiles #1f252b)`,
-        r.card === "rgb(16, 19, 23)" && same(r.sections, ["rgb(23, 27, 32)"]) && r.tiles.every(t => t === "rgb(31, 37, 43)") &&
+      // 3.3: the dark theme's crisper steps (css/v3-profile.css, 3.3 block)
+      check(`${label}: solid, neutral, darker surfaces (panel #0d1015 → sections #141920 → tiles #1b2129)`,
+        r.card === "rgb(13, 16, 21)" && same(r.sections, ["rgb(20, 25, 32)"]) && r.tiles.every(t => t === "rgb(27, 33, 41)") &&
         [r.card, ...r.sections, ...r.tiles].every(neutral) && darker(r.card, r.sections[0]) && r.tiles.every(t => darker(r.sections[0], t)), short(r));
       check(`${label}: every label and name readable (contrast ≥ 4.5:1)`, r.labels.length > 0 && r.labels.every(([fg, bgc]) => contrast(fg, bgc) >= 4.5), short(r.labels.filter(([fg, bgc]) => contrast(fg, bgc) < 4.5)));
       await page.close();
@@ -539,12 +540,15 @@ const PHONE = { width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, h
         await page.close();
       }
 
-      // The Keppnir card looks as before apart from the chevron
+      // The Keppnir card looks as before apart from the chevron – at 1024px,
+      // where the profile keeps its two-column layout (3.3: three columns
+      // from 1180px). Text sizes and weights, positions, bars and heights as
+      // in production; colours follow the 3.3 theme (contrast: v33.test.js).
       const look = async base => {
-        const page = await browser.newPage(); await page.setViewport({ width: 1440, height: 1000 });
+        const page = await browser.newPage(); await page.setViewport({ width: 1024, height: 900 });
         await page.goto(base + profileUrl("Vilhjálmur Alvar Þórarinsson"), { waitUntil: "networkidle0" }); await sleep(900);
         const r = await page.evaluate(() => [...document.querySelectorAll(".rp-comp-row")].map(row => {
-          const st = e => { const c = getComputedStyle(e); return [c.color, c.fontSize, c.fontWeight].join(); };
+          const st = e => { const c = getComputedStyle(e); return [c.fontSize, c.fontWeight].join(); };
           const name = row.querySelector(".rp-comp-name"), bar = row.querySelector(".rp-comp-bar").getBoundingClientRect(), count = row.querySelector(".rp-comp-count");
           return { text: row.querySelector(".rp-comp-main").textContent.replace(/\s+/g, " ").trim(), name: st(name), roles: st(row.querySelector(".rp-comp-roles")), count: st(count) + count.textContent.trim(), nameX: Math.round(name.getBoundingClientRect().left), barW: Math.round(bar.width), height: Math.round(row.getBoundingClientRect().height), bg: getComputedStyle(row).backgroundColor };
         }));
@@ -553,7 +557,7 @@ const PHONE = { width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, h
       };
       const [mine, prod] = [await look(PREVIEW), await look(BASELINE)];
       const sameLook = mine.length === prod.length && mine.every((m, i) => m.text === prod[i].text && m.name === prod[i].name && m.roles === prod[i].roles && m.count === prod[i].count && m.nameX === prod[i].nameX && m.barW === prod[i].barW && m.height === prod[i].height && m.bg === "rgba(0, 0, 0, 0)");
-      check("Keppnir: names, roles, bars, counts and row heights as in production (only the chevron added)", sameLook, short({ mine: mine[0], prod: prod[0] }));
+      check("Keppnir: names, roles, bars, counts and row heights as in production at 1024px (only the chevron added)", sameLook, short({ mine: mine[0], prod: prod[0] }));
     }
 
     // ---------------------------------------------------------------
@@ -576,8 +580,13 @@ const PHONE = { width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, h
           transform: document.getElementById("games-container").style.transform,
         };
       });
-      // Home -> a name -> Sjá prófíl (the way people arrive)
-      const name = await page.$(".fixture-card [data-search-term]");
+      // Home -> a name -> Sjá prófíl (the way people arrive). A day without
+      // matches (off-season): the names of a search result instead.
+      let name = await page.$(".fixture-card [data-search-term]");
+      if (!name) {
+        await page.evaluate(() => HomeNav.search("Vilhjálmur Alvar Þórarinsson")); await sleep(1500);
+        name = await page.$(".fixture-card [data-search-term]");
+      }
       await name.evaluate(e => e.scrollIntoView({ block: "center" })); await sleep(200);
       await press(name); await sleep(500);
       for (const item of await page.$$("#official-menu button, #official-menu a")) {

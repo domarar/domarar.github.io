@@ -67,6 +67,14 @@ const refereeProfiles = {
         fifaRole: "referee"
     },
 
+    // On the Icelandic FIFA referee list from December 2026 (approved
+    // status update; was Landsdómari)
+    "Þórður Þorsteinsson Þórðarson": {
+        image: "images/referees/Þórður_Þorsteinsson_Þórðarson-logo.jpg",
+        category: "Milliríkjadómari",
+        fifaRole: "referee"
+    },
+
 
     // FIFA ASSISTANT REFEREES
     "Birkir Sigurðarson": {
@@ -282,11 +290,6 @@ const refereeProfiles = {
 
     "Þorfinnur Gústaf Þorfinnsson": {
         category: "Landsdómari"
-    },
-
-    "Þórður Þorsteinsson Þórðarson": {
-        category: "Landsdómari",
-        image: "images/referees/Þórður_Þorsteinsson_Þórðarson-logo.jpg"
     },
 
     "Tómas Wolfgang Meyer": {
@@ -863,6 +866,8 @@ function profileCompetitionName(name = "") {
 
 // Set by each profile render: the person, season and games behind Keppnir
 let rpCompetitionContext = null;
+// … and every match of the person, whatever the season (Síðustu leikir)
+let rpAllMatchesContext = null;
 
 // 3.2.7: a season switch updates the open profile in place.
 // Match reports are loaded once per visit and shared by every render
@@ -870,6 +875,34 @@ let rpCompetitionContext = null;
 // latest render wins – an older one that finishes later is dropped.
 const rpReportCache = new Map();
 let rpRenderToken = 0;
+
+
+// Fróðleikur (3.3): a venue's club logo, only when the data is clear –
+// every match there (all seasons) has the same home club with one logo.
+// A shared or neutral ground (several home clubs) gets none.
+let rpVenueIndex = null;
+let rpVenueIndexSize = -1;
+
+function rpVenueLogo(venue) {
+    const games = typeof allGames !== "undefined" ? allGames : [];
+    if (!rpVenueIndex || rpVenueIndexSize !== games.length) {
+        rpVenueIndex = new Map();
+        rpVenueIndexSize = games.length;
+        const club = name => String(name || "").replace(/\s+Fullorðnir\s+(Karlar|Konur)$/i, "").replace(/\s+/g, " ").trim();
+        games.forEach(game => {
+            const key = ProfileFacts.venueName(game.facility);
+            if (!key) return;
+            const entry = rpVenueIndex.get(key) || { clubs: new Set(), logos: new Set() };
+            entry.clubs.add(club(game.home));
+            entry.logos.add(game.homeLogo || "");
+            rpVenueIndex.set(key, entry);
+        });
+    }
+    const entry = rpVenueIndex.get(venue);
+    if (!entry || entry.clubs.size !== 1 || entry.logos.size !== 1) return null;
+    const [logo] = entry.logos;
+    return logo ? { src: logo, club: [...entry.clubs][0] } : null;
+}
 
 function loadProfileReport(id) {
     const key = String(id);
@@ -1440,11 +1473,21 @@ if (typeof ProfileFacts !== "undefined") {
     });
 }
 const rpFactsHtml = typeof ProfileFacts !== "undefined"
-    ? ProfileFacts.render(ProfileFacts.compute(refereeName, selectedRefereeGames, rpReportsById))
+    ? ProfileFacts.render(ProfileFacts.compute(refereeName, selectedRefereeGames, rpReportsById), { venueLogo: rpVenueLogo })
     : "";
 
 // Keppnir → Leikjasaga: the same games and grouping as the counts above
 // (selectedRefereeGames by profileCompetitionName), every role.
+rpAllMatchesContext = {
+    name: refereeName,
+    season: "all",
+    seasons: profileSeasons,
+    games: refereeAllGames,
+    roleLabel: game => (game.officials || [])
+        .filter(official => official.name === refereeName)
+        .map(official => rpShortRole(profileRoleName(official.role))),
+};
+
 rpCompetitionContext = {
     name: refereeName,
     season: selectedSeason,
@@ -1453,6 +1496,66 @@ rpCompetitionContext = {
         .filter(official => official.name === refereeName)
         .map(official => rpShortRole(profileRoleName(official.role))),
 };
+
+// Síðustu leikir (3.3): the person's five latest played matches across
+// every season – the same list whichever season is chosen above (the rest
+// of the profile follows the season). A match with a report opens
+// Leikskýrsla (js/match-report.js); Sjá alla leiki opens every match, with
+// a season filter in the list.
+const rpPlayed = game => Number.isInteger(game.homeScore) && Number.isInteger(game.awayScore);
+const rpPlayedGames = [...new Map(refereeAllGames
+    .filter(rpPlayed)
+    .map(game => [String(game.id ?? `${game.date}|${game.home}|${game.away}`), game])).values()]
+    .sort(MatchHistory.byDateDesc);
+const rpRecentGames = rpPlayedGames.slice(0, 5);
+
+const rpTeamLogo = (src, name) => src
+    ? `<img class="rp-recent-logo" src="${rpEsc(src)}" alt="" loading="lazy" decoding="async">`
+    : `<span class="rp-recent-logo is-empty" aria-hidden="true">${rpEsc(String(name || "").trim().charAt(0))}</span>`;
+
+const rpRecentRow = game => {
+    const home = game.homeScore, away = game.awayScore;
+    const score = `${home} – ${away}`;
+    const roles = [...new Set(rpAllMatchesContext.roleLabel(game))].join(" · ");
+    const team = (name, logo, goals, won) => `
+        <span class="rp-recent-team${won ? " is-winner" : ""}">
+            ${rpTeamLogo(logo, name)}
+            <span class="rp-recent-name">${rpEsc(name)}</span>
+            <strong class="rp-recent-score">${goals}</strong>
+        </span>`;
+    const body = `
+        <span class="rp-recent-meta">
+            <span class="rp-recent-date">${rpEsc(MatchHistory.dateLabel(game.date, { withYear: true }))}</span>
+            <span class="rp-recent-comp">${rpEsc(profileCompetitionName(game.competition))}</span>
+            ${roles ? `<span class="rp-recent-role">${rpEsc(roles)}</span>` : ""}
+        </span>
+        ${team(game.home, game.homeLogo, home, home > away)}
+        ${team(game.away, game.awayLogo, away, away > home)}`;
+    const hasReport = game.id && typeof MatchReport !== "undefined" &&
+        Number(String(game.date).slice(0, 4)) >= 2023;
+
+    return hasReport
+        ? `<li><button type="button" class="rp-recent-match is-link"
+                data-report-id="${rpEsc(game.id)}"
+                data-home="${rpEsc(game.home)}" data-away="${rpEsc(game.away)}"
+                data-home-logo="${rpEsc(game.homeLogo || "")}" data-away-logo="${rpEsc(game.awayLogo || "")}"
+                data-score="${rpEsc(score)}"
+                aria-label="Leikskýrsla: ${rpEsc(game.home)} ${rpEsc(score)} ${rpEsc(game.away)}">${body}
+                <span class="v3-chevron is-inline is-right rp-recent-chevron" aria-hidden="true"></span>
+            </button></li>`
+        : `<li><div class="rp-recent-match">${body}</div></li>`;
+};
+
+const rpRecentHtml = `
+    <section class="rp-section rp-recent">
+        <h2 class="rp-section-title">Síðustu leikir</h2>
+        ${rpRecentGames.length
+            ? `<ol class="rp-recent-list">${rpRecentGames.map(rpRecentRow).join("")}</ol>`
+            : `<p class="rp-empty">Engir leiknir leikir skráðir.</p>`}
+        ${refereeAllGames.length > rpRecentGames.length
+            ? `<button type="button" class="rp-recent-all" data-rp-all-matches aria-haspopup="dialog">Sjá alla leiki <span>${refereeAllGames.length}</span><span class="v3-chevron is-inline is-right" aria-hidden="true"></span></button>`
+            : ""}
+    </section>`;
 
 const rpFifaLabel =
     profile.fifaRole === "referee" ? "FIFA dómari"
@@ -1466,6 +1569,7 @@ const rpFifaLabel =
 
         <div class="rp-topbar">
             <button type="button" class="referee-profile-back"><span class="v3-chevron is-inline is-left" aria-hidden="true"></span> Til baka</button>
+
 
             <!-- Deila: hidden for now; the share card and its handler stay -->
             <button
@@ -1574,6 +1678,8 @@ const rpFifaLabel =
                      production (css/referee-profile-card-v2.css hides them).
                      The season pills above cover the earlier seasons. -->
             </section>
+
+            ${rpRecentHtml}
 
             ${rpFactsHtml}
 
@@ -1707,6 +1813,11 @@ if (rpInPlace) {
     const nextCard = nextOverlay.querySelector(":scope > .rp-card");
     const overlay = rpOpenCard.parentElement;
     const scroll = rpOpenCard.scrollTop;
+
+    // Síðustu leikir does not depend on the season: the shown list stays
+    const keptRecent = rpOpenCard.querySelector(".rp-recent");
+    const nextRecent = nextCard.querySelector(".rp-recent");
+    if (keptRecent && nextRecent && keptRecent.outerHTML === nextRecent.outerHTML) nextRecent.replaceWith(keptRecent);
 
     rpOpenCard.replaceChildren(...nextCard.childNodes);
     rpOpenCard.className = nextCard.className;
@@ -1844,6 +1955,7 @@ gamesContainer.querySelector(".rp-competitions")?.addEventListener("click", even
     if (row) ProfileCompetitionHistory.open(row.dataset.rpCompetition, row);
 });
 
+
 if (rpInPlace && rpPillFocused) {
     gamesContainer.querySelector(".rp-season.is-active, #refereeSeasonSelect")?.focus({ preventScroll: true });
 } else if (!rpInPlace) {
@@ -1948,6 +2060,7 @@ document.addEventListener("keydown", event => {
 // competition, season and scroll – and the profile under it as they were.
 // =====================================================
 const ProfileCompetitionHistory = (() => {
+    const ALL = "*";      // every match of the person (Síðustu leikir)
     let root = null;
     let current = null;   // { competition, context, pushed, returnFocus }
 
@@ -1963,20 +2076,23 @@ const ProfileCompetitionHistory = (() => {
 
     function matchesFor(competition, context) {
         return context.games
-            .filter(game => profileCompetitionName(game.competition) === competition)
+            .filter(game => competition === ALL || profileCompetitionName(game.competition) === competition)
             .slice()
             .sort(MatchHistory.byDateDesc);
     }
 
-    function render(competition, context) {
-        const games = matchesFor(competition, context);
-        const allSeasons = context.season === "all";
+    // Sjá alla leiki: the season shown (Öll tímabil or a year)
+    const seasonOfGame = game => (/^20\d{2}$/.test(String(game.season || "")) ? String(game.season) : String(game.date).slice(0, 4));
+
+    function render(competition, context, filter = "all") {
+        const games = matchesFor(competition, context).filter(game => filter === "all" || seasonOfGame(game) === filter);
+        const allSeasons = context.season === "all" && filter === "all";
         const years = new Set(games.map(game => String(game.date).slice(0, 4)));
         const withYear = allSeasons || years.size > 1;
 
         const rows = games.map(game => {
             // The stage or group when it is more than the competition's name
-            const stage = cleanCompetitionName(game.competition);
+            const stage = competition === ALL ? profileCompetitionName(game.competition) : cleanCompetitionName(game.competition);
             const tags = [
                 ...(stage && stage !== competition ? [{ text: stage }] : []),
                 ...[...new Set(context.roleLabel(game))].map(text => ({ text, role: true })),
@@ -1984,17 +2100,27 @@ const ProfileCompetitionHistory = (() => {
             return MatchHistory.rowHtml(game, { tags, withYear });
         }).join("");
 
+        // Every match: a season filter at the top of the list
+        const seasons = competition === ALL
+            ? [...new Set(context.games.map(seasonOfGame))].sort((a, b) => b.localeCompare(a))
+            : [];
+        const filterBar = seasons.length > 1 ? `
+            <div class="sh-filter" role="group" aria-label="Tímabil">
+                ${[...seasons, "all"].map(season => `<button type="button" class="sh-filter-chip${season === filter ? " is-active" : ""}" data-sh-season="${season}" aria-pressed="${season === filter}">${season === "all" ? "Öll tímabil" : season}</button>`).join("")}
+            </div>` : "";
+        const shownSeason = competition === ALL ? filter : context.season;
+
         return MatchHistory.panelHtml({
-            title: competition,
-            context: `${context.name} · ${allSeasons ? "Öll tímabil" : context.season}`,
+            title: competition === ALL ? "Allir leikir" : competition,
+            context: `${context.name} · ${shownSeason === "all" ? "Öll tímabil" : shownSeason}`,
             count: games.length,
-            body: games.length ? `<ol class="sh-list">${rows}</ol>` : `<p class="sh-empty">Engir leikir fundust.</p>`,
+            body: filterBar + (games.length ? `<ol class="sh-list">${rows}</ol>` : `<p class="sh-empty">Engir leikir fundust.</p>`),
             titleId: "profileHistoryTitle",
         });
     }
 
     function open(competition, trigger) {
-        const context = rpCompetitionContext;
+        const context = competition === ALL ? rpAllMatchesContext : rpCompetitionContext;
         if (!context || !competition) return;
 
         const panel = ensureRoot();
@@ -2003,7 +2129,7 @@ const ProfileCompetitionHistory = (() => {
         // lock, touches on the profile reach the day swipe (js/app.js),
         // whose transform moves the fixed profile out of place on phones.
         const lockedBefore = document.body.classList.contains("modal-open");
-        current = { competition, context, pushed: false, returnFocus: trigger || document.activeElement, lockedBefore };
+        current = { competition, context, filter: "all", pushed: false, returnFocus: trigger || document.activeElement, lockedBefore };
         panel.innerHTML = render(competition, context);
         panel.hidden = false;
         document.body.classList.add("modal-open");
@@ -2037,6 +2163,18 @@ const ProfileCompetitionHistory = (() => {
 
     document.addEventListener("click", event => {
         if (current && event.target.closest("#profileHistory [data-sh-close]")) requestClose();
+
+        // Sjá alla leiki (Síðustu leikir)
+        const all = event.target.closest(".rp-card [data-rp-all-matches]");
+        if (all) open(ALL, all);
+
+        // The season filter of Sjá alla leiki: the list changes in place
+        const chip = current && event.target.closest("#profileHistory [data-sh-season]");
+        if (chip) {
+            current.filter = chip.dataset.shSeason;
+            root.innerHTML = render(current.competition, current.context, current.filter);
+            root.querySelector(`[data-sh-season="${current.filter}"]`)?.focus({ preventScroll: true });
+        }
     });
 
     // Capture: before the profile's own Escape (which would close the
@@ -2061,6 +2199,6 @@ const ProfileCompetitionHistory = (() => {
         if (history.state?.profileCompetition !== current.competition) close();
     });
 
-    return { open, close, isOpen: () => Boolean(current) };
+    return { open, close, isOpen: () => Boolean(current), ALL };
 })();
 

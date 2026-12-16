@@ -220,6 +220,9 @@ const ProfileFacts = (() => {
     // ---------- rendering ----------
     let uid = 0;
 
+    // Team logos from the match data (3.3)
+    const logo = src => (src ? `<img class="rp-fact-logo" src="${esc(src)}" alt="" loading="lazy" decoding="async">` : "");
+
     function teamLabel(entry, fact) {
         if (!fact.mixed) return esc(entry.label);
         return `${esc(entry.label)} <span class="rp-fact-tag">${entry.women ? "kvk" : "kk"}</span>`;
@@ -260,7 +263,7 @@ const ProfileFacts = (() => {
     function matchButton(item, kind, value) {
         const game = item.game;
         const middle = kind === "goals" ? `${item.score.home}–${item.score.away}` : "–";
-        const text = `${esc(game.home)} ${middle} ${esc(game.away)}`;
+        const text = `${logo(game.homeLogo)}${esc(game.home)} ${middle} ${esc(game.away)}${logo(game.awayLogo)}`;
         const fallback = {
             home: game.home, away: game.away, homeLogo: game.homeLogo, awayLogo: game.awayLogo,
             score: game.homeScore != null && game.awayScore != null ? `${game.homeScore} - ${game.awayScore}` : ""
@@ -304,10 +307,16 @@ const ProfileFacts = (() => {
             </div>`;
     }
 
-    function render(facts) {
+    // options.venueLogo(venue) → { src, club } when the data names one home
+    // club for the venue (js/referee-profile.js); otherwise no logo
+    function render(facts, { venueLogo = () => null } = {}) {
+        const venueLabel = entry => {
+            const club = venueLogo(entry.label);
+            return club ? `${logo(club.src)}${esc(entry.label)}` : esc(entry.label);
+        };
         const parts = [
             listHtml("colleague", "Oftast í teymi með", facts.colleague),
-            listHtml("venue", "Dæmt flesta leiki á þessum velli", facts.venue),
+            listHtml("venue", "Dæmt flesta leiki á þessum velli", facts.venue, venueLabel),
             listHtml("team", "Dæmt flesta leiki hjá þessu liði", facts.team, teamLabel),
             recordHtml("cards", "Spjaldamesti leikurinn", facts.cards, n => `${n} ${countWord(n, "spjald", "spjöld")}`),
             recordHtml("goals", "Flest mörk í dæmdum leik", facts.goals, n => `${n} ${countWord(n, "mark", "mörk")}`)
@@ -344,5 +353,5 @@ const ProfileFacts = (() => {
         });
     }
 
-    return { compute, render, bind, formatDate, VENUE_ALIASES, ON_FIELD_ROLES };
+    return { compute, render, bind, formatDate, venueName, VENUE_ALIASES, ON_FIELD_ROLES };
 })();

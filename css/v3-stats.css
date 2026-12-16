@@ -160,7 +160,7 @@ body.v3 .stats-rail-title {
 body.v3 .stats-rail-group {
     margin-top: 18px;
     padding-top: 16px;
-    border-top: 1px solid rgba(255, 255, 255, 0.06);
+    border-top: 1px solid rgb(var(--v3-ink) / 0.06);
 }
 
 body.v3 .stats-rail-group-title {
@@ -209,17 +209,15 @@ body.v3 .stats-rail-item:hover {
 
 body.v3 .stats-rail-item.is-active,
 body.v3 .stats-rail-item.is-active:hover {
-    background: linear-gradient(180deg, #4fd97f 0%, #36c266 100%);
-    color: #07140c;
+    background: var(--v3-accent-solid);
+    color: var(--v3-on-accent);
     font-weight: 700;
-    box-shadow:
-        0 4px 14px rgba(62, 207, 110, 0.28),
-        inset 0 1px 0 rgba(255, 255, 255, 0.22);
+    box-shadow: none;
 }
 
 body.v3 .stats-rail-item.is-active .stats-rail-count,
 body.v3 .stats-rail-item.is-active .stats-rail-hint {
-    color: rgba(7, 20, 12, 0.72);
+    color: var(--v3-on-accent-2);
 }
 
 body.v3 .stats-rail-item:focus-visible {
@@ -294,12 +292,10 @@ body.v3 .stats-role-tabs button:hover {
 
 body.v3 .stats-role-tabs button.is-active,
 body.v3 .stats-role-tabs button.is-active:hover {
-    background: linear-gradient(180deg, #4fd97f 0%, #36c266 100%);
-    color: #07140c;
+    background: var(--v3-accent-solid);
+    color: var(--v3-on-accent);
     font-weight: 700;
-    box-shadow:
-        0 4px 14px rgba(62, 207, 110, 0.28),
-        inset 0 1px 0 rgba(255, 255, 255, 0.22);
+    box-shadow: none;
 }
 
 body.v3 .stats-select-wrap::after {
@@ -479,8 +475,8 @@ body.v3 .stats-row.is-top3 .stats-rank {
 }
 
 body.v3 .stats-row.is-leader .stats-rank {
-    background: var(--v3-accent);
-    color: #07140c;
+    background: var(--v3-accent-solid);
+    color: var(--v3-on-accent);
     box-shadow: none;
 }
 
@@ -511,11 +507,12 @@ body.v3 .stats-appearance-bar {
     background: var(--v3-surface-3);
 }
 
-/* Neutral bars; every referee tied for the most matches carries the
-   accent (js/referee-stats.js marks them .is-leader) */
+/* Blue bars on a neutral grey track (3.3): every referee tied for the
+   most matches carries the full accent (js/referee-stats.js marks them
+   .is-leader), the others a lighter tint of it */
 body.v3 .stats-appearance-bar i {
     border-radius: 99px;
-    background: rgba(243, 245, 246, 0.42);
+    background: rgb(var(--v3-accent-rgb) / 0.55);
 }
 
 body.v3 .stats-appearance-bar.is-leader i {
@@ -565,7 +562,7 @@ body.v3 .stats-compare {
 body.v3 .stats-compare th,
 body.v3 .stats-compare td {
     padding: 9px 0;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    border-bottom: 1px solid rgb(var(--v3-ink) / 0.06);
     text-align: right;
     vertical-align: middle;
 }
@@ -770,9 +767,9 @@ body.v3 .stats-empty {
         grid-template-columns: repeat(4, 1fr);
         margin: 0;
         padding: 5px;
-        border: 1px solid rgba(255, 255, 255, 0.07);
+        border: 1px solid transparent; /* no outline (3.3); same geometry */
         border-radius: 22px;
-        background: #1a1f25;
+        background: var(--v3-float);
         box-shadow:
             0 12px 32px rgba(0, 0, 0, 0.55),
             0 2px 8px rgba(0, 0, 0, 0.35);
@@ -933,3 +930,25 @@ body.v3 .stats-empty {
 }
 
 /* Leikjasaga: css/v3-history.css (shared with Dómaraprófíll) */
+
+
+/* 3.3: the competition heading names the role in full on larger
+   screens ("Aðstoðardómarar") and keeps "AD" on phones */
+body.v3 .stats-role-short {
+    display: none;
+}
+
+@media (max-width: 767px) {
+    body.v3 .stats-role-long {
+        display: none;
+    }
+
+    body.v3 .stats-role-short {
+        display: inline;
+    }
+}
+
+/* 3.3: the older stats page variable follows the site's accent */
+body.v3 {
+    --stats-green: var(--v3-accent);
+}

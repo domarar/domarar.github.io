@@ -118,7 +118,7 @@ const SHORT_TO_CARD = { "Dómari": "Dómari", "AD1": "Aðstoðardómari 1", "AD2
   for (const name of referees) {
     for (const season of seasons) {
       await page.evaluate((n, s) => renderRefereeProfileV2(n, s), name, season);
-      await page.waitForFunction(s => document.querySelector(`.rp-season.is-active[data-profile-season="${s}"]`), { timeout: 30000 }, season);
+      await page.waitForFunction(s => document.querySelector(`.rp-season.is-active[data-profile-season="${s}"]`) && !document.querySelector(".rp-card.is-loading"), { timeout: 30000 }, season);
       const shown = await page.evaluate(() => ({
         total: Number(document.querySelector(".rp-stat.is-total .rp-stat-value").textContent),
         hero: Number(document.querySelector(".rp-hero-total strong").textContent),
@@ -180,7 +180,7 @@ const SHORT_TO_CARD = { "Dómari": "Dómari", "AD1": "Aðstoðardómari 1", "AD2
     const p = await newPage(viewport);
     const open = async (name, season) => {
       await p.evaluate((n, s) => renderRefereeProfileV2(n, s), name, season);
-      await p.waitForFunction(s => document.querySelector(`.rp-season.is-active[data-profile-season="${s}"]`), { timeout: 30000 }, season);
+      await p.waitForFunction(s => document.querySelector(`.rp-season.is-active[data-profile-season="${s}"]`) && !document.querySelector(".rp-card.is-loading"), { timeout: 30000 }, season);
       await sleep(300);
     };
     await open(missingCase.name, missingCase.year);
@@ -189,7 +189,8 @@ const SHORT_TO_CARD = { "Dómari": "Dómari", "AD1": "Aðstoðardómari 1", "AD2
       const cs = getComputedStyle(active);
       const share = document.querySelector(".referee-share-button");
       return {
-        green: /linear-gradient/.test(cs.backgroundImage) && cs.color === "rgb(7, 20, 12)",
+        // 3.3: solid KSÍ blue with white text
+        blue: (() => { const [r, g, b] = cs.backgroundColor.match(/\d+/g).map(Number); return b > 150 && b - r > 80 && b - g > 40; })() && cs.color === "rgb(255, 255, 255)",
         pills: [...document.querySelectorAll(".rp-season")].map(b => b.textContent.trim()),
         titles: [...document.querySelectorAll(".rp-section-title")].map(h => h.textContent.replace(/\s+/g, " ").trim()),
         hlutverk: /Hlutverk/.test([...document.querySelectorAll(".rp-card h2, .rp-card h3")].map(h => h.textContent).join(" ")),
@@ -199,7 +200,7 @@ const SHORT_TO_CARD = { "Dómari": "Dómari", "AD1": "Aðstoðardómari 1", "AD2
         overflow: document.querySelector(".rp-card").scrollWidth - document.querySelector(".rp-card").clientWidth,
       };
     });
-    check(`${label}: active season in the day selector's solid green`, ui.green, short(ui.pills));
+    check(`${label}: active season in solid KSÍ blue with white text`, ui.blue, short(ui.pills));
     check(`${label}: seasons and Öll tímabil kept`, ui.pills.at(-1) === "Öll tímabil" && ui.pills.includes("2025") && ui.pills.length >= 5, ui.pills.join(" "));
     check(`${label}: no Hlutverk heading`, !ui.hlutverk, short(ui.titles));
     check(`${label}: no "Tímabilið …" labels in the statistics sections`, !ui.seasonLabels && ui.titles.includes("Keppnir"), short(ui.titles));
@@ -262,7 +263,7 @@ const SHORT_TO_CARD = { "Dómari": "Dómari", "AD1": "Aðstoðardómari 1", "AD2
 
     // season pills still switch, Öll included
     await p.evaluate(() => document.querySelector('.rp-season[data-profile-season="all"]').click());
-    await p.waitForFunction(() => document.querySelector('.rp-season.is-active[data-profile-season="all"]'), { timeout: 30000 }); await sleep(300);
+    await p.waitForFunction(() => document.querySelector('.rp-season.is-active[data-profile-season="all"]') && !document.querySelector(".rp-card.is-loading"), { timeout: 30000 }); await sleep(300);
     const all = await p.evaluate(() => ({ hero: document.querySelector(".rp-hero-total span").textContent.trim(), select: document.getElementById("refereeSeasonSelect").value }));
     check(`${label}: Öll still works`, all.hero === "leikir alls" && all.select === "all", short(all));
     await p.close();
@@ -329,7 +330,7 @@ const SHORT_TO_CARD = { "Dómari": "Dómari", "AD1": "Aðstoðardómari 1", "AD2
     const r2 = v => (Math.round(v * 100 + 1e-9) / 100).toFixed(2);
     for (const c of pick) {
       await cp.evaluate((n, y) => renderRefereeProfileV2(n, y), c.name, c.year);
-      await cp.waitForFunction(y => document.querySelector(`.rp-season.is-active[data-profile-season="${y}"]`), { timeout: 30000 }, c.year);
+      await cp.waitForFunction(y => document.querySelector(`.rp-season.is-active[data-profile-season="${y}"]`) && !document.querySelector(".rp-card.is-loading"), { timeout: 30000 }, c.year);
       await sleep(200);
       const shown = await cp.evaluate(() => Object.fromEntries([...document.querySelectorAll(".rp-events .rp-event")].map(e => [e.querySelector(".rp-event-label").textContent.trim(), e.querySelector(".rp-event-value").textContent.trim().replace(",", ".")])));
       const n = c.x.reportedGames;
@@ -363,7 +364,7 @@ const SHORT_TO_CARD = { "Dómari": "Dómari", "AD1": "Aðstoðardómari 1", "AD2
       if (c.league && (!row || row.penalty !== statsWant)) missedBad.push({ page: "stats", c, got: row?.penalty, want: statsWant });
       if (!profileNames.has(c.name)) continue;
       await cp.evaluate((n, y) => renderRefereeProfileV2(n, y), c.name, c.year);
-      await cp.waitForFunction(y => document.querySelector(`.rp-season.is-active[data-profile-season="${y}"]`), { timeout: 30000 }, c.year);
+      await cp.waitForFunction(y => document.querySelector(`.rp-season.is-active[data-profile-season="${y}"]`) && !document.querySelector(".rp-card.is-loading"), { timeout: 30000 }, c.year);
       await sleep(200);
       const seen = await cp.evaluate((n, y) => allGames.filter(g => String(g.date || "").startsWith(y) && (g.officials || []).some(o => o.name === n && /^(dómari|referee)$/i.test(o.role))).map(g => String(g.id)), c.name, c.year);
       const shown = await cp.evaluate(() => [...document.querySelectorAll(".rp-event-grid .rp-event")].find(e => e.querySelector(".rp-event-label").textContent.trim() === "Víti")?.querySelector(".rp-event-value").textContent.trim());

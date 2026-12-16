@@ -17,7 +17,7 @@ const path = require("path");
 const { REPO_ROOT, DATA_DIR, PREVIEW_PORT, BASELINE_PORT } = require("./config");
 const { startServer } = require("./serve");
 
-const SUITES = { core: "core.test.js", round3: "round3.test.js", vs: "vs.test.js", seasons: "seasons.test.js", layout: "layout.test.js", stats: "stats.test.js", statsnav: "statsnav.test.js", nav: "nav.test.js", report: "report.test.js", icons: "icons.test.js", profile: "profile.test.js", facts: "facts.test.js", redcards: "redcards.test.js", statsrows: "statsrows.test.js", profilenav: "profilenav.test.js", eventlists: "eventlists.test.js", seasonbar: "seasonbar.test.js", namemenu: "namemenu.test.js", sidebars: "sidebars.test.js", badges: "badges.test.js", branding: "branding.test.js", season: "season.test.js", v325: "v325.test.js" };
+const SUITES = { core: "core.test.js", round3: "round3.test.js", vs: "vs.test.js", seasons: "seasons.test.js", layout: "layout.test.js", stats: "stats.test.js", statsnav: "statsnav.test.js", nav: "nav.test.js", report: "report.test.js", icons: "icons.test.js", profile: "profile.test.js", facts: "facts.test.js", redcards: "redcards.test.js", statsrows: "statsrows.test.js", profilenav: "profilenav.test.js", eventlists: "eventlists.test.js", seasonbar: "seasonbar.test.js", namemenu: "namemenu.test.js", sidebars: "sidebars.test.js", badges: "badges.test.js", branding: "branding.test.js", season: "season.test.js", v325: "v325.test.js", v33: "v33.test.js", theme33: "theme33.test.js" };
 
 const git = (...args) => execFileSync("git", args, { cwd: REPO_ROOT, encoding: "utf8" }).trim();
 

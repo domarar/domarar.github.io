@@ -189,7 +189,7 @@ function expected(name, season) {
 
     // Season pills: the lists follow the season
     await page.evaluate(() => document.querySelector('.rp-season[data-profile-season="2025"]').click());
-    await page.waitForFunction(() => document.querySelector('.rp-season.is-active[data-profile-season="2025"]'), { timeout: 20000 }); await sleep(300);
+    await page.waitForFunction(() => document.querySelector('.rp-season.is-active[data-profile-season="2025"]') && !document.querySelector(".rp-card.is-loading"), { timeout: 20000 }); await sleep(300);
     const s25 = await page.evaluate(() => [...document.querySelectorAll('[data-rp-event-panel="red"] [data-rp-report]')].map(b => b.dataset.rpReport).sort().join());
     const w25 = expected(rich, "2025").red.map(r => r.id).sort().join();
     check(`${label}: changing season gives that season's matches`, s25 === w25 && s25.length > 0, short({ shown: s25.split(",").length, expected: w25.split(",").length }));

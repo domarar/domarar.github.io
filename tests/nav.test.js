@@ -7,7 +7,7 @@
 // 768–1439px: logo, the three links and (i) on one row, identical on
 //   both pages, nothing overlapping.
 // Phones: brand row unchanged, then a compact two-tab row – Leikir |
-//   Hverjir dæma hvar? – with the active section in solid green;
+//   Hverjir dæma hvar? – with the active section in solid KSÍ blue (3.3);
 //   Stöðutöflur stays on its own controls; the floating day / role bars
 //   are kept; the large stats heading is hidden (kept for screen readers).
 // (i) replaces the former hamburger menu: it opens Um Dómarar directly
@@ -39,7 +39,8 @@ const header = page => page.evaluate(() => {
       text: e.textContent.trim(), visible: cs.display !== "none" && r.width > 0,
       left: Math.round(r.left), right: Math.round(r.right), top: Math.round(r.top), bottom: Math.round(r.bottom),
       active: e.classList.contains("active"), current: e.getAttribute("aria-current"),
-      green: /linear-gradient/.test(cs.backgroundImage) && cs.color === "rgb(7, 20, 12)",
+      // 3.3: solid KSÍ blue (was the green gradient)
+      green: (cs => cs.backgroundImage === "none" && (([r, g, b]) => b > 150 && b - r > 80 && b - g > 40)((cs.backgroundColor.match(/\d+/g) || []).map(Number)) && cs.color === "rgb(255, 255, 255)")(cs),
       fits: e.scrollWidth <= e.clientWidth + 1,
     };
   });
@@ -117,7 +118,7 @@ const header = page => page.evaluate(() => {
     check(`mobile ${width}px: the row spans the page and stays compact`,
       h.nav.left === h.app.left && h.nav.right === h.app.right && h.nav.bottom - h.nav.top <= 42 && h.header.bottom - h.header.top <= 104,
       short({ nav: h.nav, app: [h.app.left, h.app.right], header: h.header.bottom - h.header.top }));
-    check(`mobile ${width}px: active section in solid green on each page`,
+    check(`mobile ${width}px: active section in solid KSÍ blue on each page`,
       tabs(h)[0].green && !tabs(h)[1].green && tabs(s)[1].green && !tabs(s)[0].green, short({ home: tabs(h).map(l => l.green), stats: tabs(s).map(l => l.green) }));
     check(`mobile ${width}px: header identical on both pages`,
       JSON.stringify([h.brand, tabs(h).map(l => [l.left, l.top]), h.menu, h.header.bottom]) === JSON.stringify([s.brand, tabs(s).map(l => [l.left, l.top]), s.menu, s.header.bottom]));

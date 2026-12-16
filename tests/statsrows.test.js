@@ -4,12 +4,13 @@
 //           season, competition and role, desktop and mobile: equal match
 //           counts share a rank, the next rank skips the tied places, the
 //           list keeps its order within a tie; every joint leader has the
-//           green number 1 and the green bar
+//           accent (3.3: KSÍ blue) number 1 and the accent bar
 //   bars  – every season, competition and role (Allar keppnir included):
 //           8px with rounded ends; each bar's length is its match count
 //           over the highest count in the list; every referee tied for
-//           the highest count carries the green accent, the others the
-//           neutral grey; the counts shown equal referee-stats.json
+//           the highest count carries the full accent, the others a
+//           lighter tint of it (3.3) on a neutral grey track; the counts
+//           shown equal referee-stats.json
 //   rows  – desktop and mobile: several rows open at once, each opens and
 //           closes on its own, the open rows survive a reload (URL), and
 //           changing role, competition or season closes them all
@@ -44,10 +45,13 @@ const short = v => { const s = JSON.stringify(v); return s.length > 300 ? s.slic
   for (const [vpLabel, vp] of [["desktop", DESKTOP], ["mobile", MOBILE]]) {
     const desktop = vpLabel === "desktop";
     const page = await open(vp);
-    const accent = await page.evaluate(() => {
-      const probe = document.createElement("i"); probe.style.background = "var(--v3-accent)"; document.body.append(probe);
+    const probe = v => page.evaluate(v => {
+      const probe = document.createElement("i"); probe.style.background = v.startsWith("--") ? `var(${v})` : v; document.body.append(probe);
       const c = getComputedStyle(probe).backgroundColor; probe.remove(); return c;
-    });
+    }, v);
+    const accent = await probe("--v3-accent");
+    // 3.3: the number 1 badge is the solid accent (white text on it)
+    const accentSolid = await probe("--v3-accent-solid");
     const readView = () => page.evaluate(() => [...document.querySelectorAll("#statsRanking .stats-row")].map(row => {
       const track = row.querySelector(".stats-appearance-bar"), fill = track.querySelector("i");
       const t = track.getBoundingClientRect(), f = fill.getBoundingClientRect();
@@ -89,7 +93,7 @@ const short = v => { const s = JSON.stringify(v); return s.length > 300 ? s.slic
           if (new Set(want.slice(1)).size < want.length - 1 - (leaders.length - 1)) midTies++;
           for (const r of rows) {
             const isTop = r.count === max;
-            if (r.rowLeader !== isTop || (isTop ? r.rankBg !== accent : r.rankBg === accent)) bad.leader.push(`${where} ${r.name} rank ${r.rank} number ${r.rankBg}`);
+            if (r.rowLeader !== isTop || (isTop ? r.rankBg !== accentSolid : r.rankBg === accentSolid)) bad.leader.push(`${where} ${r.name} rank ${r.rank} number ${r.rankBg}`);
             if (!desktop) continue;
             if (r.leader !== isTop || (isTop ? r.color !== accent : r.color === accent)) bad.leader.push(`${where} ${r.name} ${r.count}/${max} leader=${r.leader} ${r.color}`);
             if (!isTop) greys.add(r.color);
@@ -107,11 +111,14 @@ const short = v => { const s = JSON.stringify(v); return s.length > 300 ? s.slic
     }
     check(`${vpLabel}: ranks follow standard competition ranking (1, 1, 3 …) in every season, competition and role`, bad.rank.length === 0 && tiedViews > 0 && midTies > 0, bad.rank.slice(0, 3).join(" | ") || `${views.length} views, ${tiedViews} tied at first place, ${midTies} with ties further down`);
     check(`${vpLabel}: list order kept (most matches first; the existing order within a tie)`, bad.order.length === 0 && bad.data.length === 0, bad.order.concat(bad.data).slice(0, 3).join(" | ") || "all views");
-    check(`${vpLabel}: every joint leader has the green number 1${desktop ? " and the green bar" : ""}, nobody else`, bad.leader.length === 0, bad.leader.slice(0, 3).join(" | ") || `${views.length} views`);
+    check(`${vpLabel}: every joint leader has the accent (KSÍ blue) number 1${desktop ? " and the accent bar" : ""}, nobody else`, bad.leader.length === 0, bad.leader.slice(0, 3).join(" | ") || `${views.length} views`);
     if (desktop) {
       check("bars: length = matches / highest count in the list (proportional scaling kept)", bad.scale.length === 0, bad.scale.slice(0, 3).join(" | ") || `${views.length} views`);
       check("bars: 8px high with rounded ends", bad.shape.length === 0, bad.shape.slice(0, 3).join(" | "));
-      check("bars: the other bars use one darker grey (0.42 white, was 0.55)", greys.size === 1 && [...greys][0] === "rgba(243, 245, 246, 0.42)", short([...greys]));
+      // 3.3 polish: the other bars a lighter tint of the same blue (were a
+      // 0.42 white grey), on the neutral grey track
+      const tint = await probe("rgb(var(--v3-accent-rgb) / 0.55)");
+      check("bars: the other bars use one lighter tint of the accent blue (55 %), distinct from the leaders' full accent", greys.size === 1 && [...greys][0] === tint && tint !== accent && /0\.55\)$/.test(tint), short([...greys, tint]));
       check("statistics unchanged: names and match counts equal referee-stats.json in every competition and role", bad.data.length === 0, bad.data.slice(0, 3).join(" | ") || "all views");
     }
 

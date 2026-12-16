@@ -253,7 +253,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
       return {
         found: !!card, located: card?.classList.contains("is-located"), others: document.querySelectorAll(".fixture-card.is-located").length,
         inView: !!r && r.top >= header - 1 && r.top < innerHeight - 40 && (r.top <= header + 40 || scrollY >= maxScroll - 2),
-        ring: card ? getComputedStyle(card).boxShadow : "",
+        ring: card ? getComputedStyle(card).boxShadow : "", accent: getComputedStyle(document.body).getPropertyValue("--v3-accent-rgb").trim().split(/\s+/).join(", "),
         menuOpen: !document.getElementById("official-menu").hidden,
         search: document.getElementById("search-input").value, profile: !!document.querySelector(".referee-profile-overlay-v2"),
         marker: window.__loadMarker, histLen: history.length,
@@ -265,7 +265,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   const twiceRows = await w.evaluate(n => [...document.querySelectorAll(".sb-panel-day .sb-referee")].map((r, i) => r.dataset.searchTerm === n ? i : -1).filter(i => i >= 0), TWICE);
   const twice = [];
   for (const i of twiceRows) twice.push(await showCard(w, i));
-  const okCard = (r, id) => r && r.found && r.id === id && r.located && r.others === 1 && r.inView && /62, 207, 110/.test(r.ring) && !r.menuOpen && r.search === "" && !r.profile && r.marker === marker && r.histLen === histLen;
+  const okCard = (r, id) => r && r.found && r.id === id && r.located && r.others === 1 && r.inView && /^\d+, \d+, \d+$/.test(r.accent) && r.ring.includes(r.accent) && !r.menuOpen && r.search === "" && !r.profile && r.marker === marker && r.histLen === histLen;
   check("a referee with two matches today: each row's Sjá leikspjald goes to its own match card (by id)", twiceRows.length === 2 && okCard(twice[0], "t4") && okCard(twice[1], "t7"), short(twice.map(t => t && { id: t.id, located: t.located, inView: t.inView, menu: t.menu })));
   check("the menu in Dómarar dagsins: the two existing choices, then Sjá leikspjald", twice.every(t => same(t.menu, ["games", "profile", "card"])), short(twice.map(t => t.menu)));
   check("no reload, no name search, no profile, no history entry; the menu closes; a subtle green outline that fades", twice.every(t => t.marker === marker && t.search === "" && !t.profile && t.histLen === histLen && !t.menuOpen), short(twice.map(t => ({ hist: t.histLen, search: t.search }))));
@@ -327,7 +327,8 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
       const groups = [...document.querySelectorAll(".stats-rail-group")];
       const title = groups[0].querySelector(".stats-rail-group-title");
       const ts = getComputedStyle(title);
-      const item = groups[0].querySelector(".stats-rail-item");
+      // a row that is not the selected one (the first row may be selected)
+      const item = groups[0].querySelector(".stats-rail-item:not(.is-active)");
       const all = document.querySelector(".stats-rail-all");
       const active = document.querySelector(".stats-rail-item.is-active");
       const gap = groups[1].getBoundingClientRect().top - groups[0].getBoundingClientRect().bottom + parseFloat(getComputedStyle(groups[1]).paddingTop);
@@ -338,6 +339,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
         indent: Math.round(item.getBoundingClientRect().left - all.getBoundingClientRect().left),
         titleLeft: Math.round(title.getBoundingClientRect().left - all.getBoundingClientRect().left),
         activeBg: active ? getComputedStyle(active).backgroundImage : null, activeColor: active ? getComputedStyle(active).color : null,
+        activeFill: active ? getComputedStyle(active).backgroundColor : null, accentSolid: (() => { const i = document.createElement("i"); i.style.background = "var(--v3-accent-solid)"; document.body.append(i); const c = getComputedStyle(i).backgroundColor; i.remove(); return c; })(),
         itemColor: getComputedStyle(item).color, borders: getComputedStyle(item).borderTopWidth,
       };
     });
@@ -349,7 +351,8 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   // no divider and no indent); the baseline is 3.2.2 itself from 3.2.3 on
   check("rail: Karlar / Konur headings larger and brighter (3.2.2: 12px, --v3-text-2)", same(now.titles.slice(0, 2), ["Karlar", "Konur"]) && now.size >= 12 && now.lum >= 195 && now.size >= was.size && now.lum >= was.lum, short({ size: [was.size, now.size], lum: [Math.round(was.lum), Math.round(now.lum)] }));
   check("rail: more space and a faint divider between the groups; competitions indented under their heading", now.gap >= 34 && now.gap >= was.gap && now.divider.every(b => b === "1px") && now.indent >= 8 && now.indent > now.titleLeft - 1, short({ gap: [was.gap, now.gap], divider: now.divider, indent: [was.indent, now.indent], titleLeft: now.titleLeft }));
-  check("rail: active competition's green and the rows' colours unchanged, no borders added", now.activeBg === was.activeBg && now.activeColor === was.activeColor && now.itemColor === was.itemColor && now.borders === "0px", short({ bg: now.activeBg === was.activeBg }));
+  // 3.3: the active competition is solid KSÍ blue (was a green gradient)
+  check("rail: active competition solid KSÍ blue with white text (3.3), the rows' colours unchanged, no borders added", now.activeBg === "none" && now.activeFill === now.accentSolid && now.activeColor === "rgb(255, 255, 255)" && now.itemColor === was.itemColor && now.borders === "0px", short({ now: [now.activeBg, now.activeFill, now.accentSolid, now.activeColor, now.itemColor], was: [was.activeBg, was.itemColor] }));
 
   // Phones and tablets: unchanged (the rail is not shown there)
   const phone = async base => {
@@ -365,7 +368,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
     return out;
   };
   const pNow = await phone(PREVIEW), pWas = await phone(BASELINE);
-  check("phones: Hverjir dæma hvar? layout identical to production, rail hidden", pNow.rail === "none" && same(pNow.boxes, pWas.boxes), `${pNow.boxes.length} boxes compared`);
+  check("phones: Hverjir dæma hvar? layout identical to production, rail hidden", pNow.rail === "none" && same(pNow.boxes, pWas.boxes), same(pNow.boxes, pWas.boxes) ? `${pNow.boxes.length} boxes compared` : short({ count: [pWas.boxes.length, pNow.boxes.length], first: pNow.boxes.map((b, i) => [b, pWas.boxes[i]]).filter(([a, b]) => !same(a, b)).slice(0, 3) }));
 
   check("no page errors", errors.length === 0, short(errors));
   await browser.close();

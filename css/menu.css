@@ -25,7 +25,7 @@
 }
 
 .menu-button:hover {
-    background: rgba(255, 255, 255, 0.04);
+    background: rgb(var(--v3-ink, 255 255 255) / 0.04);
 }
 
 .menu-button span {
@@ -79,7 +79,7 @@
 
     background: rgba(15, 23, 27, 0.98);
 
-    border-left: 1px solid rgba(255, 255, 255, 0.10);
+    border-left: 1px solid rgb(var(--v3-ink, 255 255 255) / 0.10);
 
     box-shadow:
         -15px 0 40px rgba(0, 0, 0, 0.35);
@@ -127,7 +127,7 @@
 
     background: transparent;
 
-    color: #ffffff;
+    color: var(--v3-text, #fff);
 
     font-size: 32px;
     font-weight: 300;
@@ -141,7 +141,7 @@
 }
 
 .menu-close:hover {
-    background: rgba(255, 255, 255, 0.04);
+    background: rgb(var(--v3-ink, 255 255 255) / 0.04);
     color: #4cd964;
 }
 
@@ -184,7 +184,7 @@
 .menu-header h2 {
     margin: 0;
 
-    color: #ffffff;
+    color: var(--v3-text, #fff);
 
     font-size: 24px;
     font-weight: 800;
@@ -195,7 +195,7 @@
 .menu-header p {
     margin: 3px 0 0;
 
-    color: rgba(255, 255, 255, 0.55);
+    color: rgb(var(--v3-ink, 255 255 255) / 0.55);
 
     font-size: 14px;
 }
@@ -212,7 +212,7 @@
 .menu-section-title {
     margin-bottom: 8px;
 
-    color: rgba(255, 255, 255, 0.38);
+    color: rgb(var(--v3-ink, 255 255 255) / 0.38);
 
     font-size: 11px;
     font-weight: 700;
@@ -241,9 +241,9 @@
     background: transparent;
 
     border: none;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    border-bottom: 1px solid rgb(var(--v3-ink, 255 255 255) / 0.08);
 
-    color: #ffffff;
+    color: var(--v3-text, #fff);
 
     font: inherit;
     font-size: 16px;
@@ -306,9 +306,9 @@ a.menu-item:active {
 
     padding-top: 20px;
 
-    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    border-top: 1px solid rgb(var(--v3-ink, 255 255 255) / 0.08);
 
-    color: rgba(255, 255, 255, 0.35);
+    color: rgb(var(--v3-ink, 255 255 255) / 0.35);
 
     font-size: 12px;
 
@@ -367,7 +367,7 @@ a.menu-item:active {
             rgba(12, 21, 24, 0.99)
         );
 
-    border: 1px solid rgba(255, 255, 255, 0.10);
+    border: 1px solid rgb(var(--v3-ink, 255 255 255) / 0.10);
 
     border-radius: 22px;
 
@@ -403,7 +403,7 @@ a.menu-item:active {
 
     background: transparent;
 
-    color: #ffffff;
+    color: var(--v3-text, #fff);
 
     font-size: 30px;
     font-weight: 300;
@@ -416,14 +416,14 @@ a.menu-item:active {
 }
 
 .about-close:hover {
-    background: rgba(255, 255, 255, 0.04);
+    background: rgb(var(--v3-ink, 255 255 255) / 0.04);
     color: #4cd964;
 }
 
 .about-content h2 {
     margin: 0 50px 24px 0;
 
-    color: #ffffff;
+    color: var(--v3-text, #fff);
 
     font-size: 27px;
     font-weight: 800;
@@ -432,7 +432,7 @@ a.menu-item:active {
 .about-content p {
     margin: 0 0 18px;
 
-    color: rgba(255, 255, 255, 0.78);
+    color: rgb(var(--v3-ink, 255 255 255) / 0.78);
 
     font-size: 15px;
 
@@ -440,7 +440,7 @@ a.menu-item:active {
 }
 
 .about-content strong {
-    color: #ffffff;
+    color: var(--v3-text, #fff);
 }
 
 

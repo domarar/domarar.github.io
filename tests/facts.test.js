@@ -114,7 +114,7 @@ function expected(name, season) {
   }
   const openProfile = async (page, name, season) => {
     await page.evaluate((n, s) => renderRefereeProfileV2(n, s), name, season);
-    await page.waitForFunction(s => document.querySelector(`.rp-season.is-active[data-profile-season="${s}"]`), { timeout: 30000 }, season);
+    await page.waitForFunction(s => document.querySelector(`.rp-season.is-active[data-profile-season="${s}"]`) && !document.querySelector(".rp-card.is-loading"), { timeout: 30000 }, season);
     await sleep(150);
   };
 
@@ -506,16 +506,17 @@ function expected(name, season) {
     await openProfile(p, rich, "all");
     const layout = await p.evaluate(() => {
       const r = s => document.querySelector(s)?.getBoundingClientRect();
-      const facts = r(".rp-facts"), comps = r(".rp-competitions"), events = r(".rp-events"), summary = r(".rp-summary"), grid = r(".rp-grid");
+      const facts = r(".rp-facts"), comps = r(".rp-competitions"), events = r(".rp-events"), summary = r(".rp-summary"), grid = r(".rp-grid"), recent = r(".rp-recent");
       const cols = getComputedStyle(document.querySelector(".rp-facts-grid")).gridTemplateColumns.split(" ").length;
-      return { facts: facts && { top: facts.top, left: facts.left, width: facts.width }, comps: comps && { bottom: comps.bottom, left: comps.left, right: comps.right }, events: events && { bottom: events.bottom }, summary: summary && { left: summary.left }, cols,
+      return { facts: facts && { top: facts.top, left: facts.left, width: facts.width }, comps: comps && { bottom: comps.bottom, left: comps.left, right: comps.right }, recent: recent && { bottom: recent.bottom, right: recent.right }, events: events && { bottom: events.bottom }, summary: summary && { left: summary.left }, cols,
         title: document.querySelector(".rp-facts .rp-section-title")?.textContent.trim(), labels: [...document.querySelectorAll(".rp-fact-label")].map(l => l.textContent.trim()),
         overflow: document.querySelector(".rp-card").scrollWidth - document.querySelector(".rp-card").clientWidth };
     });
     const allowed = ["Oftast í teymi með", "Dæmt flesta leiki á þessum velli", "Dæmt flesta leiki hjá þessu liði", "Spjaldamesti leikurinn", "Flest mörk í dæmdum leik"];
     check(`${label}: Fróðleikur with the agreed labels, in order`, layout.title === "Fróðleikur" && layout.labels.length >= 3 && layout.labels.every((l, i, a) => allowed.includes(l) && (i === 0 || allowed.indexOf(a[i - 1]) < allowed.indexOf(l))), short(layout.labels));
     if (label === "desktop") {
-      check("desktop: full width under both columns, two columns of facts", layout.facts.top >= Math.max(layout.comps.bottom, layout.events.bottom) && Math.abs(layout.facts.left - layout.summary.left) <= 1 && Math.abs(layout.facts.left + layout.facts.width - layout.comps.right) <= 1 && layout.cols === 2, short(layout));
+      // 3.3: three columns at 1440px – Fróðleikur under all of them
+      check("desktop: full width under every column, two columns of facts", layout.facts.top >= Math.max(layout.comps.bottom, layout.events.bottom, layout.recent.bottom) && Math.abs(layout.facts.left - layout.summary.left) <= 1 && Math.abs(layout.facts.left + layout.facts.width - Math.max(layout.comps.right, layout.recent.right)) <= 1 && layout.cols === 2, short(layout));
     } else {
       check("mobile: after Keppnir, one column", layout.facts.top >= layout.comps.bottom && layout.cols === 1, short(layout));
     }
@@ -556,7 +557,7 @@ function expected(name, season) {
     // Season selector: facts follow it
     const season = SEASONS.find(s => ARCHIVE.some(g => g.date.startsWith(s) && g.officials.some(o => o.name === rich && REFEREE.has(lc(o.role)))));
     await p.evaluate(s => document.querySelector(`.rp-season[data-profile-season="${s}"]`).click(), season);
-    await p.waitForFunction(s => document.querySelector(`.rp-season.is-active[data-profile-season="${s}"]`), { timeout: 30000 }, season); await sleep(200);
+    await p.waitForFunction(s => document.querySelector(`.rp-season.is-active[data-profile-season="${s}"]`) && !document.querySelector(".rp-card.is-loading"), { timeout: 30000 }, season); await sleep(200);
     const seasonCount = await p.evaluate(() => document.querySelector('.rp-fact[data-fact="colleague"] .rp-fact-count')?.textContent.trim() || null);
     const exp = expected(rich, season).colleague;
     check(`${label}: facts follow the season selector`, exp ? seasonCount?.startsWith(`${exp.leaders[0].count} `) : seasonCount === null, short({ season, seasonCount, expected: exp?.leaders[0].count }));

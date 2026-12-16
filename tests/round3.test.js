@@ -209,7 +209,8 @@ const SIM = simJson();
       const active = document.querySelector(".st-season.is-active");
       const select = document.querySelector("[data-st-competition-select]");
       return {
-        green: /linear-gradient/.test(getComputedStyle(active).backgroundImage) && getComputedStyle(active).color === "rgb(7, 20, 12)",
+        // 3.3: solid KSÍ blue (was the green gradient)
+        green: (cs => cs.backgroundImage === "none" && (([r, g, b]) => b > 150 && b - r > 80 && b - g > 40)((cs.backgroundColor.match(/\d+/g) || []).map(Number)) && cs.color === "rgb(255, 255, 255)")(getComputedStyle(active)),
         name: document.getElementById(document.querySelector(".st-panel").getAttribute("aria-labelledby"))?.textContent.trim(),
         seasonsLabel: document.querySelector(".st-head .st-seasons").getAttribute("aria-label"),
         pressed: active.getAttribute("aria-pressed"),
@@ -219,7 +220,7 @@ const SIM = simJson();
       };
     });
     const menu = menuHead;
-    check("standings: active season uses the solid green day-selector style", menuHead.green);
+    check("standings: active season uses the solid KSÍ blue day-selector style", menuHead.green);
     check("standings: accessible names kept (dialog, seasons)", menuHead.name === "Besta deild karla" && menuHead.seasonsLabel === "Tímabil" && menuHead.pressed === "true", short(menuHead));
     // Knockout cups have no real standings: KSÍ classifies their games
     // as "Bikarkeppni …" (competitionType). Those tables leave the selector; every

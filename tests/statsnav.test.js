@@ -263,13 +263,14 @@ const overallCounts = (year, role) => {
     for (const role of Object.keys(ROLE_TEXT)) {
       await page.evaluate(r => document.querySelector(`#statsRoleTabs [data-role="${r}"]`).click(), role); await sleep(300);
       const shown = await page.evaluate(() => ({
-        title: document.getElementById("statsRankingTitle").textContent.replace(/\s+/g, " ").trim(),
+        // as shown: 3.3 names Aðstoðardómarar in full on desktop
+        title: document.getElementById("statsRankingTitle").innerText.replace(/\s+/g, " ").trim(),
         rows: [...document.querySelectorAll(".stats-row")].map(r => [r.querySelector(".stats-name").textContent.trim(), Number(r.querySelector(".stats-games strong").textContent)]),
         breakdown: document.querySelectorAll(".stats-role-breakdown").length,
       }));
       const expectedRows = overallCounts("2026", role).map(p => [p.name, p.n]);
       check(`Allar keppnir – ${ROLE_TEXT[role]}: every official ranked by matches in that role across all competitions`,
-        shown.title === `Allar keppnir · ${ROLE_TEXT[role]} · 2026` && shown.breakdown === 0 && shown.rows.length > 20 &&
+        shown.title === `Allar keppnir · ${role === "assistants" ? "Aðstoðardómarar" : ROLE_TEXT[role]} · 2026` && shown.breakdown === 0 && shown.rows.length > 20 &&
         sameRanking(shown.rows, expectedRows), `${shown.title}: ${shown.rows.length} rows, data ${expectedRows.length}; top ${short(shown.rows.slice(0, 2))}`);
       const roleWrong = [];
       for (const i of [0, 1, 4]) {

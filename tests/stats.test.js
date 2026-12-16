@@ -3,7 +3,7 @@
 // Desktop: same header width as the homepage (logo, navigation and menu
 // button do not move between pages), content narrower (1180px) and centred,
 // heading without the "Tölfræði" eyebrow and explanatory sentence, a
-// compact season dropdown (seasons from the data), solid green selected
+// compact season dropdown (seasons from the data), solid blue selected
 // competition and role.
 // Figures (desktop + mobile): four cards – Leikir, Gul / leik, Rauð / leik,
 // Víti / leik – with values straight from data/referee-stats.json; no
@@ -24,12 +24,18 @@ const LABELS = ["Leikir", "Gul / leik", "Rauð / leik", "Víti / leik"];
 const num = text => Number(String(text).replace(",", "."));
 const mobile = width => ({ width, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
 
-// Figures, note and green state as the page shows them
+// Figures, note and selected (accent) state as the page shows them
 const snapshot = page => page.evaluate(() => {
-  const green = el => {
+  // 3.3: the selected state is solid KSÍ blue (no gradient, no glow)
+  // with white text, readable (≥ 4.5:1)
+  const accent = el => {
     if (!el) return false;
     const cs = getComputedStyle(el);
-    return /linear-gradient/.test(cs.backgroundImage) && cs.color === "rgb(7, 20, 12)";
+    const [r, g, b, a = 1] = (cs.backgroundColor.match(/[\d.]+/g) || []).map(Number);
+    const lin = c => { c /= 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+    const lum = 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+    return cs.backgroundImage === "none" && a === 1 && b > 150 && b - r > 80 && b - g > 40 &&
+      cs.color === "rgb(255, 255, 255)" && 1.05 / (lum + 0.05) >= 4.5 && !/rgba?\(/.test(cs.boxShadow);
   };
   return {
     cards: [...document.querySelectorAll("#statsOverview .stats-ov-item")].map(e => ({
@@ -40,13 +46,13 @@ const snapshot = page => page.evaluate(() => {
     })),
     note: document.querySelector("#statsOverview .stats-ov-note")?.textContent.trim() || null,
     head: document.getElementById("statsCoverage").textContent.trim(),
-    title: document.getElementById("statsRankingTitle").textContent.replace(/\s+/g, " ").trim(),
+    title: document.getElementById("statsRankingTitle").innerText.replace(/\s+/g, " ").trim(),
     reportsMentioned: /Leikskýrsl/.test(document.querySelector("#statsOverview").textContent.replace(/leikskýrslum\.$/, "")) ||
       /Leikskýrslur/.test(document.getElementById("statsCoverage").textContent),
     season: document.getElementById("statsYearSelect").value,
     seasonOptions: [...document.querySelectorAll("#statsYearSelect option")].map(o => o.textContent.trim()),
-    greenRail: green(document.querySelector(".stats-rail-item.is-active")),
-    greenRole: green(document.querySelector("#statsRoleTabs button.is-active")),
+    accentRail: accent(document.querySelector(".stats-rail-item.is-active")),
+    accentRole: accent(document.querySelector("#statsRoleTabs button.is-active")),
     activeRole: document.querySelector("#statsRoleTabs button.is-active")?.dataset.role,
   };
 });
@@ -106,7 +112,7 @@ const snapshot = page => page.evaluate(() => {
   check("desktop: role selector stays above the figures (not floating)", heading.roleFixed !== "fixed", heading.roleFixed);
 
   let s = await snapshot(d);
-  check("desktop: selected competition and role are solid green", s.greenRail && s.greenRole, short(s));
+  check("desktop: selected competition and role are solid KSÍ blue with white text", s.accentRail && s.accentRole, short(s));
   check("season dropdown: every season in the data, newest first, newest selected", s.seasonOptions.join() === Object.keys(STATS.seasons).sort().reverse().join() && s.season === s.seasonOptions[0], s.seasonOptions.join(" "));
 
   // Ranking rows: name, bar and count close together (no stretched gap)
@@ -135,7 +141,7 @@ const snapshot = page => page.evaluate(() => {
       const expectNote = c.available > 0 && c.available < c.total ? `Meðaltöl byggja á ${c.available} af ${c.total} leikskýrslum.` : null;
       if (s.note !== expectNote) mismatches.push(`${year} ${league.name}: note ${s.note} vs ${expectNote}`);
       if (expectNote) notes.push(`${year} ${league.name}`);
-      if (!s.greenRail || s.season !== year) mismatches.push(`${year} ${league.name}: selection not shown`);
+      if (!s.accentRail || s.season !== year) mismatches.push(`${year} ${league.name}: selection not shown`);
     }
   }
   check("every season and competition: figures equal referee-stats.json", mismatches.length === 0, mismatches.slice(0, 3).join(" | ") || `${Object.values(STATS.seasons).flat().length} competitions`);
@@ -146,12 +152,12 @@ const snapshot = page => page.evaluate(() => {
   await d.evaluate(() => document.querySelector('[data-v3-league="Besta deild karla"]').click()); await sleep(300);
   await d.click('#statsRoleTabs [data-role="assistants"]'); await sleep(300);
   s = await snapshot(d);
-  check("desktop: role selection switches the ranking (AD)", s.activeRole === "assistants" && /· AD$/.test(s.title) && s.greenRole && s.head === "Aðstoðardómari 1 og 2 teljast saman.", s.title);
+  check("desktop: role selection switches the ranking – heading names Aðstoðardómarar in full, no extra note", s.activeRole === "assistants" && /· Aðstoðardómarar$/.test(s.title) && s.accentRole && s.head === "", short({ title: s.title, head: s.head }));
   await d.evaluate(() => document.querySelector('[data-v3-league="__all_competitions__"]').click()); await sleep(3500);
   s = await snapshot(d);
   const allTabs = () => d.$eval("#statsRoleTabs", e => ({ hidden: e.hidden || getComputedStyle(e).display === "none", labels: [...e.querySelectorAll("button")].map(b => b.textContent.trim()).join("|") }));
   let tabs = await allTabs();
-  check("desktop: Allar keppnir opens on TOPP 20, no figures, role selector shown", /TOPP 20/.test(s.title) && s.cards.length === 0 && s.activeRole === "topTen" && s.greenRole && !tabs.hidden && tabs.labels === "Dómari|AD|Fjórði|TOPP 20", short({ title: s.title, role: s.activeRole, tabs }));
+  check("desktop: Allar keppnir opens on TOPP 20, no figures, role selector shown", /TOPP 20/.test(s.title) && s.cards.length === 0 && s.activeRole === "topTen" && s.accentRole && !tabs.hidden && tabs.labels === "Dómari|AD|Fjórði|TOPP 20", short({ title: s.title, role: s.activeRole, tabs }));
   await d.click('#statsRoleTabs [data-role="referees"]'); await sleep(300);
   s = await snapshot(d);
   check("desktop: Allar keppnir – Dómari ranking", s.activeRole === "referees" && /Allar keppnir · Dómari · 2026$/.test(s.title) && s.cards.length === 0, s.title);
@@ -268,7 +274,7 @@ const snapshot = page => page.evaluate(() => {
     }
 
     s = await snapshot(m);
-    check(`mobile ${width}px: season dropdown shows the selected year, selected role solid green`, s.season === s.seasonOptions[0] && s.greenRole, short(s));
+    check(`mobile ${width}px: season dropdown shows the selected year, selected role solid KSÍ blue`, s.season === s.seasonOptions[0] && s.accentRole, short(s));
     const seasonBox = await m.evaluate(() => { const r = document.getElementById("statsYearSelect").getBoundingClientRect(); return { centre: Math.round((r.left + r.right) / 2 - innerWidth / 2), width: Math.round(r.width) }; });
     check(`mobile ${width}px: compact season dropdown centred at the top of the page`, Math.abs(seasonBox.centre) <= 1 && seasonBox.width < 200, short(seasonBox));
     check(`mobile ${width}px: four figures, no Leikskýrslur`, s.cards.map(c => c.label).join("|") === LABELS.join("|") && !s.reportsMentioned && s.head === "");

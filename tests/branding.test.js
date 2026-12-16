@@ -11,7 +11,9 @@
 //   left edge. Header no taller than before (≤ 66px).
 // Phones (320–430px): wordmark readable (≥ 26px tall), on the (i) row,
 //   tabs under it, header ≤ 104px, nothing clipped, no sideways scroll.
-// App icon, home-screen icon, favicon and manifest unchanged (baseline).
+// In-page logo unchanged (baseline); manifest background #0b0e11 (3.3);
+//   3.3: the approved
+//   blue-on-white home-screen icon and a new favicon.
 // Hverjir dæma hvar?: heading visually hidden but kept for screen
 //   readers; Tímabil right-aligned on the Dómari / AD / Fjórði / TOPP 10
 //   row on desktop; the rail top level with the content; phones keep
@@ -50,7 +52,26 @@ const header = page => page.evaluate(() => {
     h1: brand?.querySelector("h1")?.contains(img) || false,
     oldParts: !!document.querySelector(".site-header .brand-logo, .site-header .brand-text, .site-header img[src*='domarinn_logo']"),
     headerText: document.querySelector(".site-header").textContent.replace(/\s+/g, " "),
-    effects: chain.every(c => c.filter === "none" && c.shadow === "none" && c.opacity === "1"),
+    // 3.3: the wordmark is drawn by its h1 – the same SVG as a mask over
+    // the theme's wordmark colour (white on dark, ink on the white
+    // header); the img keeps the size and alt text at opacity 0. Either
+    // way: nothing on the way adds a filter, shadow or transparency, the
+    // drawing is the file itself, in an opaque colour, in the img's box.
+    effects: (() => {
+      const h1 = img?.closest(".brand-wordmark");
+      if (!h1) return false;
+      const plain = c => c.filter === "none" && c.shadow === "none";
+      const [own, ...up] = chain;
+      const ms = getComputedStyle(h1);
+      const mask = String(ms.maskImage || ms.webkitMaskImage || "");
+      const fill = (ms.backgroundColor.match(/[\d.]+/g) || []).map(Number);
+      const probe = document.createElement("i"); probe.style.background = "var(--v3-wordmark)"; document.body.append(probe);
+      const want = getComputedStyle(probe).backgroundColor; probe.remove();
+      const ib = img.getBoundingClientRect(), hb = h1.getBoundingClientRect();
+      const drawnByMask = own.opacity === "0" && /domarar-wordmark\.svg/.test(mask) && ms.backgroundImage === "none" && ms.backgroundColor === want && (fill[3] ?? 1) === 1 &&
+        Math.abs(ib.width - hb.width) <= 1 && Math.abs(ib.height - hb.height) <= 1 && /contain/.test(ms.maskSize || ms.webkitMaskSize || "");
+      return plain(own) && up.every(c => plain(c) && c.opacity === "1") && (own.opacity === "1" || drawnByMask);
+    })(),
     brand: box(brand), img: box(img), imgRatio: img ? img.getBoundingClientRect().width / img.getBoundingClientRect().height : 0,
     links, menu: box(document.getElementById("aboutButton")), header: box(document.querySelector(".site-header")),
     inner: box(document.querySelector(".site-header-inner")),
@@ -241,11 +262,12 @@ const header = page => page.evaluate(() => {
     await p.close();
   }
 
-  // ================= icons unchanged =================
+  // ================= icons =================
   const iconLinks = async base => {
     const p = await open("index.html", { width: 1280, height: 800 }, base);
     const out = await p.evaluate(async () => {
-      const links = [...document.querySelectorAll("link[rel~='icon'], link[rel='apple-touch-icon'], link[rel='manifest'], meta[name='theme-color'], meta[name='apple-mobile-web-app-title']")]
+      // theme-color follows the site theme from 3.3 (checked below)
+      const links = [...document.querySelectorAll("link[rel~='icon'], link[rel='apple-touch-icon'], link[rel='manifest'], meta[name='apple-mobile-web-app-title']")]
         .map(e => e.outerHTML.replace(/\s+/g, " "));
       const files = {};
       for (const u of ["apple-touch-icon.png", "manifest.json", "logos/domarinn_logo.png", "favicon.ico"]) {
@@ -260,7 +282,65 @@ const header = page => page.evaluate(() => {
     return out;
   };
   const nowIcons = await iconLinks(PREVIEW), wasIcons = await iconLinks(BASELINE);
-  check("app icon, home-screen icon, favicon and manifest unchanged", JSON.stringify(nowIcons) === JSON.stringify(wasIcons), short({ now: nowIcons, was: wasIcons }));
+  // 3.3: the approved blue-on-white icon replaces the home-screen icon and
+  // adds a favicon (there was none); the manifest and the in-page logo
+  // (logos/domarinn_logo.png) stay as in production
+  // 3.3: the manifest's background colour is the new dark (#0b0e11, was
+  // the old green #07110b); every other field as in production
+  const manifestOf = async base => { const p = await open("index.html", { width: 800, height: 600 }, base); const m = await p.evaluate(async () => (await fetch("manifest.json", { cache: "no-store" })).json()); await p.close(); return m; };
+  const mNow = await manifestOf(PREVIEW), mWas = await manifestOf(BASELINE);
+  check("manifest: background colour #0b0e11 (was #07110b); every other field unchanged",
+    mNow.background_color === "#0b0e11" && JSON.stringify({ ...mNow, background_color: null }) === JSON.stringify({ ...mWas, background_color: null }), short({ now: mNow, was: mWas }));
+  check("the in-page logo unchanged; apple-mobile-web-app-title and manifest links as before",
+    nowIcons.files["logos/domarinn_logo.png"] === wasIcons.files["logos/domarinn_logo.png"] &&
+    JSON.stringify(nowIcons.links.filter(l => !/apple-touch-icon|rel="icon"/.test(l))) === JSON.stringify(wasIcons.links.filter(l => !/apple-touch-icon|rel="icon"/.test(l))),
+    short({ now: nowIcons.files, was: wasIcons.files }));
+  const icon = async file => {
+    const p = await open("index.html", { width: 1280, height: 800 });
+    const out = await p.evaluate(async () => {
+      const links = Object.fromEntries([...document.querySelectorAll("link[rel='apple-touch-icon'], link[rel='icon']")].map(l => [l.rel, { href: l.getAttribute("href"), sizes: l.getAttribute("sizes") }]));
+      // draw an icon at a size and sample it: white outside the symbol,
+      // the 3.3 blue in it, nothing else (no gradient, shadow or text)
+      const sample = async (href, size) => {
+        const img = new Image(); img.src = href; await img.decode();
+        const c = document.createElement("canvas"); c.width = c.height = size;
+        const g = c.getContext("2d"); g.drawImage(img, 0, 0, size, size);
+        const d = g.getImageData(0, 0, size, size).data;
+        let white = 0, blue = 0, other = 0;
+        for (let i = 0; i < d.length; i += 4) {
+          const [r, gr, b, a] = [d[i], d[i + 1], d[i + 2], d[i + 3]];
+          if (a < 250) other++;
+          else if (r > 235 && gr > 235 && b > 235) white++;
+          else if (b > 150 && b - r > 60 && b - gr > 40) blue++;
+          else if (b > r && b > gr) blue++; // anti-aliased edge between the two
+          else other++;
+        }
+        const corners = [[0, 0], [size - 1, 0], [0, size - 1], [size - 1, size - 1]].map(([x, y]) => [...g.getImageData(x, y, 1, 1).data].join());
+        return { natural: [img.naturalWidth, img.naturalHeight], white, blue, other, corners };
+      };
+      return { links, touch: await sample(links["apple-touch-icon"].href, 180), fav: await sample(links.icon.href, 32) };
+    });
+    await p.close();
+    return out;
+  };
+  const ic = await icon();
+  const clean = x => x.other === 0 && x.blue > 0 && x.white > x.blue && x.corners.every(c => c === "255,255,255,255");
+  check("home-screen icon: the approved blue-on-white icon, 180×180, white background, only white and blue (no gradient, shadow or text), cache-busted",
+    ic.links["apple-touch-icon"].href === "/apple-touch-icon.png?v=2" && ic.links["apple-touch-icon"].sizes === "180x180" && ic.touch.natural.join() === "180,180" && clean(ic.touch), short(ic.touch));
+  check("favicon: the same symbol in blue on white, 16 / 32 / 48 px, linked on the page",
+    /^\/favicon\.ico\?v=\d+$/.test(ic.links.icon.href) && ic.links.icon.sizes === "16x16 32x32 48x48" && clean(ic.fav) && nowIcons.files["favicon.ico"] !== "status 404", short({ fav: ic.fav, file: nowIcons.files["favicon.ico"] }));
+  // 3.3: the browser bar matches the theme – one theme-color tag, the dark
+  // page colour in dark, white (the header) in light, on both pages
+  const bars = [];
+  for (const file of ["index.html", "referee-stats.html"]) for (const theme of ["dark", "light"]) {
+    const ctx = await browser.createBrowserContext();
+    const p = await ctx.newPage();
+    await p.evaluateOnNewDocument(t => localStorage.setItem("domarar.theme", t), theme);
+    await p.goto(PREVIEW + file, { waitUntil: "networkidle0" });
+    bars.push(await p.evaluate(t => ({ t, tags: document.querySelectorAll("meta[name='theme-color']").length, color: document.querySelector("meta[name='theme-color']")?.getAttribute("content"), header: getComputedStyle(document.querySelector(".site-header")).backgroundColor }), theme));
+    await ctx.close();
+  }
+  check("browser bar colour (theme-color) follows the theme on both pages – #0b0e11 dark, #ffffff light, white header in light", bars.every(b => b.tags === 1 && b.color === (b.t === "light" ? "#ffffff" : "#0b0e11") && (b.t === "dark" || b.header === "rgb(255, 255, 255)")), short(bars));
 
   check("no page errors", errors.length === 0, short(errors));
   await browser.close();

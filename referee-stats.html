@@ -6,6 +6,24 @@
 
 <head>
 
+    <meta name="theme-color" content="#0b0e11">
+
+    <!-- Light or dark (3.3): the saved choice, else the device's – set
+         before anything is drawn, so the page never flashes the other
+         theme (js/theme.js keeps it in step afterwards) -->
+    <script>
+        (function () {
+            var theme = null;
+            try { theme = localStorage.getItem("domarar.theme"); } catch (error) {}
+            if (theme !== "light" && theme !== "dark") {
+                theme = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+            }
+            document.documentElement.setAttribute("data-theme", theme);
+            var bar = document.querySelector('meta[name="theme-color"]');
+            if (bar) bar.setAttribute("content", theme === "light" ? "#ffffff" : "#0b0e11");
+        })();
+    </script>
+
 
 
     <meta charset="UTF-8">
@@ -54,11 +72,13 @@
 
         sizes="180x180"
 
-        href="/apple-touch-icon.png?v=1"
+        href="/apple-touch-icon.png?v=2"
 
     >
 
 
+
+    <link rel="icon" href="/favicon.ico?v=1" sizes="16x16 32x32 48x48">
 
     <link rel="manifest" href="/manifest.json">
 
@@ -68,7 +88,7 @@
 
         rel="stylesheet"
 
-        href="css/style.css?v=39"
+        href="css/style.css?v=40"
 
     >
 
@@ -78,7 +98,7 @@
 
         rel="stylesheet"
 
-        href="css/menu.css?v=5"
+        href="css/menu.css?v=6"
 
     >
 
@@ -88,13 +108,13 @@
 
         rel="stylesheet"
 
-        href="css/referee-stats.css?v=2"
+        href="css/referee-stats.css?v=3"
 
     >
 
-    <link rel="stylesheet" href="css/v3.css?v=34">
-    <link rel="stylesheet" href="css/v3-stats.css?v=16">
-    <link rel="stylesheet" href="css/v3-history.css?v=1">
+    <link rel="stylesheet" href="css/v3.css?v=35">
+    <link rel="stylesheet" href="css/v3-stats.css?v=17">
+    <link rel="stylesheet" href="css/v3-history.css?v=3">
 
 
 
@@ -125,6 +145,14 @@
                 <a class="site-nav-link" href="index.html#stodutoflur">Stöðutöflur</a>
             </nav>
 
+<div class="header-actions">
+
+                <!-- Light / dark (js/theme.js) -->
+                <button class="theme-toggle" type="button" aria-label="Ljóst útlit" aria-pressed="false" title="Skipta yfir í ljóst útlit">
+                    <svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4.25"/><path d="M12 2.75v2.5M12 18.75v2.5M2.75 12h2.5M18.75 12h2.5M5.46 5.46l1.77 1.77M16.77 16.77l1.77 1.77M5.46 18.54l1.77-1.77M16.77 7.23l1.77-1.77"/></svg>
+                    <svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M20.1 14.6A8.25 8.25 0 0 1 9.4 3.9a8.25 8.25 0 1 0 10.7 10.7z"/></svg>
+                </button>
+
             <button
                 class="info-button"
                 id="aboutButton"
@@ -140,6 +168,8 @@
                     <circle class="info-icon-dot" cx="12" cy="7.75" r="0.6"/>
                 </svg>
             </button>
+
+            </div>
 
         </div>
     </header>
@@ -423,14 +453,15 @@
 
 
 
+    <script src="js/theme.js?v=1"></script>
     <script src="js/competitions.js?v=1"></script>
-    <script src="js/profile-facts.js?v=3"></script>
+    <script src="js/profile-facts.js?v=4"></script>
     <script src="js/match-history.js?v=1"></script>
-    <script src="js/referee-profile.js?v=24"></script>
+    <script src="js/referee-profile.js?v=26"></script>
 
-    <script src="js/referee-stats.js?v=13"></script>
+    <script src="js/referee-stats.js?v=14"></script>
 
-    <script src="js/match-report.js?v=4"></script>
+    <script src="js/match-report.js?v=5"></script>
     <script src="js/stats-history.js?v=6"></script>
 
     <script src="js/v3-stats.js?v=4"></script>

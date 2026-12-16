@@ -364,7 +364,8 @@ function renderRanking() {
   const league = isOverall ? null : currentLeague();
   if (!isOverall && !league) return;
   if (isOverall && !overallArchiveGames) {
-    const loadingLabel = { referees: "Dómari", assistants: "AD", fourthOfficials: "Fjórði", topTen: "TOPP 20" }[state.role];
+    // 3.3: "Aðstoðardómarar" in full on larger screens, "AD" on phones (css/v3-stats.css)
+    const loadingLabel = { referees: "Dómari", assistants: '<span class="stats-role-long">Aðstoðardómarar</span><span class="stats-role-short">AD</span>', fourthOfficials: "Fjórði", topTen: "TOPP 20" }[state.role];
     els.title.innerHTML = `Allar keppnir <span>· ${loadingLabel} · ${escapeHtml(state.year)}</span>`;
     els.coverage.textContent = "Allir spilaðir leikir · Dómari + AD + Fjórði";
     els.ranking.innerHTML = '<p class="stats-empty">Sæki leikjagögn…</p>';
@@ -385,7 +386,8 @@ const maximum = people[0]?.appearances || 1;
 const ranks = people.map(person => 1 + people.filter(other => other.appearances > person.appearances).length);
 const roleLabel = {
   referees: "Dómari",
-  assistants: "AD",
+  // 3.3: in full on larger screens, "AD" on phones (css/v3-stats.css)
+  assistants: '<span class="stats-role-long">Aðstoðardómarar</span><span class="stats-role-short">AD</span>',
   fourthOfficials: "Fjórði",
   topTen: isOverall ? "TOPP 20" : "TOPP 10"
 }[state.role];
@@ -394,7 +396,7 @@ els.title.innerHTML =
 els.coverage.textContent = isOverall
   ? {
       referees: "Allar keppnir · leikir sem dómari.",
-      assistants: "Allar keppnir · aðstoðardómari 1 og 2 teljast saman.",
+      assistants: "Allar keppnir · leikir sem aðstoðardómari.",
       fourthOfficials: "Allar keppnir · fjórði dómari og varadómari.",
       topTen: "Allir leikir og hlutverk tekin saman og sett í röð eftir fjölda leikja",
     }[state.role]
@@ -402,7 +404,7 @@ els.coverage.textContent = isOverall
   : isReferee
     ? ""
     : state.role === "assistants"
-      ? "Aðstoðardómari 1 og 2 teljast saman."
+      ? ""
       : state.role === "fourthOfficials"
         ? "Fjórði dómari / varadómari er í Bestu deildum karla og kvenna."
         : "Öll hlutverk lögð saman · 10 leikjahæstu dómararnir.";

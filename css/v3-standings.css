@@ -13,7 +13,7 @@ body.v3 .st-overlay {
     align-items: center;
     justify-content: center;
     padding: 32px 24px;
-    background: rgba(5, 7, 9, 0.72);
+    background: var(--v3-scrim);
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
     animation: st-fade 160ms ease-out;
@@ -156,12 +156,10 @@ body.v3 .st-season:hover {
 
 /* Active season: the same solid green pill as the homepage day selector */
 body.v3 .st-season.is-active {
-    background: linear-gradient(180deg, #4fd97f, #36c266);
-    color: #07140c;
+    background: var(--v3-accent-solid);
+    color: var(--v3-on-accent);
     font-weight: 700;
-    box-shadow:
-        0 4px 14px rgba(62, 207, 110, 0.28),
-        inset 0 1px 0 rgba(255, 255, 255, 0.22);
+    box-shadow: none;
 }
 
 body.v3 .st-season:focus-visible {
@@ -431,7 +429,7 @@ body.v3 .st-table td {
 }
 
 body.v3 .st-row:nth-child(odd) td {
-    background: rgba(255, 255, 255, 0.022);
+    background: rgb(var(--v3-ink) / 0.022);
 }
 
 body.v3 .st-table td:first-child {

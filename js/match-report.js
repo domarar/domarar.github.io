@@ -493,7 +493,7 @@ ${headerHtml(esc(info.home), esc(info.away), esc(info.homeLogo), esc(info.awayLo
                 away: button.dataset.away,
                 homeLogo: button.dataset.homeLogo,
                 awayLogo: button.dataset.awayLogo,
-                score: button.textContent.trim(),
+                score: button.dataset.score || button.textContent.trim(),
             };
         }
         // detail 0: Enter / Space on the button
