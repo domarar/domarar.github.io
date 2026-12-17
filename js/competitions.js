@@ -27,8 +27,33 @@ const KSI_SEASON_PATTERN = /^20\d{2}$/;
 const ISLANDSMOT_LEAGUE_PATTERN =
     /(Besta deild (?:karla|kvenna)|Lengjudeild (?:karla|kvenna)|[234]\. deild karla)/i;
 
+// Historical KSÍ spellings (2022), read as today's form before any name
+// rule; the data keeps KSÍ's own name (ksi_competitions.py, same rule):
+//   "Lengjubikarinn - A deild karla riðill 1" → "Lengjubikar karla - A deild riðill 1"
+//   "Lengjubikarinn - B deild kvenna"         → "Lengjubikar kvenna - B deild"
+//   "RM m.fl. karla A-riðill"                 → "Reykjavíkurmót - Mfl. karla A-riðill"
+//   "RM m.fl. kvenna"                         → "Reykjavíkurmót - Mfl. kvenna"
+//   "4. deild karla A riðill"                 → "4. deild karla - A riðill"
+//   "4. deild karla Úrslit"                   → "4. deild karla - Úrslit"
+// Any other name is returned unchanged.
+function canonicalCompetitionName(name) {
+    const text = String(name ?? "").trim().split(/\s+/).join(" ");
+    const lengjubikar = text.match(/^Lengjubikarinn\s*-\s*(.*?)\b(karla|kvenna)\b\s*(.*)$/i);
+    if (lengjubikar) {
+        const stage = `${lengjubikar[1]} ${lengjubikar[3]}`.trim().split(/\s+/).join(" ");
+        const family = `Lengjubikar ${lengjubikar[2].toLowerCase()}`;
+        return stage ? `${family} - ${stage}` : family;
+    }
+    if (/^RM\s+m\.\s?fl\.\s*/i.test(text)) {
+        return text.replace(/^RM\s+m\.\s?fl\.\s*/i, "Reykjavíkurmót - Mfl. ");
+    }
+    const stage = text.match(/^(\d\. deild (?:karla|kvenna)) ([A-ZÁÐÉÍÓÚÝÞÆÖ] riðill|Úrslit|umspil\b.*)$/i);
+    if (stage) return `${stage[1]} - ${stage[2]}`;
+    return name;
+}
+
 function normaliseCompetitionText(value) {
-    return String(value ?? "").trim().split(/\s+/).join(" ");
+    return String(canonicalCompetitionName(value) ?? "").trim().split(/\s+/).join(" ");
 }
 
 function gameSeason(game) {

@@ -55,7 +55,7 @@
     function competitionLabel(competition) {
         const reykjavikurmot = reykjavikurmotDisplayName(competition);   // js/competitions.js
         if (reykjavikurmot) return reykjavikurmot;
-        return norm(competition)
+        return norm(canonicalCompetitionName(competition))   // js/competitions.js
             .replace("Íslandsmót KSÍ - ", "")
             .replace(/\s20\d{2}(?=\s[-|]|\s*$)/, "");
     }

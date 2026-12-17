@@ -756,8 +756,14 @@ async function openPreviousMatchCard(matchId) {
             );
         }
 
-        const report =
+        // Documented corrections (data/ksi-corrections.json): a mis-recorded
+        // shoot-out is not listed as match events
+        let report =
             await response.json();
+        if (typeof KsiCorrections !== "undefined") {
+            await KsiCorrections.ready();
+            report = KsiCorrections.forDisplay(report);
+        }
 
         const supportedTypes = new Set([
             "GOAL",

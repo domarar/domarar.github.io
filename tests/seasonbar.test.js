@@ -91,15 +91,25 @@ const games = season => ARCHIVE.filter(g => (season === "all" || g.date.startsWi
   check("no small text (pills ≥ 13px, dropdown 16px)", bad.text.length === 0, bad.text.slice(0, 3).join(" | "));
   check("filtering unchanged: a season and Öll tímabil give the same matches with either control", !bad.mode.some(m => m.includes("→")), "2024 and Öll tímabil at every width");
 
-  // Turning the phone / resizing switches between the two
+  // Intended (approved 2026-12-17, with the 2022 season): the pills only
+  // where every season fits at its normal size – desktop keeps them – and
+  // the dropdown otherwise, which on phones grows more likely with every
+  // historical season added
+  check("desktop keeps the season pills (1024, 1440); widths where they do not fit get the dropdown",
+    [1024, 1440].every(w => seen.pills.includes(w)) && seen.compact.length > 0 && Math.max(...seen.compact) < Math.min(...seen.pills),
+    `pills from ${Math.min(...seen.pills)}px, dropdown up to ${Math.max(...seen.compact)}px`);
+
+  // Turning the phone / resizing switches between the two: from the
+  // narrowest width where the pills fit, down to 300px and back
   {
-    const page = await open(390);
+    const fits = Math.min(...seen.pills);
+    const page = await open(fits);
     const wide = await readBar(page);
     await page.setViewport({ width: 300, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true }); await sleep(300);
     const narrow = await readBar(page);
-    await page.setViewport({ width: 430, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true }); await sleep(300);
+    await page.setViewport({ width: fits, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true }); await sleep(300);
     const back = await readBar(page);
-    check("resizing switches to the dropdown and back, keeping the season", !wide.compact && narrow.compact && !back.compact && narrow.selectValue === "2025" && back.season === "2025", short({ wide: wide.compact, narrow: narrow.compact, back: back.compact, value: narrow.selectValue }));
+    check("resizing switches to the dropdown and back, keeping the season", !wide.compact && narrow.compact && !back.compact && narrow.selectValue === "2025" && back.season === "2025", short({ fits, wide: wide.compact, narrow: narrow.compact, back: back.compact, value: narrow.selectValue }));
     await page.close();
   }
 

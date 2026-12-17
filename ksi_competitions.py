@@ -114,6 +114,38 @@ def game_season(game):
 #   → "Reykjavíkurmót karla" / "Reykjavíkurmót kvenna"
 #   "Lengjubikar karla 2027 - A deild Riðill 1" → "Lengjubikar karla"
 # ------------------------------------------------------------------
+# Historical KSÍ spellings (2022) of these competitions, read as today's
+# form before any name rule. The data keeps KSÍ's own name.
+#   "Lengjubikarinn - A deild karla riðill 1" → "Lengjubikar karla - A deild riðill 1"
+#   "Lengjubikarinn - B deild kvenna"         → "Lengjubikar kvenna - B deild"
+#   "RM m.fl. karla A-riðill"                 → "Reykjavíkurmót - Mfl. karla A-riðill"
+#   "RM m.fl. kvenna"                         → "Reykjavíkurmót - Mfl. kvenna"
+#   "4. deild karla A riðill"                 → "4. deild karla - A riðill"
+#   "4. deild karla Úrslit"                   → "4. deild karla - Úrslit"
+# Mirrored in js/competitions.js (canonicalCompetitionName).
+HISTORICAL_LENGJUBIKAR = re.compile(r"^Lengjubikarinn\s*-\s*(.*?)\b(karla|kvenna)\b\s*(.*)$", re.IGNORECASE)
+HISTORICAL_REYKJAVIKURMOT = re.compile(r"^RM\s+m\.\s?fl\.\s*", re.IGNORECASE)
+HISTORICAL_LEAGUE_STAGE = re.compile(
+    r"^(\d\. deild (?:karla|kvenna)) ([A-ZÁÐÉÍÓÚÝÞÆÖ] riðill|Úrslit|umspil\b.*)$", re.IGNORECASE)
+
+
+def canonical_competition_name(name):
+    """Today's form of a historical KSÍ name (see above); any other name is
+    returned unchanged."""
+    text = normalize(name)
+    match = HISTORICAL_LENGJUBIKAR.match(text)
+    if match:
+        stage = " ".join(f"{match.group(1)} {match.group(3)}".split())
+        family = f"Lengjubikar {match.group(2).lower()}"
+        return f"{family} - {stage}" if stage else family
+    if HISTORICAL_REYKJAVIKURMOT.match(text):
+        return HISTORICAL_REYKJAVIKURMOT.sub("Reykjavíkurmót - Mfl. ", text)
+    match = HISTORICAL_LEAGUE_STAGE.match(text)
+    if match:
+        return f"{match.group(1)} - {match.group(2)}"
+    return name
+
+
 REYKJAVIKURMOT = re.compile(r"^Reykjavíkurmót\b", re.IGNORECASE)
 LENGJUBIKAR = re.compile(r"^(?:Lengjubikar|Deildabikar(?:keppni)?)\b", re.IGNORECASE)
 GENDER_WORD = re.compile(r"\b(karla|kvenna)\b", re.IGNORECASE)
@@ -139,7 +171,7 @@ def reykjavikurmot_stage(name):
 def competition_family(name, gender=None):
     """One name for every stage: "Reykjavíkurmót karla", "Lengjubikar kvenna";
     None for other competitions."""
-    name = normalize(name)
+    name = normalize(canonical_competition_name(name))
     word = _gender_word(name, gender)
     if not word:
         return None
@@ -151,7 +183,9 @@ def competition_family(name, gender=None):
 
 
 def display_competition_name(name, gender=None):
-    """Reykjavíkurmót: "Reykjavíkurmót karla – A riðill"; others unchanged."""
+    """Reykjavíkurmót: "Reykjavíkurmót karla – A riðill"; others unchanged
+    (a historical name in today's form: canonical_competition_name)."""
+    name = canonical_competition_name(name)
     normalized = normalize(name)
     if REYKJAVIKURMOT.search(normalized):
         family = competition_family(normalized, gender)

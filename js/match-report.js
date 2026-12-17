@@ -312,6 +312,11 @@
                     ? `<div class="match-report-score-progress">${scoreProgress}</div>`
                     : ""
             }
+            ${
+                matchEvent.ksiCorrection
+                    ? `<div class="match-report-correction-note" data-ksi-correction="${esc(matchEvent.ksiCorrection.id)}">${esc(matchEvent.ksiCorrection.displayNote)}</div>`
+                    : ""
+            }
 
         </div>
 
@@ -334,7 +339,18 @@
                 event.eventType?.fcdName === "PENALTY_GOAL"
         ).length;
 
-        const penaltyResultHtml =
+        // A shoot-out KSÍ recorded as ordinary penalties (data/ksi-corrections.json):
+        // out of the timeline, shown without a result – none is inferred
+        const correctedShootout = report.ksiShootout && penaltyEvents.length === 0
+            ? `
+                    <div class="penalty-result" data-ksi-correction="${esc(report.ksiShootout.correction?.id)}">
+                        <div class="penalty-result-label">VÍTASPYRNUKEPPNI</div>
+                        <div class="match-report-correction-note">${esc(report.ksiShootout.correction?.displayNote)}</div>
+                    </div>
+                `
+            : "";
+
+        const penaltyResultHtml = correctedShootout || (
             penaltyEvents.length > 0
                 ? `
                     <div class="penalty-result">
@@ -344,7 +360,7 @@
                         </div>
                     </div>
                 `
-                : "";
+                : "");
 
         content.innerHTML = `
             <div class="match-report-header">
@@ -424,6 +440,13 @@ ${headerHtml(esc(info.home), esc(info.away), esc(info.homeLogo), esc(info.awayLo
             } catch (error) {
                 console.log("Could not load match report:", error);
             }
+        }
+        // KSÍ's own report with the documented corrections marked
+        // (data/ksi-corrections.json): a mis-recorded shoot-out out of the
+        // timeline, an event not counted in statistics labelled as such
+        if (report && typeof KsiCorrections !== "undefined") {
+            await KsiCorrections.ready();
+            report = KsiCorrections.forDisplay(report);
         }
         if (token !== openToken) return;
 

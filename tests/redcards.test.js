@@ -28,6 +28,7 @@ const fs = require("fs");
 const path = require("path");
 const puppeteer = require("puppeteer-core");
 const { PREVIEW, CHROME_PATH, DATA_DIR } = require("./config");
+const { statisticalEvents, BY_MATCH } = require("./ksi-corrections");
 
 const ARCHIVE = JSON.parse(fs.readFileSync(path.join(DATA_DIR, "archive.json"), "utf8")).games;
 // KSÍ's season (stored since 3.2.4), else the year of the date – as the
@@ -52,11 +53,27 @@ const isRef = (g, name) => (g.officials || []).some(o => o.name === name && REF.
 const round2 = x => Math.round(x * 100 + 1e-9) / 100;
 const LEAGUE = /(Besta deild (?:karla|kvenna)|Lengjudeild (?:karla|kvenna)|[234]\. deild karla)/i;
 const leagueName = c => { const m = norm(c).match(LEAGUE); return m ? m[1][0].toUpperCase() + m[1].slice(1) : null; };
+// Hverjir dæma hvar? also lists Reykjavíkurmót and Lengjubikar (since 3.2.4),
+// every stage as one competition – recounted here independently of
+// ksi_competitions.py: KSÍ's 2027 names and the 2022 ones ("RM m.fl.",
+// "Lengjubikarinn - …"); karla/kvenna from the name, else the gender field
+const FAMILY = [[/^Reykjavíkurmót\b|^RM\s+m\.\s?fl\./i, "Reykjavíkurmót"], [/^Lengjubikar/i, "Lengjubikar"]];
+const statsLeague = g => {
+  const league = leagueName(g.competition);
+  if (league) return league;
+  const family = FAMILY.find(([re]) => re.test(norm(g.competition)));
+  if (!family) return null;
+  const word = (lc(g.competition).match(/\b(karla|kvenna)\b/) || [])[1] || { male: "karla", female: "kvenna" }[lc(g.gender)];
+  return word ? `${family[1]} ${word}` : null;
+};
+// The KSÍ season (a December Reykjavíkurmót match belongs to the next season), else the date's year
+const statsSeason = g => (/^20\d{2}$/.test(norm(g.season)) ? norm(g.season) : (norm(g.date).match(/^(20\d{2})/) || [])[1]);
 
-// Counts for one report, by the agreed rules
+// Counts for one report, by the agreed rules – with the documented
+// corrections (data/ksi-corrections.json), as the website counts
 function counts(rep) {
   const c = { yellow: 0, second: 0, red: 0, expulsion: 0, redOnly: 0, penalty: 0 };
-  for (const e of rep.events || []) {
+  for (const e of statisticalEvents(rep)) {
     const t = type(e);
     if (t === "YELLOW") c.yellow++;
     else if (t === "SECOND_YELLOW") c.second++;
@@ -85,7 +102,7 @@ function expectedProfile(name, season) {
   // ================= 1. source data: every match report =================
   {
     const totals = { reports: REPORTS.size, YELLOW: 0, SECOND_YELLOW: 0, RED: 0, EXPULSION: 0 };
-    const bad = { dupIds: [], dupEvents: [], multi: [], redNotPlayer: [], expNotOfficial: [], nobody: [] };
+    const bad = { dupIds: [], dupEvents: [], multi: [], sourceMulti: [], redNotPlayer: [], expNotOfficial: [], nobody: [] };
     for (const [id, rep] of REPORTS) {
       const events = rep.events || [];
       const ids = events.map(e => e.eventId).filter(v => v !== null && v !== undefined);
@@ -104,11 +121,20 @@ function expectedProfile(name, season) {
         if (t === "RED" && !e.player) bad.redNotPlayer.push(id);
         if (t === "EXPULSION" && !e.teamOfficial) bad.expNotOfficial.push(id);
       }
-      if ([...perPerson.values()].some(n => n > 1)) bad.multi.push(id);
+      if ([...perPerson.values()].some(n => n > 1)) {
+        // KSÍ's own record has it: allowed only where documented, and never counted twice
+        bad.sourceMulti.push(id);
+        const person = new Map();
+        for (const e of statisticalEvents(rep).filter(e => ["SECOND_YELLOW", "RED", "EXPULSION"].includes(type(e)))) {
+          const who = e.player ? `P${e.player.personId}` : `O${e.teamOfficial?.personId || e.teamOfficial?.name}`;
+          person.set(who, (person.get(who) || 0) + 1);
+        }
+        if ([...person.values()].some(n => n > 1) || !(BY_MATCH.get(id) || []).some(c => c.action === "excludeFromStatistics")) bad.multi.push(id);
+      }
     }
     check(`every match report read (${REPORTS.size})`, REPORTS.size >= 3648 && REPORT_FILES.length === REPORTS.size, short(totals));
     check("no duplicate event ids, no repeated dismissal events", bad.dupIds.length === 0 && bad.dupEvents.length === 0, short({ ids: bad.dupIds.slice(0, 5), events: bad.dupEvents.slice(0, 5) }));
-    check("one dismissal event per person and match (a second yellow is never also a RED)", bad.multi.length === 0, short(bad.multi.slice(0, 5)));
+    check("one dismissal event per person and match (a second yellow is never also a RED; KSÍ's double records only where documented in ksi-corrections.json, counted once)", bad.multi.length === 0, short({ counted: bad.multi.slice(0, 5), documented: bad.sourceMulti }));
     check("RED is a player, EXPULSION a team official, every dismissal names someone", !bad.redNotPlayer.length && !bad.expNotOfficial.length && !bad.nobody.length, short({ red: bad.redNotPlayer.slice(0, 3), exp: bad.expNotOfficial.slice(0, 3), nobody: bad.nobody.slice(0, 3) }));
     console.log(`      events: ${short(totals)}`);
   }
@@ -119,8 +145,8 @@ function expectedProfile(name, season) {
     const groups = new Map();
     for (const g of ARCHIVE) {
       if (lc(g.status) !== "played") continue;
-      const league = leagueName(g.competition);
-      const year = (norm(g.date).match(/^(20\d{2})/) || [])[1];
+      const league = statsLeague(g);
+      const year = statsSeason(g);
       if (!league || !year) continue;
       const key = `${year}|${league}`;
       const grp = groups.get(key) || { games: 0, reports: 0, ev: { yellow: 0, red: 0, penalty: 0 }, refs: new Map() };
@@ -250,7 +276,7 @@ function expectedProfile(name, season) {
   check("profile and Hverjir dæma hvar? agree on the same matches (games, reports, red cards + second yellows)", bad.cross.length === 0 && crossChecked > 20, bad.cross.slice(0, 3).join(" | ") || `${crossChecked} referee seasons compared`);
 
   // The four examples from the investigation
-  const examples = [["Helgi Mikael Jónasson", "2026", 6, 2, 0.32], ["Jóhann Ingi Jónsson", "all", 19, 7, 0.27], ["Þórður Þorsteinsson Þórðarson", "2026", 9, 5, 0.41], ["Arnar Þór Stefánsson", "2026", 2, 1, 0.16]];
+  const examples = [["Helgi Mikael Jónasson", "2026", 6, 2, 0.32], ["Jóhann Ingi Jónsson", "all", 23, 8, 0.23], ["Þórður Þorsteinsson Þórðarson", "2026", 9, 5, 0.41], ["Arnar Þór Stefánsson", "2026", 2, 1, 0.16]];
   for (const [name, season, red, second, rate] of examples) {
     const got = await readProfile(page, name, season);
     check(`example: ${name} (${season === "all" ? "Öll" : season}) – Rauð spjöld ${red}, Seinna gula ${second}, Rauð / leik ${rate}`, got["Rauð spjöld"] === red && got["Seinna gula"] === second && got["Rauð / leik"] === rate, short({ red: got["Rauð spjöld"], second: got["Seinna gula"], rate: got["Rauð / leik"] }));

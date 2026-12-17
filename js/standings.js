@@ -303,7 +303,7 @@ function standingsEscape(value = "") {
 // "Íslandsmót KSÍ - Besta deild karla 2026 - Efri hluti" → "Besta deild karla - Efri hluti"
 // "Bikarkeppni KSÍ - Mjólkurbikar karla 2026 | Aðalkeppni" → "... karla | Aðalkeppni"
 function normaliseStandingsKey(competition = "") {
-    return String(competition)
+    return String(canonicalCompetitionName(competition))
         .replace("Íslandsmót KSÍ - ", "")
         .replace(/\s20\d{2}(?=\s[-|]|$)/, "")
         .trim();
@@ -389,9 +389,18 @@ function isKnockoutPlayoffKey(key) {
 // table, or only a placeholder, for every Úrslit stage. Checked before the
 // round-robin test, which a one-match final would otherwise pass.
 function isKnockoutStageKey(key) {
+    // A league's own "Úrslit" stage (2022: "4. deild karla - Úrslit", two-legged
+    // knockout ties) – not a lettered final group such as "2. deild kvenna - A úrslit"
+    if (LEAGUE_KNOCKOUT_FINALS.test(String(key || ""))) return true;
     const family = String(key || "").match(STANDINGS_FAMILY_KEY);
     return Boolean(family) && /úrslit/i.test(family[2]) && !/riðil|riðl/i.test(family[2]);
 }
+
+// 2022: "4. deild karla - Úrslit" (knockout) and "4. deild karla - umspil um
+// sæti í 5. deild" (one two-legged tie, which would otherwise pass the
+// round-robin test)
+const LEAGUE_KNOCKOUT_FINALS = /^\d\. deild (?:karla|kvenna) [–-] Úrslit$/i;
+const LEAGUE_PLAYOFF_STAGE = /^\d\. deild (?:karla|kvenna) [–-] umspil\b/i;
 
 function isKnockoutCupTable(key, table, knownTypes = getKnownCompetitionTypes()) {
     if (!Array.isArray(table) || table.length === 0) return false;
@@ -399,6 +408,7 @@ function isKnockoutCupTable(key, table, knownTypes = getKnownCompetitionTypes())
     // (a group, or a whole division such as "B deild") is a real table,
     // also mid-way through – "Lengjubikar" itself must not read as a cup
     if (STANDINGS_FAMILY_KEY.test(String(key || ""))) return isKnockoutStageKey(key);
+    if (LEAGUE_KNOCKOUT_FINALS.test(String(key || "")) || LEAGUE_PLAYOFF_STAGE.test(String(key || ""))) return true;
     if (isGroupStageTable(key, table)) return false;
     if (isKnockoutPlayoffKey(key)) return true;
 

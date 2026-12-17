@@ -59,6 +59,13 @@ const SIM = simJson();
     years: [...document.querySelectorAll("[data-search-year-toggle]")].map(e => e.dataset.searchYearToggle + ":" + e.querySelector(".search-year-count")?.textContent.trim()).join(","),
     reports: document.querySelectorAll("#games-container .match-report-button").length,
     vs: document.querySelectorAll("#games-container .vs-button").length,
+    // 2022 results (3.4): how many (the search's own year count) and their
+    // report buttons, by the match's KSÍ season
+    cards2022: Number(document.querySelector('[data-search-year-toggle="2022"] .search-year-count')?.textContent.trim() || 0),
+    reports2022: [...document.querySelectorAll("#games-container .match-report-button[data-match-id]")].filter(b => {
+      const g = allGames.find(x => String(x.id) === b.dataset.matchId);
+      return g && String(g.season || g.date.slice(0, 4)) === "2022";
+    }).length,
   })); };
 
   // ---------- 1. Search parity: production vs preview ----------
@@ -67,9 +74,13 @@ const SIM = simJson();
   for (const term of searches) {
     await typeSearch(base, term); await typeSearch(prev, term);
     const a = await snapshot(base), b = await snapshot(prev);
-    const differing = ["cards", "officials", "suggestions", "profile", "years", "reports", "vs"].filter(k => a[k] !== b[k]);
-    const same = differing.length === 0;
-    check(`search parity "${term}"`, same && a.cards > 0, `cards ${a.cards}→${b.cards}, years [${b.years}], reports ${a.reports}→${b.reports}, profile ${b.profile}${same ? "" : "; differs: " + differing.map(k => `${k} ${String(a[k]).slice(0, 60)} → ${String(b[k]).slice(0, 60)}`).join("; ")}`);
+    // 3.4: Leikskýrsla buttons on 2022 matches are new (verified match by match
+    // on 2026-12-17) – the only difference allowed: every 2022 result has one,
+    // and the report count differs by exactly those buttons
+    const differing = ["cards", "officials", "suggestions", "profile", "years", "reports", "vs"].filter(k => a[k] !== b[k])
+      .filter(k => !(k === "reports" && b.reports - a.reports === b.reports2022 - a.reports2022));
+    const same = differing.length === 0 && b.cards2022 === a.cards2022 && b.reports2022 === b.cards2022;
+    check(`search parity "${term}"`, same && a.cards > 0, `cards ${a.cards}→${b.cards}, years [${b.years}], reports ${a.reports}→${b.reports} (2022: ${a.reports2022}→${b.reports2022} of ${b.cards2022}), profile ${b.profile}${same ? "" : "; differs: " + differing.map(k => `${k} ${String(a[k]).slice(0, 60)} → ${String(b[k]).slice(0, 60)}`).join("; ")}`);
   }
   await base.close(); await prev.close();
 
@@ -432,7 +443,7 @@ const SIM = simJson();
         filterLabel: document.querySelector("#filter-toggle").getAttribute("aria-label"),
         controlsHidden: getComputedStyle(document.querySelector(".top-controls-row")).display === "none" && getComputedStyle(document.querySelector(".competition-filter")).display === "none",
         footerHidden: !document.querySelector(".site-footer") || getComputedStyle(document.querySelector(".site-footer")).display === "none",
-        aboutHasFooterInfo: /Útgáfa 3\.3/.test(document.querySelector(".about-content").textContent) && /KSÍ/.test(document.querySelector(".about-content").textContent),
+        aboutHasFooterInfo: /Útgáfa 3\.4/.test(document.querySelector(".about-content").textContent) && /KSÍ/.test(document.querySelector(".about-content").textContent),
         indicator: document.querySelector("#filter-toggle").classList.contains("is-active"),
         cards: document.querySelectorAll(".fixture-card").length,
       };

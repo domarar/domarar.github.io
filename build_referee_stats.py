@@ -9,6 +9,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from ksi_competitions import competition_family, game_season
+from ksi_corrections import CORRECTIONS_FILE, for_statistics, load_corrections
 
 
 LEAGUE_PATTERN = re.compile(
@@ -73,9 +74,10 @@ def rounded(value):
     return round(value + 1e-12, 2)
 
 
-def build_statistics(archive_path, reports_dir):
+def build_statistics(archive_path, reports_dir, corrections_path=CORRECTIONS_FILE):
     archive = json.loads(Path(archive_path).read_text(encoding="utf-8"))
     reports_dir = Path(reports_dir)
+    corrections = load_corrections(corrections_path)
     groups = defaultdict(lambda: {
         "games": 0,
         "reports": 0,
@@ -137,7 +139,8 @@ def build_statistics(archive_path, reports_dir):
             report = json.loads(report_path.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError):
             continue
-        counts = event_counts(report)
+        # Documented corrections (data/ksi-corrections.json); the report file is unchanged
+        counts = event_counts(for_statistics(report, corrections))
         group["reports"] += 1
         for metric, value in counts.items():
             group["leagueEvents"][metric] += value
@@ -220,6 +223,7 @@ def build_statistics(archive_path, reports_dir):
             "yellow": "YELLOW events.",
             "red": "RED, SECOND_YELLOW and EXPULSION events.",
             "penalty": "Penalties awarded (PENALTY and PENALTY_FAILED events) outside penalty shoot-outs.",
+            "corrections": "Documented corrections in data/ksi-corrections.json applied; KSÍ reports unchanged.",
         },
         "seasons": dict(sorted(seasons.items(), reverse=True)),
     }
@@ -230,8 +234,9 @@ def main():
     parser.add_argument("--archive", default="data/archive.json")
     parser.add_argument("--reports", default="data/match-reports")
     parser.add_argument("--output", default="data/referee-stats.json")
+    parser.add_argument("--corrections", default=str(CORRECTIONS_FILE))
     args = parser.parse_args()
-    result = build_statistics(args.archive, args.reports)
+    result = build_statistics(args.archive, args.reports, args.corrections)
     output = Path(args.output)
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

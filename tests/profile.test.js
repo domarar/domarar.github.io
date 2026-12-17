@@ -17,6 +17,7 @@ const path = require("path");
 const puppeteer = require("puppeteer-core");
 const { PREVIEW, CHROME_PATH, DATA_DIR } = require("./config");
 const { sampleWeek } = require("./sample-week");
+const { statisticalEvents, BY_MATCH } = require("./ksi-corrections");
 
 const SAMPLE = JSON.stringify(sampleWeek(path.join(DATA_DIR, "archive.json")));
 const REPORTS = new Set(fs.readdirSync(path.join(DATA_DIR, "match-reports")).map(f => f.replace(/\.json$/, "")));
@@ -60,6 +61,46 @@ const EXPECTED_NAMES = {
   "Reykjavíkurmót kvenna – A riðill": "Reykjavíkurmót kvenna",
   "Reykjavíkurmót kvenna – B riðill": "Reykjavíkurmót kvenna",
   "Reykjavíkurmót kvenna – Úrslit": "Reykjavíkurmót kvenna",
+  // 2022 (historical KSÍ names, js/competitions.js canonicalCompetitionName):
+  // 4. deild karla in five groups with a final and a relegation playoff,
+  // 2. deild kvenna split, the cups as one competition, Lengjubikarinn and
+  // "RM m.fl." Reykjavíkurmót – each one competition on the profile
+  "4. deild karla - A riðill": "4. deild karla",
+  "4. deild karla - B riðill": "4. deild karla",
+  "4. deild karla - C riðill": "4. deild karla",
+  "4. deild karla - D riðill": "4. deild karla",
+  "4. deild karla - E riðill": "4. deild karla",
+  "4. deild karla - Úrslit": "4. deild karla",
+  "4. deild karla - umspil um sæti í 5. deild": "4. deild karla",
+  "2. deild kvenna - Efri hluti": "2. deild kvenna",
+  "2. deild kvenna - Neðri hluti": "2. deild kvenna",
+  "Bikarkeppni KSÍ - Mjólkurbikar karla": "Mjólkurbikar karla",
+  "Bikarkeppni KSÍ - Mjólkurbikar kvenna": "Mjólkurbikar kvenna",
+  "Lengjubikar karla - A deild riðill 1": "Lengjubikar karla",
+  "Lengjubikar karla - A deild riðill 2": "Lengjubikar karla",
+  "Lengjubikar karla - A deild riðill 3": "Lengjubikar karla",
+  "Lengjubikar karla - A deild riðill 4": "Lengjubikar karla",
+  "Lengjubikar karla - A deild Úrslit": "Lengjubikar karla",
+  "Lengjubikar kvenna - A deild riðill 1": "Lengjubikar kvenna",
+  "Lengjubikar kvenna - A deild riðill 2": "Lengjubikar kvenna",
+  "Lengjubikar kvenna - A deild Úrslit": "Lengjubikar kvenna",
+  "Lengjubikar karla - B deild riðill 1": "Lengjubikar karla",
+  "Lengjubikar karla - B deild riðill 2": "Lengjubikar karla",
+  "Lengjubikar karla - B deild riðill 3": "Lengjubikar karla",
+  "Lengjubikar karla - B deild riðill 4": "Lengjubikar karla",
+  "Lengjubikar karla - B deild Úrslit": "Lengjubikar karla",
+  "Lengjubikar karla - C deild riðill 1": "Lengjubikar karla",
+  "Lengjubikar karla - C deild riðill 2": "Lengjubikar karla",
+  "Lengjubikar karla - C deild riðill 3": "Lengjubikar karla",
+  "Lengjubikar karla - C deild riðill 4": "Lengjubikar karla",
+  "Lengjubikar karla - C deild riðill 5": "Lengjubikar karla",
+  "Lengjubikar karla - C deild riðill 6": "Lengjubikar karla",
+  "Lengjubikar karla - C deild Úrslit": "Lengjubikar karla",
+  "Lengjubikar kvenna - C deild riðill 1": "Lengjubikar kvenna",
+  "Lengjubikar kvenna - C deild riðill 2": "Lengjubikar kvenna",
+  "Lengjubikar kvenna - C deild Úrslit": "Lengjubikar kvenna",
+  "Lengjubikar kvenna - B deild": "Lengjubikar kvenna",
+  "Reykjavíkurmót kvenna": "Reykjavíkurmót kvenna",
 };
 const SHORT_TO_CARD = { "Dómari": "Dómari", "AD1": "Aðstoðardómari 1", "AD2": "Aðstoðardómari 2", "4. dómari": "Fjórði dómari", "Vara AD": "Vara aðstoðardómari", "Eftirlitsmaður": "Eftirlitsmaður" };
 
@@ -277,9 +318,18 @@ const SHORT_TO_CARD = { "Dómari": "Dómari", "AD1": "Aðstoðardómari 1", "AD2
   {
     const who = e => e.player?.personId != null ? "p" + e.player.personId : "o" + (e.teamOfficial?.personId ?? e.teamOfficial?.name);
     const t = e => e.eventType?.fcdName;
-    let doubleDismissal = [], expulsionPlayer = 0, doublePenalty = [], failed = 0;
+    // Counted as the website counts: KSÍ's events with the documented
+    // corrections (data/ksi-corrections.json); every double dismissal in
+    // KSÍ's own data must be one of them (sourceDouble ⊆ documented)
+    let doubleDismissal = [], expulsionPlayer = 0, doublePenalty = [], failed = 0, sourceDouble = [];
+    const isDouble = (e, ev) => {
+      const same = ev.filter(x => x !== e && who(x) === who(e));
+      return t(e) === "SECOND_YELLOW" && (same.some(x => ["RED", "EXPULSION", "SECOND_YELLOW"].includes(t(x))) || same.filter(x => t(x) === "YELLOW").length > 1);
+    };
     for (const file of fs.readdirSync(path.join(DATA_DIR, "match-reports"))) {
-      const ev = JSON.parse(fs.readFileSync(path.join(DATA_DIR, "match-reports", file), "utf8")).events || [];
+      const report = JSON.parse(fs.readFileSync(path.join(DATA_DIR, "match-reports", file), "utf8"));
+      if ((report.events || []).some(e => isDouble(e, report.events))) sourceDouble.push(file.replace(".json", ""));
+      const ev = statisticalEvents(report);
       for (const e of ev) {
         const same = ev.filter(x => x !== e && who(x) === who(e));
         if (t(e) === "SECOND_YELLOW" && (same.some(x => ["RED", "EXPULSION", "SECOND_YELLOW"].includes(t(x))) || same.filter(x => t(x) === "YELLOW").length > 1)) doubleDismissal.push(file);
@@ -290,7 +340,8 @@ const SHORT_TO_CARD = { "Dómari": "Dómari", "AD1": "Aðstoðardómari 1", "AD2
         }
       }
     }
-    check("no double-counted dismissals: a second yellow is one SECOND_YELLOW event, EXPULSION only for team officials", doubleDismissal.length === 0 && expulsionPlayer === 0, short({ doubleDismissal, expulsionPlayer }));
+    const undocumented = sourceDouble.filter(id => !(BY_MATCH.get(id) || []).some(c => c.action === "excludeFromStatistics"));
+    check("no double-counted dismissals: a second yellow is one SECOND_YELLOW event, EXPULSION only for team officials (KSÍ's double records only where documented in ksi-corrections.json)", doubleDismissal.length === 0 && expulsionPlayer === 0 && undocumented.length === 0, short({ doubleDismissal, expulsionPlayer, sourceDouble, undocumented }));
     check("missed/saved penalties are separate PENALTY_FAILED events (no penalty counted twice)", doublePenalty.length === 0 && failed > 0, `${failed} outside shoot-outs, ${doublePenalty.length} paired`);
 
     const STATS = JSON.parse(fs.readFileSync(path.join(DATA_DIR, "referee-stats.json"), "utf8"));

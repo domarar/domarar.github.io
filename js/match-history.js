@@ -9,8 +9,8 @@
 // =====================================================
 
 const MatchHistory = (() => {
-    // Match reports exist from the 2023 season
-    const FIRST_REPORT_SEASON = 2023;
+    // Match reports exist from the 2022 season
+    const FIRST_REPORT_SEASON = 2022;
     const WEEKDAYS = ["sun.", "mán.", "þri.", "mið.", "fim.", "fös.", "lau."];
     const MONTHS = ["jan.", "feb.", "mar.", "apr.", "maí", "jún.", "júl.", "ágú.", "sep.", "okt.", "nóv.", "des."];
 
@@ -35,7 +35,7 @@ const MatchHistory = (() => {
 
     const hasScore = game => Number.isInteger(game.homeScore) && Number.isInteger(game.awayScore);
 
-    // The score opens Leikskýrsla; a match without a report (before 2023,
+    // The score opens Leikskýrsla; a match without a report (before 2022,
     // or not played yet) shows the score or "–" only.
     function reportButton(game, score) {
         const played = hasScore(game) || String(game.status || "").toUpperCase() === "PLAYED";

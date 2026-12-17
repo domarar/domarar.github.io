@@ -1,0 +1,101 @@
+{
+  "schema": 1,
+  "description": "Documented statistical corrections to KSÍ match reports. The KSÍ source files in data/match-reports are never changed: each correction names KSÍ events by eventId, and the website (js/ksi-corrections.js) and the statistics build (ksi_corrections.py, used by build_referee_stats.py) apply it whenever a report is counted. Remove an entry to reverse it. A correction only applies while every listed event still exists in the report with the type recorded under 'events'; otherwise the build stops with an error, so a changed KSÍ report is never corrected blindly.",
+  "actions": {
+    "shootout": "The events were taken in a penalty shoot-out that KSÍ recorded under a normal match phase. They are treated as shoot-out events (phase PEN): not penalties awarded, not goals, not in the match timeline. The shoot-out result and winner are not inferred.",
+    "excludeFromStatistics": "The events stay in the match report as KSÍ recorded them, marked as not counted, and are left out of every statistic (cards, red cards, penalties, totals, rates, comparisons)."
+  },
+  "corrections": [
+    {
+      "id": "2022-689436-shootout",
+      "matchId": 689436,
+      "season": "2022",
+      "date": "2022-04-18",
+      "competition": "Lengjubikarinn - C deild kvenna Úrslit",
+      "match": "ÍA - Sindri 2:2",
+      "referee": "Twana Khalid Ahmed",
+      "action": "shootout",
+      "status": "inferred",
+      "events": [
+        {
+          "eventId": 5576421,
+          "type": "PENALTY",
+          "minute": "90+1'",
+          "phase": "SECOND_HALF",
+          "team": "home"
+        },
+        {
+          "eventId": 5576418,
+          "type": "PENALTY",
+          "minute": "90+2'",
+          "phase": "SECOND_HALF",
+          "team": "away"
+        },
+        {
+          "eventId": 5576422,
+          "type": "PENALTY",
+          "minute": "90+3'",
+          "phase": "SECOND_HALF",
+          "team": "home"
+        },
+        {
+          "eventId": 5576424,
+          "type": "PENALTY",
+          "minute": "90+5'",
+          "phase": "SECOND_HALF",
+          "team": "home"
+        }
+      ],
+      "evidence": [
+        "A final (Úrslit), which cannot end level, recorded by KSÍ as 2:2 (homeTeamResult 2, awayTeamResult 2).",
+        "The four open-play goals (2', 21', 58', 76') make the 2:2; the four PENALTY events after them are not in the final score.",
+        "The four penalties are consecutive kicks at 90+1', 90+2', 90+3' and 90+5', alternating teams, with nothing else recorded between them.",
+        "KSÍ recorded them under matchPhase SECOND_HALF instead of PEN, the phase the website already leaves out of penalties awarded."
+      ],
+      "reasoning": "Penalties in a shoot-out are not penalties awarded by the referee during the match. Four recorded kicks cannot be a complete shoot-out, so the record is incomplete and the result and winner are not inferred.",
+      "effect": "Twana Khalid Ahmed, Lengjubikar kvenna 2022: penalties 4 → 0 (1.00 → 0.00 per match); the league's penalty average 0.24 → 0.19. Match report: the timeline ends 2–2 and the kicks are listed separately as a shoot-out without a result.",
+      "displayNote": "KSÍ skráði fjórar spyrnur úr vítaspyrnukeppni sem venjuleg víti. Úrslit vítaspyrnukeppninnar eru ekki skráð.",
+      "checked": "2026-12-17"
+    },
+    {
+      "id": "2022-762832-duplicate-dismissal",
+      "matchId": 762832,
+      "season": "2022",
+      "date": "2022-04-04",
+      "competition": "Lengjubikarinn - C deild karla riðill 1",
+      "match": "RB - Árbær 3:13",
+      "referee": "Samir Mesetovic",
+      "action": "excludeFromStatistics",
+      "status": "inferred",
+      "events": [
+        {
+          "eventId": 6135324,
+          "type": "RED",
+          "minute": "90+5'",
+          "phase": "SECOND_HALF",
+          "team": "away",
+          "player": "Aron Breki Aronsson",
+          "personId": 37287
+        }
+      ],
+      "retained": [
+        {
+          "eventId": 6135325,
+          "type": "SECOND_YELLOW",
+          "minute": "90'",
+          "player": "Aron Breki Aronsson",
+          "personId": 37287
+        }
+      ],
+      "evidence": [
+        "The same player (personId 37287) has a YELLOW at 23', a SECOND_YELLOW at 90' (eventId 6135325, orderNumber 26) and a RED at 90+5' (eventId 6135324, orderNumber 25).",
+        "The RED has the lower orderNumber, so it was entered first; the SECOND_YELLOW was entered afterwards with an earlier minute.",
+        "No other match in the 2022–2026 reports has a second yellow and a red for the same person."
+      ],
+      "reasoning": "Inferred duplicate dismissal, not a conclusively verified recording error: most likely one sending-off entered as a red and re-entered as a second yellow without the red being removed. A further red for misconduct after a dismissal is possible but cannot be shown from the data. The second yellow is kept; the straight red is not counted.",
+      "effect": "Samir Mesetovic, Lengjubikar karla 2022: red cards 5 → 4 (1.67 → 1.33 per match); his profile's Rauð spjöld one lower. Match report: the red is still shown, marked as not counted.",
+      "displayNote": "Ekki talið með í tölfræði: líklega tvískráð brottvísun (seinna gula spjaldið gildir).",
+      "checked": "2026-12-17"
+    }
+  ]
+}

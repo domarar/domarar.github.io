@@ -123,7 +123,8 @@ function expected(name, season) {
   for (const g of ARCHIVE) for (const o of g.officials || []) { if (!o.name) continue; const s = roles.get(o.name) || new Set(); s.add(o.role); roles.set(o.name, s); }
   const everyone = [...roles.keys()];
   const observerOnly = everyone.filter(n => [...roles.get(n)].every(r => /observer|eftirlits/i.test(r)));
-  const observerBoth = everyone.find(n => roles.get(n).has("Referee Observer") && roles.get(n).has("Dómaraeftirlitsmaður"));
+  // Both data spellings, and only ever an observer (2022 made Gunnar Helgason, the first such name, also an assistant)
+  const observerBoth = observerOnly.find(n => roles.get(n).has("Referee Observer") && roles.get(n).has("Dómaraeftirlitsmaður"));
   const delegate = everyone.find(n => [...roles.get(n)].some(r => /delegate/i.test(r)));
   const assistantOnly = everyone.find(n => [...roles.get(n)].every(r => /assistant|aðstoð/i.test(r)) && ARCHIVE.filter(g => g.officials.some(o => o.name === n)).length > 20);
 

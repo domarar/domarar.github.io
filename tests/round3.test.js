@@ -316,10 +316,10 @@ const SIM = simJson();
     check("standings: Escape closes and clears body state", closed);
 
     // a season without a published file: message instead of silent failure
-    // (2025 used to be such a season; every season from 2023 now has a file)
-    await p.evaluate(() => openStandings("Íslandsmót KSÍ - Besta deild karla 2022", "KR", "FH", "2022")); await sleep(800);
+    // (2025, then 2022, used to be such a season; every season from 2022 now has a file)
+    await p.evaluate(() => openStandings("Íslandsmót KSÍ - Besta deild karla 2021", "KR", "FH", "2021")); await sleep(800);
     const missing = await p.evaluate(() => ({ text: document.querySelector(".st-empty")?.textContent.replace(/\s+/g, " ").trim(), open: document.body.classList.contains("standings-open") }));
-    check("standings: season without a table shows a clear message", missing.open && /2022/.test(missing.text || ""), missing.text);
+    check("standings: season without a table shows a clear message", missing.open && /2021/.test(missing.text || ""), missing.text);
     await p.evaluate(() => closeStandings()); await sleep(300);
 
     // a cup link from a card ("… 2026 | Aðalkeppni") explains instead of showing a computed table

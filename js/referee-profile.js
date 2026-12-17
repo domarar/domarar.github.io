@@ -836,7 +836,7 @@ const PROFILE_COMPETITION_PREFIX =
 
 // " - <stage>" endings that name a stage, not a different competition
 const PROFILE_COMPETITION_STAGE =
-    /\s+-\s+(?:Efri hluti|Neðri hluti|Umspil(?:\s.*)?|[A-Z] úrslit|Úrslit(?:akeppni)?|Undankeppni|Forkeppni|Aðalkeppni|Riðill\s+\S+|\d+\.\s*umferð)$/i;
+    /\s+-\s+(?:Efri hluti|Neðri hluti|Umspil(?:\s.*)?|[A-Z] úrslit|Úrslit(?:akeppni)?|Undankeppni|Forkeppni|Aðalkeppni|Riðill\s+\S+|[A-ZÁÐÉÍÓÚÝÞÆÖ]\s+riðill|\d+\.\s*umferð)$/i;
 
 function profileCompetitionName(name = "") {
     // Every stage of Reykjavíkurmót / Lengjubikar as one competition:
@@ -844,7 +844,7 @@ function profileCompetitionName(name = "") {
     const family = competitionFamilyName(name);
     if (family) return family;
 
-    let label = String(name || "")
+    let label = String(canonicalCompetitionName(name) || "")   // js/competitions.js
         .replace(/\s+/g, " ")
         .trim()
         .split(" | ")[0]                       // "… | Aðalkeppni" – a stage
@@ -907,8 +907,13 @@ function rpVenueLogo(venue) {
 function loadProfileReport(id) {
     const key = String(id);
     if (!rpReportCache.has(key)) {
-        const request = fetch(`data/match-reports/${key}.json`)
-            .then(response => (response.ok ? response.json() : null))
+        // Counted with the documented corrections (data/ksi-corrections.json);
+        // MatchReport shows KsiCorrections.source() – KSÍ's own report
+        const request = Promise.all([
+            fetch(`data/match-reports/${key}.json`).then(response => (response.ok ? response.json() : null)),
+            typeof KsiCorrections !== "undefined" ? KsiCorrections.ready() : null
+        ])
+            .then(([report]) => (report && typeof KsiCorrections !== "undefined" ? KsiCorrections.forStatistics(report) : report))
             .catch(error => {
                 rpReportCache.delete(key);
                 console.warn(`Could not load match report for ${key}`, error);
@@ -1532,7 +1537,7 @@ const rpRecentRow = game => {
         ${team(game.home, game.homeLogo, home, home > away)}
         ${team(game.away, game.awayLogo, away, away > home)}`;
     const hasReport = game.id && typeof MatchReport !== "undefined" &&
-        Number(String(game.date).slice(0, 4)) >= 2023;
+        Number(String(game.date).slice(0, 4)) >= 2022;
 
     return hasReport
         ? `<li><button type="button" class="rp-recent-match is-link"

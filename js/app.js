@@ -442,7 +442,7 @@ function cleanCompetitionName(name = "") {
   const reykjavikurmot = reykjavikurmotDisplayName(name);
   if (reykjavikurmot) return reykjavikurmot;
 
-  return String(name || "")
+  return String(canonicalCompetitionName(name) || "")
     .replace("Íslandsmót KSÍ - ", "")
     .replace(/\s20\d{2}(?=\s[-|]|\s*$)/, "")
     .trim();
@@ -450,7 +450,7 @@ function cleanCompetitionName(name = "") {
 
 // Match reports (Leikskýrsla) are published from this season onwards.
 // A historical fact, not a yearly setting.
-const FIRST_MATCH_REPORT_SEASON = 2023;
+const FIRST_MATCH_REPORT_SEASON = 2022;
 
 // The current season: the default season of the loaded data (fixtures +
 // archive) – the newest with Íslandsmót league matches (js/competitions.js).
