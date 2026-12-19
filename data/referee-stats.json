@@ -11,18 +11,32 @@
     "2027": [
       {
         "name": "Reykjavíkurmót karla",
-        "playedGames": 1,
+        "playedGames": 2,
         "reportCoverage": {
-          "available": 1,
-          "total": 1,
+          "available": 2,
+          "total": 2,
           "complete": true
         },
         "leagueAverages": {
-          "yellow": 0.0,
+          "yellow": 0.5,
           "red": 0.0,
           "penalty": 0.0
         },
         "referees": [
+          {
+            "name": "Gunnar Oddur Hafliðason",
+            "personId": 11529,
+            "appearances": 1,
+            "reportedGames": 1,
+            "yellow": 1,
+            "red": 0,
+            "penalty": 0,
+            "averages": {
+              "yellow": 1.0,
+              "red": 0.0,
+              "penalty": 0.0
+            }
+          },
           {
             "name": "Hreinn Magnússon",
             "personId": 67442,
@@ -40,13 +54,18 @@
         ],
         "assistants": [
           {
+            "name": "Þráinn Jón Elmarsson",
+            "personId": 54306,
+            "appearances": 2
+          },
+          {
             "name": "Antoníus Bjarki Halldórsson",
             "personId": 2446,
             "appearances": 1
           },
           {
-            "name": "Þráinn Jón Elmarsson",
-            "personId": 54306,
+            "name": "Kristofer Bergmann",
+            "personId": 38576,
             "appearances": 1
           }
         ],
