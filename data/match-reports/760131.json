@@ -1,0 +1,1085 @@
+{
+  "id": 760131,
+  "liveStatus": "PLAYED",
+  "currentMinute": "FT",
+  "dateTimeUTC": 1687896000000,
+  "round": "7",
+  "attendance": 28,
+  "competition": {
+    "id": 190164,
+    "name": "5. deild karla - A riðill"
+  },
+  "facility": {
+    "name": "Domusnovavöllurinn"
+  },
+  "homeTeam": {
+    "id": 6167,
+    "name": "KB",
+    "picture": "b6c72810-3cd4-4e70-a372-55c830163586"
+  },
+  "awayTeam": {
+    "id": 5969,
+    "name": "Léttir",
+    "picture": "79e69bf2-004d-472c-b4a4-dc16b94942e6"
+  },
+  "homeTeamResult": {
+    "current": 1
+  },
+  "awayTeamResult": {
+    "current": 3
+  },
+  "lineups": {
+    "home": {
+      "players": [
+        {
+          "roleId": 5039074,
+          "personId": 58737,
+          "name": "Arnór Ingi Guðjónsson",
+          "shortName": "Arnór Ingi G.",
+          "shirtNumber": 1,
+          "starting": true,
+          "captain": false,
+          "position": "G",
+          "orderNumber": 1,
+          "hideProfile": false,
+          "events": []
+        },
+        {
+          "roleId": 5039098,
+          "personId": 4228,
+          "name": "Viktor Andri Snorrason",
+          "shortName": "Viktor Andri S.",
+          "shirtNumber": 2,
+          "starting": true,
+          "captain": false,
+          "position": null,
+          "orderNumber": 2,
+          "hideProfile": false,
+          "events": [
+            {
+              "eventId": 5993513,
+              "eventType": {
+                "fcdName": "OWN_GOAL"
+              },
+              "player": {
+                "personId": 4228,
+                "hideProfile": false
+              },
+              "player2": null,
+              "homeTeam": true
+            }
+          ]
+        },
+        {
+          "roleId": 5039079,
+          "personId": 48441,
+          "name": "Sudip Bohora",
+          "shortName": "Sudip B.",
+          "shirtNumber": 3,
+          "starting": true,
+          "captain": false,
+          "position": null,
+          "orderNumber": 3,
+          "hideProfile": false,
+          "events": []
+        },
+        {
+          "roleId": 5039097,
+          "personId": 3157,
+          "name": "Friðjón Magnússon",
+          "shortName": "Friðjón M.",
+          "shirtNumber": 5,
+          "starting": true,
+          "captain": false,
+          "position": null,
+          "orderNumber": 4,
+          "hideProfile": false,
+          "events": []
+        },
+        {
+          "roleId": 5039092,
+          "personId": 35863,
+          "name": "Eyþór Atli Guðmundsson",
+          "shortName": "Eyþór Atli G.",
+          "shirtNumber": 6,
+          "starting": true,
+          "captain": true,
+          "position": null,
+          "orderNumber": 5,
+          "hideProfile": false,
+          "events": []
+        },
+        {
+          "roleId": 5039083,
+          "personId": 45252,
+          "name": "Aakash Gurung",
+          "shortName": "Aakash G.",
+          "shirtNumber": 7,
+          "starting": true,
+          "captain": false,
+          "position": null,
+          "orderNumber": 6,
+          "hideProfile": false,
+          "events": []
+        },
+        {
+          "roleId": 5039075,
+          "personId": 52625,
+          "name": "Arnór Sigurvin Snorrason",
+          "shortName": "Arnór Sigurvin S.",
+          "shirtNumber": 8,
+          "starting": true,
+          "captain": false,
+          "position": null,
+          "orderNumber": 7,
+          "hideProfile": false,
+          "events": []
+        },
+        {
+          "roleId": 5039088,
+          "personId": 46152,
+          "name": "Ernir Freyr Guðnason",
+          "shortName": "Ernir Freyr G.",
+          "shirtNumber": 9,
+          "starting": true,
+          "captain": false,
+          "position": null,
+          "orderNumber": 8,
+          "hideProfile": false,
+          "events": [
+            {
+              "eventId": 5993511,
+              "eventType": {
+                "fcdName": "GOAL"
+              },
+              "player": {
+                "personId": 46152,
+                "hideProfile": false
+              },
+              "player2": null,
+              "homeTeam": true
+            },
+            {
+              "eventId": 6528110,
+              "eventType": {
+                "fcdName": "SUBSTITUTION"
+              },
+              "player": {
+                "personId": 14072,
+                "hideProfile": false
+              },
+              "player2": {
+                "personId": 46152,
+                "name": null,
+                "hideProfile": false
+              },
+              "homeTeam": true
+            }
+          ]
+        },
+        {
+          "roleId": 5039094,
+          "personId": 2730,
+          "name": "Gústaf Hreinn L Kristjánsson",
+          "shortName": "Gústaf Hreinn L.",
+          "shirtNumber": 11,
+          "starting": true,
+          "captain": false,
+          "position": null,
+          "orderNumber": 9,
+          "hideProfile": false,
+          "events": []
+        },
+        {
+          "roleId": 5039084,
+          "personId": 44197,
+          "name": "Aron Jarl Davíðsson",
+          "shortName": "Aron Jarl D.",
+          "shirtNumber": 17,
+          "starting": true,
+          "captain": false,
+          "position": null,
+          "orderNumber": 10,
+          "hideProfile": false,
+          "events": [
+            {
+              "eventId": 6528107,
+              "eventType": {
+                "fcdName": "SUBSTITUTION"
+              },
+              "player": {
+                "personId": 33158,
+                "hideProfile": false
+              },
+              "player2": {
+                "personId": 44197,
+                "name": null,
+                "hideProfile": false
+              },
+              "homeTeam": true
+            }
+          ]
+        },
+        {
+          "roleId": 5039087,
+          "personId": 78599,
+          "name": "Emil Örn Benediktsson",
+          "shortName": "Emil Örn B.",
+          "shirtNumber": 29,
+          "starting": true,
+          "captain": false,
+          "position": null,
+          "orderNumber": 11,
+          "hideProfile": false,
+          "events": [
+            {
+              "eventId": 6177631,
+              "eventType": {
+                "fcdName": "YELLOW"
+              },
+              "player": {
+                "personId": 78599,
+                "hideProfile": false
+              },
+              "player2": null,
+              "homeTeam": true
+            },
+            {
+              "eventId": 6528106,
+              "eventType": {
+                "fcdName": "SUBSTITUTION"
+              },
+              "player": {
+                "personId": 59713,
+                "hideProfile": false
+              },
+              "player2": {
+                "personId": 78599,
+                "name": null,
+                "hideProfile": false
+              },
+              "homeTeam": true
+            }
+          ]
+        },
+        {
+          "roleId": 5039102,
+          "personId": 23268,
+          "name": "Kristján Hermann Þorkelsson",
+          "shortName": "Kristján Hermann Þ.",
+          "shirtNumber": 10,
+          "starting": false,
+          "captain": false,
+          "position": null,
+          "orderNumber": 12,
+          "hideProfile": false,
+          "events": []
+        },
+        {
+          "roleId": 5039076,
+          "personId": 59713,
+          "name": "Þórarinn Þórarinsson",
+          "shortName": "Þórarinn Þ.",
+          "shirtNumber": 15,
+          "starting": false,
+          "captain": false,
+          "position": null,
+          "orderNumber": 13,
+          "hideProfile": false,
+          "events": [
+            {
+              "eventId": 6528106,
+              "eventType": {
+                "fcdName": "SUBSTITUTION"
+              },
+              "player": {
+                "personId": 59713,
+                "hideProfile": false
+              },
+              "player2": {
+                "personId": 78599,
+                "name": null,
+                "hideProfile": false
+              },
+              "homeTeam": true
+            }
+          ]
+        },
+        {
+          "roleId": 5039093,
+          "personId": 2435,
+          "name": "Ægir Óli Matthíasson",
+          "shortName": "Ægir Óli M.",
+          "shirtNumber": 16,
+          "starting": false,
+          "captain": false,
+          "position": null,
+          "orderNumber": 14,
+          "hideProfile": false,
+          "events": []
+        },
+        {
+          "roleId": 5039073,
+          "personId": 56859,
+          "name": "Mackendy Ceus",
+          "shortName": "Mackendy C.",
+          "shirtNumber": 18,
+          "starting": false,
+          "captain": false,
+          "position": null,
+          "orderNumber": 15,
+          "hideProfile": false,
+          "events": []
+        },
+        {
+          "roleId": 5039089,
+          "personId": 33158,
+          "name": "Ásbjörn Freyr Jónsson",
+          "shortName": "Ásbjörn Freyr J.",
+          "shirtNumber": 19,
+          "starting": false,
+          "captain": false,
+          "position": null,
+          "orderNumber": 16,
+          "hideProfile": false,
+          "events": [
+            {
+              "eventId": 6528107,
+              "eventType": {
+                "fcdName": "SUBSTITUTION"
+              },
+              "player": {
+                "personId": 33158,
+                "hideProfile": false
+              },
+              "player2": {
+                "personId": 44197,
+                "name": null,
+                "hideProfile": false
+              },
+              "homeTeam": true
+            }
+          ]
+        },
+        {
+          "roleId": 5039100,
+          "personId": 14072,
+          "name": "Eyþór Guðmundsson",
+          "shortName": "Eyþór G.",
+          "shirtNumber": 20,
+          "starting": false,
+          "captain": false,
+          "position": null,
+          "orderNumber": 17,
+          "hideProfile": false,
+          "events": [
+            {
+              "eventId": 6528110,
+              "eventType": {
+                "fcdName": "SUBSTITUTION"
+              },
+              "player": {
+                "personId": 14072,
+                "hideProfile": false
+              },
+              "player2": {
+                "personId": 46152,
+                "name": null,
+                "hideProfile": false
+              },
+              "homeTeam": true
+            }
+          ]
+        },
+        {
+          "roleId": 5039085,
+          "personId": 77287,
+          "name": "Árni Rúnar Leifsson",
+          "shortName": "Árni Rúnar L.",
+          "shirtNumber": 21,
+          "starting": false,
+          "captain": false,
+          "position": null,
+          "orderNumber": 18,
+          "hideProfile": false,
+          "events": []
+        }
+      ]
+    },
+    "away": {
+      "players": [
+        {
+          "roleId": 5039086,
+          "personId": 74931,
+          "name": "Jóhann Bjarki Birgisson",
+          "shortName": "Jóhann Bjarki B.",
+          "shirtNumber": 1,
+          "starting": true,
+          "captain": false,
+          "position": "G",
+          "orderNumber": 1,
+          "hideProfile": false,
+          "events": []
+        },
+        {
+          "roleId": 5039104,
+          "personId": 31772,
+          "name": "Axel Kári Vignisson",
+          "shortName": "Axel Kári V.",
+          "shirtNumber": 3,
+          "starting": true,
+          "captain": false,
+          "position": null,
+          "orderNumber": 2,
+          "hideProfile": false,
+          "events": []
+        },
+        {
+          "roleId": 5039101,
+          "personId": 19633,
+          "name": "Benedikt Óli Sævarsson",
+          "shortName": "Benedikt Óli S.",
+          "shirtNumber": 4,
+          "starting": true,
+          "captain": false,
+          "position": null,
+          "orderNumber": 3,
+          "hideProfile": false,
+          "events": [
+            {
+              "eventId": 6528108,
+              "eventType": {
+                "fcdName": "SUBSTITUTION"
+              },
+              "player": {
+                "personId": 6583,
+                "hideProfile": false
+              },
+              "player2": {
+                "personId": 19633,
+                "name": null,
+                "hideProfile": false
+              },
+              "homeTeam": false
+            }
+          ]
+        },
+        {
+          "roleId": 5039077,
+          "personId": 52170,
+          "name": "Egill Sigurðsson",
+          "shortName": "Egill S.",
+          "shirtNumber": 5,
+          "starting": true,
+          "captain": false,
+          "position": null,
+          "orderNumber": 4,
+          "hideProfile": false,
+          "events": [
+            {
+              "eventId": 6528109,
+              "eventType": {
+                "fcdName": "SUBSTITUTION"
+              },
+              "player": {
+                "personId": 11764,
+                "hideProfile": false
+              },
+              "player2": {
+                "personId": 52170,
+                "name": null,
+                "hideProfile": false
+              },
+              "homeTeam": false
+            }
+          ]
+        },
+        {
+          "roleId": 5039090,
+          "personId": 36845,
+          "name": "Már Viðarsson",
+          "shortName": "Már V.",
+          "shirtNumber": 6,
+          "starting": true,
+          "captain": false,
+          "position": null,
+          "orderNumber": 5,
+          "hideProfile": false,
+          "events": []
+        },
+        {
+          "roleId": 5039082,
+          "personId": 45930,
+          "name": "Kristján Jóhannesson",
+          "shortName": "Kristján J.",
+          "shirtNumber": 7,
+          "starting": true,
+          "captain": false,
+          "position": null,
+          "orderNumber": 6,
+          "hideProfile": false,
+          "events": []
+        },
+        {
+          "roleId": 5039091,
+          "personId": 78290,
+          "name": "Ari Viðarsson",
+          "shortName": "Ari V.",
+          "shirtNumber": 10,
+          "starting": true,
+          "captain": true,
+          "position": null,
+          "orderNumber": 7,
+          "hideProfile": false,
+          "events": [
+            {
+              "eventId": 5993512,
+              "eventType": {
+                "fcdName": "GOAL"
+              },
+              "player": {
+                "personId": 78290,
+                "hideProfile": false
+              },
+              "player2": null,
+              "homeTeam": false
+            },
+            {
+              "eventId": 6177630,
+              "eventType": {
+                "fcdName": "YELLOW"
+              },
+              "player": {
+                "personId": 78290,
+                "hideProfile": false
+              },
+              "player2": null,
+              "homeTeam": false
+            }
+          ]
+        },
+        {
+          "roleId": 5039096,
+          "personId": 6651,
+          "name": "Jón Ágúst Engilbertsson",
+          "shortName": "Jón Ágúst E.",
+          "shirtNumber": 14,
+          "starting": true,
+          "captain": false,
+          "position": null,
+          "orderNumber": 8,
+          "hideProfile": false,
+          "events": []
+        },
+        {
+          "roleId": 5039072,
+          "personId": 60684,
+          "name": "Sebastían Daníel Elvarsson",
+          "shortName": "Sebastían Daníel E.",
+          "shirtNumber": 19,
+          "starting": true,
+          "captain": false,
+          "position": null,
+          "orderNumber": 9,
+          "hideProfile": false,
+          "events": [
+            {
+              "eventId": 6528104,
+              "eventType": {
+                "fcdName": "SUBSTITUTION"
+              },
+              "player": {
+                "personId": 85918,
+                "hideProfile": false
+              },
+              "player2": {
+                "personId": 60684,
+                "name": null,
+                "hideProfile": false
+              },
+              "homeTeam": false
+            }
+          ]
+        },
+        {
+          "roleId": 5039103,
+          "personId": 28878,
+          "name": "Hafliði Hafliðason",
+          "shortName": "Hafliði H.",
+          "shirtNumber": 21,
+          "starting": true,
+          "captain": false,
+          "position": null,
+          "orderNumber": 10,
+          "hideProfile": false,
+          "events": [
+            {
+              "eventId": 6528105,
+              "eventType": {
+                "fcdName": "SUBSTITUTION"
+              },
+              "player": {
+                "personId": 56521,
+                "hideProfile": false
+              },
+              "player2": {
+                "personId": 28878,
+                "name": null,
+                "hideProfile": false
+              },
+              "homeTeam": false
+            }
+          ]
+        },
+        {
+          "roleId": 5039078,
+          "personId": 48933,
+          "name": "Snorri Gunnarsson",
+          "shortName": "Snorri G.",
+          "shirtNumber": 23,
+          "starting": true,
+          "captain": false,
+          "position": null,
+          "orderNumber": 11,
+          "hideProfile": false,
+          "events": []
+        },
+        {
+          "roleId": 5039095,
+          "personId": 6583,
+          "name": "Fjalar Orri Vignisson",
+          "shortName": "Fjalar Orri V.",
+          "shirtNumber": 11,
+          "starting": false,
+          "captain": false,
+          "position": null,
+          "orderNumber": 12,
+          "hideProfile": false,
+          "events": [
+            {
+              "eventId": 6528108,
+              "eventType": {
+                "fcdName": "SUBSTITUTION"
+              },
+              "player": {
+                "personId": 6583,
+                "hideProfile": false
+              },
+              "player2": {
+                "personId": 19633,
+                "name": null,
+                "hideProfile": false
+              },
+              "homeTeam": false
+            }
+          ]
+        },
+        {
+          "roleId": 5039081,
+          "personId": 43981,
+          "name": "Sigurður Teitur Tannason",
+          "shortName": "Sigurður Teitur T.",
+          "shirtNumber": 13,
+          "starting": false,
+          "captain": false,
+          "position": null,
+          "orderNumber": 13,
+          "hideProfile": false,
+          "events": []
+        },
+        {
+          "roleId": 5039080,
+          "personId": 80599,
+          "name": "Kristján Daði Runólfsson",
+          "shortName": "Kristján Daði R.",
+          "shirtNumber": 15,
+          "starting": false,
+          "captain": false,
+          "position": null,
+          "orderNumber": 14,
+          "hideProfile": false,
+          "events": []
+        },
+        {
+          "roleId": 5039071,
+          "personId": 56521,
+          "name": "Guðjón Gunnar Valtýsson Thors",
+          "shortName": "Guðjón Gunnar V.",
+          "shirtNumber": 16,
+          "starting": false,
+          "captain": false,
+          "position": null,
+          "orderNumber": 15,
+          "hideProfile": false,
+          "events": [
+            {
+              "eventId": 5993510,
+              "eventType": {
+                "fcdName": "GOAL"
+              },
+              "player": {
+                "personId": 56521,
+                "hideProfile": false
+              },
+              "player2": null,
+              "homeTeam": false
+            },
+            {
+              "eventId": 6528105,
+              "eventType": {
+                "fcdName": "SUBSTITUTION"
+              },
+              "player": {
+                "personId": 56521,
+                "hideProfile": false
+              },
+              "player2": {
+                "personId": 28878,
+                "name": null,
+                "hideProfile": false
+              },
+              "homeTeam": false
+            }
+          ]
+        },
+        {
+          "roleId": 5039099,
+          "personId": 11764,
+          "name": "Mikael Jóhannesson",
+          "shortName": "Mikael J.",
+          "shirtNumber": 17,
+          "starting": false,
+          "captain": false,
+          "position": null,
+          "orderNumber": 16,
+          "hideProfile": false,
+          "events": [
+            {
+              "eventId": 6528109,
+              "eventType": {
+                "fcdName": "SUBSTITUTION"
+              },
+              "player": {
+                "personId": 11764,
+                "hideProfile": false
+              },
+              "player2": {
+                "personId": 52170,
+                "name": null,
+                "hideProfile": false
+              },
+              "homeTeam": false
+            }
+          ]
+        },
+        {
+          "roleId": 5039070,
+          "personId": 85918,
+          "name": "Alexandru Paraschiv",
+          "shortName": "Alexandru P.",
+          "shirtNumber": 20,
+          "starting": false,
+          "captain": false,
+          "position": null,
+          "orderNumber": 17,
+          "hideProfile": false,
+          "events": [
+            {
+              "eventId": 6528104,
+              "eventType": {
+                "fcdName": "SUBSTITUTION"
+              },
+              "player": {
+                "personId": 85918,
+                "hideProfile": false
+              },
+              "player2": {
+                "personId": 60684,
+                "name": null,
+                "hideProfile": false
+              },
+              "homeTeam": false
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "events": [
+    {
+      "eventId": 5993512,
+      "eventType": {
+        "fcdName": "GOAL"
+      },
+      "displayMinute": "16'",
+      "orderNumber": 1,
+      "matchPhase": {
+        "fcdName": "FIRST_HALF"
+      },
+      "player": {
+        "personId": 78290,
+        "name": "Ari Viðarsson",
+        "hideProfile": false
+      },
+      "player2": null,
+      "homeTeam": false,
+      "teamOfficial": null
+    },
+    {
+      "eventId": 6177630,
+      "eventType": {
+        "fcdName": "YELLOW"
+      },
+      "displayMinute": "43'",
+      "orderNumber": 2,
+      "matchPhase": {
+        "fcdName": "FIRST_HALF"
+      },
+      "player": {
+        "personId": 78290,
+        "name": "Ari Viðarsson",
+        "hideProfile": false
+      },
+      "player2": null,
+      "homeTeam": false,
+      "teamOfficial": null
+    },
+    {
+      "eventId": 5993511,
+      "eventType": {
+        "fcdName": "GOAL"
+      },
+      "displayMinute": "50'",
+      "orderNumber": 3,
+      "matchPhase": {
+        "fcdName": "SECOND_HALF"
+      },
+      "player": {
+        "personId": 46152,
+        "name": "Ernir Freyr Guðnason",
+        "hideProfile": false
+      },
+      "player2": null,
+      "homeTeam": true,
+      "teamOfficial": null
+    },
+    {
+      "eventId": 6528105,
+      "eventType": {
+        "fcdName": "SUBSTITUTION"
+      },
+      "displayMinute": "60'",
+      "orderNumber": 4,
+      "matchPhase": {
+        "fcdName": "SECOND_HALF"
+      },
+      "player": {
+        "personId": 56521,
+        "name": "Guðjón Gunnar Valtýsson Thors",
+        "hideProfile": false
+      },
+      "player2": {
+        "personId": 28878,
+        "name": "Hafliði Hafliðason",
+        "hideProfile": false
+      },
+      "homeTeam": false,
+      "teamOfficial": null
+    },
+    {
+      "eventId": 6528107,
+      "eventType": {
+        "fcdName": "SUBSTITUTION"
+      },
+      "displayMinute": "60'",
+      "orderNumber": 5,
+      "matchPhase": {
+        "fcdName": "SECOND_HALF"
+      },
+      "player": {
+        "personId": 33158,
+        "name": "Ásbjörn Freyr Jónsson",
+        "hideProfile": false
+      },
+      "player2": {
+        "personId": 44197,
+        "name": "Aron Jarl Davíðsson",
+        "hideProfile": false
+      },
+      "homeTeam": true,
+      "teamOfficial": null
+    },
+    {
+      "eventId": 6177631,
+      "eventType": {
+        "fcdName": "YELLOW"
+      },
+      "displayMinute": "66'",
+      "orderNumber": 6,
+      "matchPhase": {
+        "fcdName": "SECOND_HALF"
+      },
+      "player": {
+        "personId": 78599,
+        "name": "Emil Örn Benediktsson",
+        "hideProfile": false
+      },
+      "player2": null,
+      "homeTeam": true,
+      "teamOfficial": null
+    },
+    {
+      "eventId": 6528106,
+      "eventType": {
+        "fcdName": "SUBSTITUTION"
+      },
+      "displayMinute": "72'",
+      "orderNumber": 7,
+      "matchPhase": {
+        "fcdName": "SECOND_HALF"
+      },
+      "player": {
+        "personId": 59713,
+        "name": "Þórarinn Þórarinsson",
+        "hideProfile": false
+      },
+      "player2": {
+        "personId": 78599,
+        "name": "Emil Örn Benediktsson",
+        "hideProfile": false
+      },
+      "homeTeam": true,
+      "teamOfficial": null
+    },
+    {
+      "eventId": 6528104,
+      "eventType": {
+        "fcdName": "SUBSTITUTION"
+      },
+      "displayMinute": "75'",
+      "orderNumber": 8,
+      "matchPhase": {
+        "fcdName": "SECOND_HALF"
+      },
+      "player": {
+        "personId": 85918,
+        "name": "Alexandru Paraschiv",
+        "hideProfile": false
+      },
+      "player2": {
+        "personId": 60684,
+        "name": "Sebastían Daníel Elvarsson",
+        "hideProfile": false
+      },
+      "homeTeam": false,
+      "teamOfficial": null
+    },
+    {
+      "eventId": 5993510,
+      "eventType": {
+        "fcdName": "GOAL"
+      },
+      "displayMinute": "77'",
+      "orderNumber": 9,
+      "matchPhase": {
+        "fcdName": "SECOND_HALF"
+      },
+      "player": {
+        "personId": 56521,
+        "name": "Guðjón Gunnar Valtýsson Thors",
+        "hideProfile": false
+      },
+      "player2": null,
+      "homeTeam": false,
+      "teamOfficial": null
+    },
+    {
+      "eventId": 6528108,
+      "eventType": {
+        "fcdName": "SUBSTITUTION"
+      },
+      "displayMinute": "82'",
+      "orderNumber": 10,
+      "matchPhase": {
+        "fcdName": "SECOND_HALF"
+      },
+      "player": {
+        "personId": 6583,
+        "name": "Fjalar Orri Vignisson",
+        "hideProfile": false
+      },
+      "player2": {
+        "personId": 19633,
+        "name": "Benedikt Óli Sævarsson",
+        "hideProfile": false
+      },
+      "homeTeam": false,
+      "teamOfficial": null
+    },
+    {
+      "eventId": 6528109,
+      "eventType": {
+        "fcdName": "SUBSTITUTION"
+      },
+      "displayMinute": "82'",
+      "orderNumber": 11,
+      "matchPhase": {
+        "fcdName": "SECOND_HALF"
+      },
+      "player": {
+        "personId": 11764,
+        "name": "Mikael Jóhannesson",
+        "hideProfile": false
+      },
+      "player2": {
+        "personId": 52170,
+        "name": "Egill Sigurðsson",
+        "hideProfile": false
+      },
+      "homeTeam": false,
+      "teamOfficial": null
+    },
+    {
+      "eventId": 5993513,
+      "eventType": {
+        "fcdName": "OWN_GOAL"
+      },
+      "displayMinute": "89'",
+      "orderNumber": 12,
+      "matchPhase": {
+        "fcdName": "SECOND_HALF"
+      },
+      "player": {
+        "personId": 4228,
+        "name": "Viktor Andri Snorrason",
+        "hideProfile": false
+      },
+      "player2": null,
+      "homeTeam": true,
+      "teamOfficial": null
+    },
+    {
+      "eventId": 6528110,
+      "eventType": {
+        "fcdName": "SUBSTITUTION"
+      },
+      "displayMinute": "90'",
+      "orderNumber": 13,
+      "matchPhase": {
+        "fcdName": "SECOND_HALF"
+      },
+      "player": {
+        "personId": 14072,
+        "name": "Eyþór Guðmundsson",
+        "hideProfile": false
+      },
+      "player2": {
+        "personId": 46152,
+        "name": "Ernir Freyr Guðnason",
+        "hideProfile": false
+      },
+      "homeTeam": true,
+      "teamOfficial": null
+    }
+  ]
+}

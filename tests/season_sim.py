@@ -5,9 +5,12 @@ ksi_competitions.py) on copies of this tree's data/ plus synthetic
 Reykjavíkurmót matches, and checks that
 
   * production statistics and standings are unchanged by the new code,
-  * a December 2026 match of KSÍ season 2027 counts once, in 2027 only,
+  * a December 2026 match of KSÍ season 2027 belongs to 2027 (standings,
+    season), while Reykjavíkurmót is never counted in the statistics
+    (policy 2026-12-19: shown, not counted),
   * newly completed matches and corrections to existing records flow
-    through to the statistics on the next rebuild,
+    through to the statistics on the next rebuild (Lengjubikar 2027,
+    which counts),
   * 2026 stays the default season until a 2027 Íslandsmót league exists.
 
 usage: python season_sim.py REPO_ROOT WORK_DIR
@@ -91,6 +94,20 @@ G3 = game(990003, "2026-12-17T19:00:00.000Z", "2027",
           "Fram", "KR", "PLAYED", (0, 3), [OTHER_REF, {**HREINN, "role": "Aðstoðardómari 1", "orderNumber": 2}])
 
 
+# Lengjubikar 2027 (counted in the statistics), early January: Hreinn
+# referees an A-deild group match (with report) and a B-deild match (not yet
+# played in scenario A), and assists in a women's match
+L1 = game(990011, "2027-01-08T19:00:00.000Z", "2027",
+          "Lengjubikar karla 2027 - A deild Riðill 1", "Deildarbikarkeppni karla", "Male",
+          "Fram", "Fjölnir", "PLAYED", (2, 1), [HREINN, AD1, AD2])
+L2 = game(990012, "2027-01-09T14:00:00.000Z", "2027",
+          "Lengjubikar karla 2027 - B deild Riðill 1", "Deildarbikarkeppni karla", "Male",
+          "Víkingur Ó.", "Kári", "SCHEDULED", None, [HREINN, AD1, AD2])
+L3 = game(990013, "2027-01-09T16:00:00.000Z", "2027",
+          "Lengjubikar kvenna 2027 - A deild Riðill 1", "Deildarbikarkeppni kvenna", "Female",
+          "Fram", "KR", "PLAYED", (0, 3), [OTHER_REF, {**HREINN, "role": "Aðstoðardómari 1", "orderNumber": 2}])
+
+
 def event(kind, phase="SECOND_HALF"):
     return {"eventType": {"fcdName": kind}, "matchPhase": {"fcdName": phase}}
 
@@ -100,6 +117,7 @@ REPORT_G1 = {"id": 990001, "events": [
     event("PENALTY"), event("PENALTY_FAILED", "FIRST_HALF"),
     event("PENALTY", "PEN"),           # shoot-out: not a penalty awarded
 ]}
+REPORT_L1 = {**REPORT_G1, "id": 990011}
 
 
 # ---------------------------------------------------------------------------
@@ -167,19 +185,26 @@ production_games = [g for g in production_games if kc.game_season(g) < "2027"]
 base = build_stats(production_games, reports_dir)
 check("simulation base: seasons up to 2026, default 2026", "2027" not in base["seasons"] and base["defaultSeason"] == "2026", (list(base["seasons"]), base["defaultSeason"]))
 
-# Scenario A: tonight's match played (with report), B group not yet played, women's match played
+# Reykjavíkurmót 2027 (December 2026 / January 2027) alone: shown, never counted
 dump(reports_dir / "990001.json", REPORT_G1)
-scenario_a = production_games + [G1, G2, G3]
+dump(reports_dir / "990011.json", REPORT_L1)
+stats_rm = build_stats(production_games + [G1, G2, G3], reports_dir)
+check("Reykjavíkurmót 2027 played with a report: the statistics are exactly the production ones (not counted)",
+      stats_rm == base, [k for k in stats_rm["seasons"] if stats_rm["seasons"][k] != base["seasons"].get(k)])
+
+# Scenario A: Reykjavíkurmót played (with report), Lengjubikar A deild played
+# (with report), B deild not yet played, women's match played
+scenario_a = production_games + [G1, G2, G3, L1, L2, L3]
 stats_a = build_stats(scenario_a, reports_dir)
-karla = league(stats_a, "2027", "Reykjavíkurmót karla")
-kvenna = league(stats_a, "2027", "Reykjavíkurmót kvenna")
-check("A: 2027 holds exactly Reykjavíkurmót karla + kvenna, in that order",
-      [item["name"] for item in stats_a["seasons"].get("2027", [])] == ["Reykjavíkurmót karla", "Reykjavíkurmót kvenna"],
+karla = league(stats_a, "2027", "Lengjubikar karla")
+kvenna = league(stats_a, "2027", "Lengjubikar kvenna")
+check("A: no Reykjavíkurmót in any season of the statistics",
+      not any(item["name"].startswith("Reykjavíkurmót") for leagues in stats_a["seasons"].values() for item in leagues))
+check("A: 2027 holds exactly Lengjubikar karla + kvenna, in that order",
+      [item["name"] for item in stats_a["seasons"].get("2027", [])] == ["Lengjubikar karla", "Lengjubikar kvenna"],
       [item["name"] for item in stats_a["seasons"].get("2027", [])])
 check("A: every season before 2027 is unchanged", without(stats_a, "2027") == base["seasons"])
-check("A: the December match counts in 2027 only (not 2026)",
-      not any(league(stats_a, "2026", n) for n in ("Reykjavíkurmót karla", "Reykjavíkurmót kvenna")))
-check("A: unplayed B-group match is not counted (playedGames 1)", karla and karla["playedGames"] == 1, karla and karla["playedGames"])
+check("A: unplayed B-deild match is not counted (playedGames 1)", karla and karla["playedGames"] == 1, karla and karla["playedGames"])
 hreinn = person(karla and karla["referees"], "Hreinn Magnússon") or {}
 check("A: Hreinn – 1 appearance, 1 reported game",
       hreinn.get("appearances") == 1 and hreinn.get("reportedGames") == 1, hreinn)
@@ -195,32 +220,33 @@ check("A: assistants counted in their role",
       == [("Antoníus Bjarki Halldórsson", 1), ("Þráinn Jón Elmarsson", 1)], karla["assistants"])
 check("A: women's competition – Hreinn as assistant, not as referee",
       kvenna and person(kvenna["assistants"], "Hreinn Magnússon") and not person(kvenna["referees"], "Hreinn Magnússon"), kvenna)
-check("A: Hreinn's career referee total = production + 1 (counted once)",
+check("A: Hreinn's career referee total = production + 1 (Lengjubikar counted, Reykjavíkurmót not)",
       career(stats_a, "Hreinn Magnússon") == career(base, "Hreinn Magnússon") + 1,
       (career(stats_a, "Hreinn Magnússon"), career(base, "Hreinn Magnússon")))
 check("A: default season stays 2026", stats_a["defaultSeason"] == "2026", stats_a["defaultSeason"])
 
 # The same match listed twice (games.json window + archive) must not double count
-stats_dup = build_stats(production_games + [G1, G2, G3], reports_dir)
+stats_dup = build_stats(production_games + [G1, G2, G3, L1, L2, L3], reports_dir)
 check("A: rebuilding is deterministic", stats_dup == stats_a)
 
-# Scenario B: the B-group match is completed
+# Scenario B: the B-group (Reykjavíkurmót) and B-deild (Lengjubikar) matches are completed
 G2_played = {**G2, "status": "PLAYED", "homeScore": 1, "awayScore": 1}
-scenario_b = production_games + [G1, G2_played, G3]
+L2_played = {**L2, "status": "PLAYED", "homeScore": 1, "awayScore": 1}
+scenario_b = production_games + [G1, G2_played, G3, L1, L2_played, L3]
 stats_b = build_stats(scenario_b, reports_dir)
-karla_b = league(stats_b, "2027", "Reykjavíkurmót karla")
+karla_b = league(stats_b, "2027", "Lengjubikar karla")
 hreinn_b = person(karla_b["referees"], "Hreinn Magnússon")
-check("B: newly completed match joins the same combined competition (A + B groups)",
+check("B: newly completed match joins the same combined competition (A + B deild)",
       karla_b["playedGames"] == 2 and hreinn_b["appearances"] == 2, karla_b["playedGames"])
 check("B: match without a report – coverage 1/2, averages still per reported game",
       karla_b["reportCoverage"] == {"available": 1, "total": 2, "complete": False}
       and hreinn_b["reportedGames"] == 1 and hreinn_b["averages"]["yellow"] == 2.0, karla_b["reportCoverage"])
 
 # Scenario C: corrections to an existing record (referee, score) and its report
-G1_fixed = {**G1, "homeScore": 3, "awayScore": 1, "officials": [OTHER_REF, AD1, AD2]}
-dump(reports_dir / "990001.json", {**REPORT_G1, "events": REPORT_G1["events"][1:]})   # one yellow fewer
-stats_c = build_stats(production_games + [G1_fixed, G2_played, G3], reports_dir)
-karla_c = league(stats_c, "2027", "Reykjavíkurmót karla")
+L1_fixed = {**L1, "homeScore": 3, "awayScore": 1, "officials": [OTHER_REF, AD1, AD2]}
+dump(reports_dir / "990011.json", {**REPORT_L1, "events": REPORT_L1["events"][1:]})   # one yellow fewer
+stats_c = build_stats(production_games + [G1, G2_played, G3, L1_fixed, L2_played, L3], reports_dir)
+karla_c = league(stats_c, "2027", "Lengjubikar karla")
 hreinn_c = person(karla_c["referees"], "Hreinn Magnússon")
 other_c = person(karla_c["referees"], "Prófun Dómarason")
 check("C: corrected referee – the match moves from Hreinn to the new referee",
@@ -229,15 +255,15 @@ check("C: corrected referee – the match moves from Hreinn to the new referee",
 check("C: corrected report – 1 yellow, 2 red, 2 penalties on the new referee",
       (other_c["yellow"], other_c["red"], other_c["penalty"]) == (1, 2, 2), other_c)
 check("C: earlier seasons still unchanged", without(stats_c, "2027") == base["seasons"])
-dump(reports_dir / "990001.json", REPORT_G1)
+dump(reports_dir / "990011.json", REPORT_L1)
 
-# Scenario D: a 2027 Íslandsmót league starts → 2027 becomes the default, Reykjavíkurmót after the leagues
+# Scenario D: a 2027 Íslandsmót league starts → 2027 becomes the default, Lengjubikar after the leagues
 G4 = game(990004, "2027-04-10T14:00:00.000Z", "2027", "Besta deild karla", "Besta deild karla", "Male",
           "Fram", "Valur", "PLAYED", (1, 0), [HREINN, AD1, AD2])
 stats_d = build_stats(scenario_b + [G4], reports_dir)
 check("D: default season becomes 2027 once a 2027 league exists", stats_d["defaultSeason"] == "2027", stats_d["defaultSeason"])
-check("D: order – Besta deild karla before Reykjavíkurmót karla / kvenna",
-      [item["name"] for item in stats_d["seasons"]["2027"]] == ["Besta deild karla", "Reykjavíkurmót karla", "Reykjavíkurmót kvenna"],
+check("D: order – Besta deild karla before Lengjubikar karla / kvenna",
+      [item["name"] for item in stats_d["seasons"]["2027"]] == ["Besta deild karla", "Lengjubikar karla", "Lengjubikar kvenna"],
       [item["name"] for item in stats_d["seasons"]["2027"]])
 
 # Records without a season field keep meaning "the year of the date"
@@ -257,6 +283,7 @@ for script in SCRIPTS:
 for path in DATA.glob("*.json"):
     shutil.copy(path, std / "data" / path.name)
 shutil.copy(reports_dir / "990001.json", std / "data" / "match-reports" / "990001.json")
+shutil.copy(reports_dir / "990011.json", std / "data" / "match-reports" / "990011.json")
 # Awarded results (no score in the fixture feed) come from their match reports
 for record in production_games:
     report = DATA / "match-reports" / f"{record.get('id')}.json"
@@ -266,7 +293,7 @@ for record in production_games:
 archive_2026 = load(DATA / "archive-2026.json")
 archive_2026["games"] = [g for g in archive_2026["games"] if kc.game_season(g) < "2027"] + [G1, G3]                       # split by date, as the archive workflow does
 dump(std / "data" / "archive-2026.json", archive_2026)
-dump(std / "data" / "archive-2027.json", {"year": 2027, "games": [G2_played]})
+dump(std / "data" / "archive-2027.json", {"year": 2027, "games": [L1, L2_played, L3, G2_played]})
 current = load(DATA / "games.json")
 current["games"] = [g for g in current.get("games", []) if kc.game_season(g) < "2027"]
 dump(std / "data" / "games.json", current)
@@ -310,8 +337,9 @@ for season in seasons_out:
 standings_2027 = load(std / "data" / "standings-2027.json")
 standings_2026 = load(std / "data" / "standings-2026.json")
 committed_2026 = load(DATA / "standings-2026.json")
-check("standings 2027: clean group names, no year",
-      sorted(standings_2027) == ["Reykjavíkurmót karla – A riðill", "Reykjavíkurmót karla – B riðill", "Reykjavíkurmót kvenna – A riðill"],
+check("standings 2027: clean group names, no year (Reykjavíkurmót tables kept: shown, not counted)",
+      sorted(standings_2027) == ["Lengjubikar karla - A deild Riðill 1", "Lengjubikar karla - B deild Riðill 1", "Lengjubikar kvenna - A deild Riðill 1",
+                                 "Reykjavíkurmót karla – A riðill", "Reykjavíkurmót karla – B riðill", "Reykjavíkurmót kvenna – A riðill"],
       sorted(standings_2027))
 group_a = {row["team"]: row for row in standings_2027.get("Reykjavíkurmót karla – A riðill", [])}
 check("standings 2027: the December match is in the A group table (Fram 2–1 Fjölnir)",
@@ -478,6 +506,7 @@ dump(sim / "referee-stats.json", stats_b)
 for name in ("standings-2027.json", "standings-2026.json", "standings-index.json", "standings.json"):
     shutil.copy(std / "data" / name, sim / name)
 shutil.copy(reports_dir / "990001.json", sim / "match-reports" / "990001.json")
+shutil.copy(reports_dir / "990011.json", sim / "match-reports" / "990011.json")
 
 sys.stdout.buffer.write(json.dumps({"checks": checks, "parity": parity, "simData": str(sim),
                   "career": {"base": career(base, "Hreinn Magnússon"), "b": career(stats_b, "Hreinn Magnússon")}},

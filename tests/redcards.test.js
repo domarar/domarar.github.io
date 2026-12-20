@@ -29,6 +29,7 @@ const path = require("path");
 const puppeteer = require("puppeteer-core");
 const { PREVIEW, CHROME_PATH, DATA_DIR } = require("./config");
 const { statisticalEvents, BY_MATCH } = require("./ksi-corrections");
+const { countsInStatistics } = require("./policy");
 
 const ARCHIVE = JSON.parse(fs.readFileSync(path.join(DATA_DIR, "archive.json"), "utf8")).games;
 // KSÍ's season (stored since 3.2.4), else the year of the date – as the
@@ -84,9 +85,10 @@ function counts(rep) {
   return c;
 }
 
-// The profile view of one person: main-referee matches in a season (or all)
+// The profile view of one person: main-referee matches in a season (or all);
+// Reykjavíkurmót is not counted (tests/policy.js)
 function expectedProfile(name, season) {
-  const games = ARCHIVE.filter(g => isRef(g, name) && (season === "all" || seasonOf(g) === season));
+  const games = ARCHIVE.filter(g => countsInStatistics(g) && isRef(g, name) && (season === "all" || seasonOf(g) === season));
   const t = { games: games.length, reports: 0, yellow: 0, second: 0, red: 0, expulsion: 0, redOnly: 0, penalty: 0 };
   for (const g of games) {
     const rep = REPORTS.get(String(g.id));
@@ -259,7 +261,7 @@ function expectedProfile(name, season) {
       if (want.reports < want.games) partial++;
       // Same matches as Hverjir dæma hvar?: a season whose main-referee matches are all league matches
       if (season !== "all") {
-        const games = ARCHIVE.filter(g => isRef(g, name) && seasonOf(g) === season);
+        const games = ARCHIVE.filter(g => countsInStatistics(g) && isRef(g, name) && seasonOf(g) === season);
         if (games.length && games.every(g => leagueName(g.competition) && lc(g.status) === "played")) {
           const rows = (STATS.seasons[season] || []).flatMap(L => L.referees.filter(r => r.name === name));
           const sum = rows.reduce((t, r) => ({ reports: t.reports + r.reportedGames, red: t.red + r.red, games: t.games + r.appearances }), { reports: 0, red: 0, games: 0 });
@@ -275,8 +277,10 @@ function expectedProfile(name, season) {
   check("profiles: denominator = match reports; 'Byggt á X af Y' exact where reports are missing", bad.note.length === 0 && partial > 0, bad.note.slice(0, 3).join(" | ") || `${partial} views with missing reports`);
   check("profile and Hverjir dæma hvar? agree on the same matches (games, reports, red cards + second yellows)", bad.cross.length === 0 && crossChecked > 20, bad.cross.slice(0, 3).join(" | ") || `${crossChecked} referee seasons compared`);
 
-  // The four examples from the investigation
-  const examples = [["Helgi Mikael Jónasson", "2026", 6, 2, 0.32], ["Jóhann Ingi Jónsson", "all", 23, 8, 0.23], ["Þórður Þorsteinsson Þórðarson", "2026", 9, 5, 0.41], ["Arnar Þór Stefánsson", "2026", 2, 1, 0.16]];
+  // The four examples from the investigation. Values since the 2023–2026 import
+  // (Lengjubikar 2023–2026 and the 2023–2025 cups added; Reykjavíkurmót not
+  // counted); before it: 6/2/0.32, 23/8/0.23, 9/5/0.41, 2/1/0.16
+  const examples = [["Helgi Mikael Jónasson", "2026", 8, 2, 0.33], ["Jóhann Ingi Jónsson", "all", 28, 12, 0.25], ["Þórður Þorsteinsson Þórðarson", "2026", 11, 6, 0.45], ["Arnar Þór Stefánsson", "2026", 2, 1, 0.14]];
   for (const [name, season, red, second, rate] of examples) {
     const got = await readProfile(page, name, season);
     check(`example: ${name} (${season === "all" ? "Öll" : season}) – Rauð spjöld ${red}, Seinna gula ${second}, Rauð / leik ${rate}`, got["Rauð spjöld"] === red && got["Seinna gula"] === second && got["Rauð / leik"] === rate, short({ red: got["Rauð spjöld"], second: got["Seinna gula"], rate: got["Rauð / leik"] }));

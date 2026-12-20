@@ -23,6 +23,7 @@ const fs = require("fs");
 const path = require("path");
 const puppeteer = require("puppeteer-core");
 const { PREVIEW, CHROME_PATH, DATA_DIR } = require("./config");
+const { countsInStatistics } = require("./policy");
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const results = [];
@@ -54,9 +55,10 @@ const REFEREE = countBy(o => o.role === "Dómari")[0];
 const ASSISTANT = countBy(o => /Aðstoðardómari 1|AD1|Assistant referee 1/i.test(o.role || ""))[0];
 const OBSERVER = countBy(o => /eftirlit|observer/i.test(o.role || ""))[0];
 const PEOPLE = [REFEREE, ASSISTANT, OBSERVER].filter(Boolean);
-// The referee's latest season with played matches (a new season may have
-// only fixtures so far)
-const latestSeason = String(Math.max(...gamesOf(REFEREE, "all").filter(played).map(g => Number(seasonOf(g)))));
+// The referee's latest season with played matches that count in the
+// statistics (a new season may have only fixtures, or only Reykjavíkurmót
+// matches, which the profile lists but does not count – tests/policy.js)
+const latestSeason = String(Math.max(...gamesOf(REFEREE, "all").filter(played).filter(countsInStatistics).map(g => Number(seasonOf(g)))));
 
 // ---- colour helpers ----
 const rgb = s => (String(s).match(/[\d.]+/g) || []).slice(0, 4).map(Number);

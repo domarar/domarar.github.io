@@ -76,6 +76,7 @@
         return (overallArchiveGames || [])
             .filter(game =>
                 norm(game.status).toUpperCase() === "PLAYED" &&
+                countsInStatistics(game) &&   // as the counts (js/competitions.js)
                 gameSeason(game) === String(state.year) &&
                 (overall || leagueOf(game.competition, game.gender) === state.league)
             )

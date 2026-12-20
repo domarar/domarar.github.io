@@ -2,6 +2,11 @@
 const puppeteer = require("puppeteer-core");
 const { PREVIEW, BASELINE, CHROME_PATH, readData } = require("./config");
 const ARCHIVE = readData("archive-2026.json");
+const { isReykjavikurmot, countsInStatistics } = require("./policy");
+// Search lists every match; the profile leaves Reykjavíkurmót out (tests/policy.js)
+const ALL_GAMES = readData("archive.json").games;
+const rmMatches = (name, season) => ALL_GAMES.filter(g => isReykjavikurmot(g) && String(g.season || g.date.slice(0, 4)) === season && (g.officials || []).some(o => o.name === name)).length;
+const profileCount = (searchCount, name, season) => String(Number(searchCount) - rmMatches(name, season));
 const STANDINGS = readData("standings.json");
 const STANDINGS23 = readData("standings-2023.json");
 const STATS = readData("referee-stats.json");
@@ -228,8 +233,9 @@ const SIM = simJson();
     const norm = c => c.replace("Íslandsmót KSÍ - ", "").replace(/\s20\d{2}(?=\s[-|]|$)/, "").trim();
     const cupKeys = new Set(ARCHIVE.games.filter(g => /^Bikarkeppni/i.test(g.competitionType || "")).map(g => norm(g.competition)));
     const keys = Object.keys(STANDINGS);
-    // Promotion playoffs ("Umspil") are knockout ties filed under the league's type; also excluded.
-    const isKnockout = k => cupKeys.has(k) || /umspil/i.test(k);
+    // Promotion playoffs ("Umspil") are knockout ties filed under the league's type; also excluded,
+    // as are the finals of Lengjubikar and Reykjavíkurmót ("Úrslit": semi-finals and a final, no table)
+    const isKnockout = k => cupKeys.has(k) || /umspil/i.test(k) || /Úrslit$/.test(k);
     const leagueKeys = keys.filter(k => !isKnockout(k)), cups = keys.filter(isKnockout);
     check("standings dropdown: Karlar / Konur groups (no knockout cups)", menu.groups.join("|") === "Karlar|Konur", menu.groups.join(", "));
     check("standings dropdown: every league and group table is reachable", leagueKeys.every(k => menu.items.includes(k)) && menu.items.length === leagueKeys.length, `${menu.items.length}/${leagueKeys.length}`);
@@ -255,13 +261,16 @@ const SIM = simJson();
     again = await shownNow();
     check("standings: remembered across pages of the same visit", again.title === "Besta deild kvenna" && again.year === "2023", short(again));
 
-    // Season switch keeps the competition when that season has it, else Besta deild karla
-    await pick(INDEX.current, "2. deild kvenna");
+    // Season switch keeps the competition when that season has it, else Besta deild karla.
+    // 2022's 4. deild karla was played in groups (A–E); 2023 has one table, no groups.
+    // (Was 2. deild kvenna in 2026 → 2023, before 2. deild kvenna was excluded.)
+    const STANDINGS22 = readData("standings-2022.json");
+    await pick("2022", "4. deild karla - A riðill");
     const kept = await shownNow();
     await pick("2023");
     const fell = await shownNow();
     await pick(INDEX.current);
-    check("standings: a competition missing from a season falls back to Besta deild karla", kept.title === "2. deild kvenna" && !STANDINGS23["2. deild kvenna"] && fell.title === "Besta deild karla" && fell.year === "2023" && fell.rows === STANDINGS23["Besta deild karla"].map(r => r.team).join(), short({ kept: kept.title, fell }));
+    check("standings: a competition missing from a season falls back to Besta deild karla", kept.title === "4. deild karla - A riðill" && kept.year === "2022" && !!STANDINGS22["4. deild karla - A riðill"] && !STANDINGS23["4. deild karla - A riðill"] && fell.title === "Besta deild karla" && fell.year === "2023" && fell.rows === STANDINGS23["Besta deild karla"].map(r => r.team).join(), short({ kept: [kept.title, kept.year], fell }));
     const keptBack = await shownNow();
     check("standings: season switch keeps a competition the season has", keptBack.title === "Besta deild karla" && keptBack.year === INDEX.current, short(keptBack));
 
@@ -385,13 +394,13 @@ const SIM = simJson();
       note: document.querySelector(".rp-note")?.textContent.trim(),
     }));
     check(`profile ${label}: header with photo (or initials) and name`, prof.name === "Vilhjálmur Alvar Þórarinsson" && prof.photo);
-    check(`profile ${label}: season total equals the search count for 2026`, prof.total === yearCounts["2026"], `${prof.total} vs ${yearCounts["2026"]}`);
+    check(`profile ${label}: season total equals the search count for 2026 less its Reykjavíkurmót matches`, prof.total === profileCount(yearCounts["2026"], "Vilhjálmur Alvar Þórarinsson", "2026"), `${prof.total} vs ${yearCounts["2026"]} − ${rmMatches("Vilhjálmur Alvar Þórarinsson", "2026")}`);
     check(`profile ${label}: card/penalty stats, competitions, share kept`, prof.events === 7 && prof.comps > 0 && prof.share, prof.note);
     check(`profile ${label}: no sideways overflow`, prof.overflow <= 0, `${prof.overflow}px`);
 
     await p.evaluate(() => document.querySelector('[data-profile-season="2024"]').click()); await sleep(3500);
     const s24 = await p.evaluate(() => ({ total: document.querySelector(".rp-stat.is-total .rp-stat-value").textContent.trim(), select: document.querySelector("#refereeSeasonSelect").value, active: document.querySelector(".rp-season.is-active").textContent.trim() }));
-    check(`profile ${label}: season pill switches season (2024)`, s24.total === yearCounts["2024"] && s24.select === "2024" && s24.active === "2024", JSON.stringify(s24));
+    check(`profile ${label}: season pill switches season (2024)`, s24.total === profileCount(yearCounts["2024"], "Vilhjálmur Alvar Þórarinsson", "2024") && s24.select === "2024" && s24.active === "2024", JSON.stringify(s24));
 
     await p.keyboard.press("Escape"); await sleep(600);
     check(`profile ${label}: Escape closes and returns to results`, await p.evaluate(() => !document.querySelector(".referee-profile-overlay-v2") && !document.body.classList.contains("modal-open") && document.querySelectorAll(".fixture-card").length > 0));
@@ -423,15 +432,29 @@ const SIM = simJson();
         check(`stats parity ${year} ${league} ${role}`, out[0].names === out[1].names && out[0].games === out[1].games && out[0].names.length > 0, `${out[1].names.split("|").length} people`);
       }
     }
-    // overall top 20
-    const allOut = [];
-    for (const pg of [base, prev]) {
-      await pg.bringToFront();
-      await setSel(pg, "statsYearSelect", "2026"); await sleep(200);
-      await setSel(pg, "statsLeagueSelect", "__all_competitions__"); await sleep(5000);
-      allOut.push(await rankingOf(pg));
+    // overall top 20 – against an independent recount from the data (production's code
+    // still counts Reykjavíkurmót, which the preview leaves out: tests/policy.js)
+    const ROLE = { "dómari": "ref", "referee": "ref", "aðstoðardómari 1": "ad", "aðstoðardómari 2": "ad", "assistant referee 1": "ad", "assistant referee 2": "ad", "fjórði dómari": "4", "varadómari": "4", "fourth official": "4", "reserve referee": "4" };
+    const people = new Map();
+    for (const g of ALL_GAMES.filter(g => String(g.season || g.date.slice(0, 4)) === "2026" && g.status === "PLAYED" && countsInStatistics(g))) {
+      const seen = new Set();
+      for (const o of g.officials || []) {
+        const role = ROLE[String(o.role || "").toLowerCase()], name = String(o.name || "").trim();
+        if (!role || !name) continue;
+        const key = o.personId != null ? `id:${o.personId}` : `name:${name.toLocaleLowerCase("is")}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        const p = people.get(key) || { name, n: 0, ref: 0 };
+        p.n++; if (role === "ref") p.ref++;
+        people.set(key, p);
+      }
     }
-    check("stats parity: Allar keppnir TOPP 20", allOut[0].names === allOut[1].names && allOut[0].games === allOut[1].games && allOut[1].names.split("|").length === 20);
+    const top = [...people.values()].sort((a, b) => b.n - a.n || b.ref - a.ref || a.name.localeCompare(b.name, "is")).slice(0, 20);
+    await prev.bringToFront();
+    await setSel(prev, "statsYearSelect", "2026"); await sleep(200);
+    await setSel(prev, "statsLeagueSelect", "__all_competitions__"); await sleep(5000);
+    const allOut = await rankingOf(prev);
+    check("stats: Allar keppnir TOPP 20 equals an independent recount (2026, Reykjavíkurmót not counted)", allOut.names === top.map(p => p.name).join("|") && allOut.games === top.map(p => String(p.n)).join("|") && top.length === 20, short({ shown: allOut.names.split("|").slice(0, 4), want: top.slice(0, 4) }));
     await base.close();
 
     // season dropdown (seasons from the data) and competition rail drive the ranking

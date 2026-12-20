@@ -8,7 +8,7 @@ from collections import defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
 
-from ksi_competitions import competition_family, game_season
+from ksi_competitions import competition_family, counts_in_statistics, game_season
 from ksi_corrections import CORRECTIONS_FILE, for_statistics, load_corrections
 
 
@@ -96,6 +96,9 @@ def build_statistics(archive_path, reports_dir, corrections_path=CORRECTIONS_FIL
 
     for game in archive.get("games") or []:
         if normalize_text(game.get("status")).upper() != "PLAYED":
+            continue
+        # Reykjavíkurmót is shown but not counted (ksi_competitions.counts_in_statistics)
+        if not counts_in_statistics(game):
             continue
         league = league_name(game.get("competition"), game.get("gender"))
         if not league:
@@ -224,6 +227,7 @@ def build_statistics(archive_path, reports_dir, corrections_path=CORRECTIONS_FIL
             "red": "RED, SECOND_YELLOW and EXPULSION events.",
             "penalty": "Penalties awarded (PENALTY and PENALTY_FAILED events) outside penalty shoot-outs.",
             "corrections": "Documented corrections in data/ksi-corrections.json applied; KSÍ reports unchanged.",
+            "competitions": "Reykjavíkurmót matches are not counted (ksi_competitions.counts_in_statistics); Lengjubikar is.",
         },
         "seasons": dict(sorted(seasons.items(), reverse=True)),
     }

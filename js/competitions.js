@@ -33,6 +33,7 @@ const ISLANDSMOT_LEAGUE_PATTERN =
 //   "Lengjubikarinn - B deild kvenna"         → "Lengjubikar kvenna - B deild"
 //   "RM m.fl. karla A-riðill"                 → "Reykjavíkurmót - Mfl. karla A-riðill"
 //   "RM m.fl. kvenna"                         → "Reykjavíkurmót - Mfl. kvenna"
+//   "RM 2025 m.fl. karla A-riðill"            → "Reykjavíkurmót - Mfl. karla A-riðill"
 //   "4. deild karla A riðill"                 → "4. deild karla - A riðill"
 //   "4. deild karla Úrslit"                   → "4. deild karla - Úrslit"
 // Any other name is returned unchanged.
@@ -44,8 +45,8 @@ function canonicalCompetitionName(name) {
         const family = `Lengjubikar ${lengjubikar[2].toLowerCase()}`;
         return stage ? `${family} - ${stage}` : family;
     }
-    if (/^RM\s+m\.\s?fl\.\s*/i.test(text)) {
-        return text.replace(/^RM\s+m\.\s?fl\.\s*/i, "Reykjavíkurmót - Mfl. ");
+    if (/^RM\s+(?:20\d{2}\s+)?m\.\s?fl\.\s*/i.test(text)) {
+        return text.replace(/^RM\s+(?:20\d{2}\s+)?m\.\s?fl\.\s*/i, "Reykjavíkurmót - Mfl. ");
     }
     const stage = text.match(/^(\d\. deild (?:karla|kvenna)) ([A-ZÁÐÉÍÓÚÝÞÆÖ] riðill|Úrslit|umspil\b.*)$/i);
     if (stage) return `${stage[1]} - ${stage[2]}`;
@@ -115,4 +116,16 @@ function reykjavikurmotDisplayName(name, gender) {
 
     const stage = reykjavikurmotStage(text);
     return stage ? `${family} – ${stage}` : family;
+}
+
+// Statistics policy (2026-12-19; ksi_competitions.counts_in_statistics):
+// Reykjavíkurmót matches stay in the match lists, search and Stöðutöflur but
+// are not counted in referee statistics – the Hverjir dæma hvar? rankings
+// (Allar keppnir included) and Dómaraprófíll's career statistics.
+// Lengjubikar is counted. Every season and spelling ("RM m.fl. karla …",
+// "Reykjavíkurmót 2027 - …").
+function countsInStatistics(game) {
+    const type = String(game?.competitionType || "").trim();
+    if (/^Reykjavíkurmót\b/i.test(type)) return false;
+    return !/^(?:Reykjavíkurmót|RM)\b/i.test(String(game?.competition || "").trim());
 }

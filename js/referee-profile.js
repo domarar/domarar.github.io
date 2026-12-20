@@ -972,7 +972,12 @@ const selectedRefereeGames =
         : refereeGamesByYear.get(selectedSeason) || [];
 
 
-const refereeCenterGames = selectedRefereeGames.filter(game =>
+// Career statistics leave Reykjavíkurmót out (js/competitions.js
+// countsInStatistics): totals, role counts, Spjöld og víti, Fróðleikur and
+// Keppnir. The match lists (Síðustu leikir, Sjá alla leiki) keep every match.
+const rpStatGames = selectedRefereeGames.filter(countsInStatistics);
+
+const refereeCenterGames = rpStatGames.filter(game =>
     (game.officials || []).some(official =>
         official.name === refereeName &&
         (
@@ -1138,7 +1143,7 @@ const rpEventListHtml = kind => {
 };
 const roleCounts = {};
 
-selectedRefereeGames.forEach(game => {
+rpStatGames.forEach(game => {
     const official = (game.officials || []).find(
         official => official.name === refereeName
     );
@@ -1237,7 +1242,7 @@ const eventStatsHTML = `
 `;
 const competitionCounts = {};
 
-selectedRefereeGames.forEach(game => {
+rpStatGames.forEach(game => {
     // stages of one competition count together (profileCompetitionName)
     const competition = profileCompetitionName(game.competition);
 
@@ -1450,7 +1455,7 @@ const rpEventCard = (icon, label, value, extraClass = "") => `
 `;
 
 // Spjöld og víti applies to people who have been main referee (any season)
-const rpEverReferee = refereeAllGames.some(game =>
+const rpEverReferee = refereeAllGames.filter(countsInStatistics).some(game =>
     (game.officials || []).some(official => official.name === refereeName && profileRoleName(official.role) === "Dómari")
 );
 
@@ -1465,7 +1470,7 @@ const rpReportsById = new Map(
 );
 if (typeof ProfileFacts !== "undefined") {
     const rpCenterIds = new Set(refereeCenterGames.map(game => String(game.id)));
-    const rpOtherGames = [...new Map(selectedRefereeGames
+    const rpOtherGames = [...new Map(rpStatGames
         .filter(game => !rpCenterIds.has(String(game.id)) &&
             (game.officials || []).some(official =>
                 official.name === refereeName &&
@@ -1478,11 +1483,11 @@ if (typeof ProfileFacts !== "undefined") {
     });
 }
 const rpFactsHtml = typeof ProfileFacts !== "undefined"
-    ? ProfileFacts.render(ProfileFacts.compute(refereeName, selectedRefereeGames, rpReportsById), { venueLogo: rpVenueLogo })
+    ? ProfileFacts.render(ProfileFacts.compute(refereeName, rpStatGames, rpReportsById), { venueLogo: rpVenueLogo })
     : "";
 
 // Keppnir → Leikjasaga: the same games and grouping as the counts above
-// (selectedRefereeGames by profileCompetitionName), every role.
+// (rpStatGames by profileCompetitionName), every role.
 rpAllMatchesContext = {
     name: refereeName,
     season: "all",
@@ -1496,7 +1501,7 @@ rpAllMatchesContext = {
 rpCompetitionContext = {
     name: refereeName,
     season: selectedSeason,
-    games: selectedRefereeGames,
+    games: rpStatGames,
     roleLabel: game => (game.officials || [])
         .filter(official => official.name === refereeName)
         .map(official => rpShortRole(profileRoleName(official.role))),
@@ -1611,7 +1616,7 @@ const rpFifaLabel =
             </div>
 
             <div class="rp-hero-total">
-                <strong>${selectedRefereeGames.length}</strong>
+                <strong>${rpStatGames.length}</strong>
                 <span>${selectedSeason === "all" ? "leikir alls" : `leikir ${selectedSeason}`}</span>
             </div>
         </header>
@@ -1643,7 +1648,7 @@ const rpFifaLabel =
                 <div class="rp-stats">
                     <div class="rp-stat is-total">
                         <span class="rp-stat-label">Leikir alls</span>
-                        <strong class="rp-stat-value">${selectedRefereeGames.length}</strong>
+                        <strong class="rp-stat-value">${rpStatGames.length}</strong>
                     </div>
                     ${rpRoleCards}
                 </div>

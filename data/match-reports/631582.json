@@ -1,0 +1,876 @@
+{
+  "id": 631582,
+  "liveStatus": "PLAYED",
+  "currentMinute": "FT",
+  "dateTimeUTC": 1708185600000,
+  "round": "2",
+  "attendance": 42,
+  "competition": {
+    "id": 190111,
+    "name": "Lengjubikarinn - A deild kvenna riðill 1"
+  },
+  "facility": {
+    "name": "Kópavogsvöllur"
+  },
+  "homeTeam": {
+    "id": 5985,
+    "name": "Breiðablik",
+    "picture": "4384f8ff-b4ef-4743-94a0-e513eb43b34e"
+  },
+  "awayTeam": {
+    "id": 5026,
+    "name": "Tindastóll",
+    "picture": "ab598983-730a-4e37-91b6-9591bca92a33"
+  },
+  "homeTeamResult": {
+    "current": 2
+  },
+  "awayTeamResult": {
+    "current": 1
+  },
+  "lineups": {
+    "home": {
+      "players": [
+        {
+          "roleId": 3019510,
+          "personId": 76940,
+          "name": "Telma Ívarsdóttir",
+          "shortName": "Telma Í.",
+          "shirtNumber": 12,
+          "starting": true,
+          "captain": false,
+          "position": "G",
+          "orderNumber": 1,
+          "hideProfile": false,
+          "events": []
+        },
+        {
+          "roleId": 3019485,
+          "personId": 85176,
+          "name": "Anna Nurmi",
+          "shortName": "Anna N.",
+          "shirtNumber": 5,
+          "starting": true,
+          "captain": false,
+          "position": null,
+          "orderNumber": 2,
+          "hideProfile": false,
+          "events": []
+        },
+        {
+          "roleId": 3019509,
+          "personId": 38462,
+          "name": "Agla María Albertsdóttir",
+          "shortName": "Agla María A.",
+          "shirtNumber": 7,
+          "starting": true,
+          "captain": false,
+          "position": null,
+          "orderNumber": 3,
+          "hideProfile": false,
+          "events": []
+        },
+        {
+          "roleId": 3019514,
+          "personId": 18295,
+          "name": "Katrín Ásbjörnsdóttir",
+          "shortName": "Katrín Á.",
+          "shirtNumber": 9,
+          "starting": true,
+          "captain": false,
+          "position": null,
+          "orderNumber": 4,
+          "hideProfile": false,
+          "events": [
+            {
+              "eventId": 6299872,
+              "eventType": {
+                "fcdName": "SUBSTITUTION"
+              },
+              "player": {
+                "personId": 71284,
+                "hideProfile": false
+              },
+              "player2": {
+                "personId": 18295,
+                "name": null,
+                "hideProfile": false
+              },
+              "homeTeam": true
+            }
+          ]
+        },
+        {
+          "roleId": 3019496,
+          "personId": 57385,
+          "name": "Andrea Rut Bjarnadóttir",
+          "shortName": "Andrea Rut B.",
+          "shirtNumber": 11,
+          "starting": true,
+          "captain": false,
+          "position": null,
+          "orderNumber": 5,
+          "hideProfile": false,
+          "events": [
+            {
+              "eventId": 6299873,
+              "eventType": {
+                "fcdName": "SUBSTITUTION"
+              },
+              "player": {
+                "personId": 76566,
+                "hideProfile": false
+              },
+              "player2": {
+                "personId": 57385,
+                "name": null,
+                "hideProfile": false
+              },
+              "homeTeam": true
+            }
+          ]
+        },
+        {
+          "roleId": 3019513,
+          "personId": 21077,
+          "name": "Ásta Eir Árnadóttir",
+          "shortName": "Ásta Eir Á.",
+          "shirtNumber": 13,
+          "starting": true,
+          "captain": true,
+          "position": null,
+          "orderNumber": 6,
+          "hideProfile": false,
+          "events": []
+        },
+        {
+          "roleId": 3019499,
+          "personId": 59325,
+          "name": "Hrafnhildur Ása Halldórsdóttir",
+          "shortName": "Hrafnhildur Ása H.",
+          "shirtNumber": 14,
+          "starting": true,
+          "captain": false,
+          "position": null,
+          "orderNumber": 7,
+          "hideProfile": false,
+          "events": [
+            {
+              "eventId": 5713552,
+              "eventType": {
+                "fcdName": "GOAL"
+              },
+              "player": {
+                "personId": 59325,
+                "hideProfile": false
+              },
+              "player2": null,
+              "homeTeam": true
+            }
+          ]
+        },
+        {
+          "roleId": 3019508,
+          "personId": 63781,
+          "name": "Elín Helena Karlsdóttir",
+          "shortName": "Elín Helena K.",
+          "shirtNumber": 18,
+          "starting": true,
+          "captain": false,
+          "position": null,
+          "orderNumber": 8,
+          "hideProfile": false,
+          "events": []
+        },
+        {
+          "roleId": 3019498,
+          "personId": 56841,
+          "name": "Mikaela Nótt Pétursdóttir",
+          "shortName": "Mikaela Nótt P.",
+          "shirtNumber": 19,
+          "starting": true,
+          "captain": false,
+          "position": null,
+          "orderNumber": 9,
+          "hideProfile": false,
+          "events": []
+        },
+        {
+          "roleId": 3019507,
+          "personId": 71172,
+          "name": "Barbára Sól Gísladóttir",
+          "shortName": "Barbára Sól G.",
+          "shirtNumber": 27,
+          "starting": true,
+          "captain": false,
+          "position": null,
+          "orderNumber": 10,
+          "hideProfile": false,
+          "events": [
+            {
+              "eventId": 6299874,
+              "eventType": {
+                "fcdName": "SUBSTITUTION"
+              },
+              "player": {
+                "personId": 42425,
+                "hideProfile": false
+              },
+              "player2": {
+                "personId": 71172,
+                "name": null,
+                "hideProfile": false
+              },
+              "homeTeam": true
+            }
+          ]
+        },
+        {
+          "roleId": 3019501,
+          "personId": 51853,
+          "name": "Birta Georgsdóttir",
+          "shortName": "Birta G.",
+          "shirtNumber": 28,
+          "starting": true,
+          "captain": false,
+          "position": null,
+          "orderNumber": 11,
+          "hideProfile": false,
+          "events": [
+            {
+              "eventId": 6116543,
+              "eventType": {
+                "fcdName": "YELLOW"
+              },
+              "player": {
+                "personId": 51853,
+                "hideProfile": false
+              },
+              "player2": null,
+              "homeTeam": true
+            }
+          ]
+        },
+        {
+          "roleId": 3019515,
+          "personId": 38325,
+          "name": "Rakel Hönnudóttir",
+          "shortName": "Rakel H.",
+          "shirtNumber": 22,
+          "starting": false,
+          "captain": false,
+          "position": "G",
+          "orderNumber": 12,
+          "hideProfile": false,
+          "events": []
+        },
+        {
+          "roleId": 3019503,
+          "personId": 42425,
+          "name": "Vigdís Lilja Kristjánsdóttir",
+          "shortName": "Vigdís Lilja K.",
+          "shirtNumber": 15,
+          "starting": false,
+          "captain": false,
+          "position": null,
+          "orderNumber": 13,
+          "hideProfile": false,
+          "events": [
+            {
+              "eventId": 5713553,
+              "eventType": {
+                "fcdName": "GOAL"
+              },
+              "player": {
+                "personId": 42425,
+                "hideProfile": false
+              },
+              "player2": null,
+              "homeTeam": true
+            },
+            {
+              "eventId": 6116542,
+              "eventType": {
+                "fcdName": "YELLOW"
+              },
+              "player": {
+                "personId": 42425,
+                "hideProfile": false
+              },
+              "player2": null,
+              "homeTeam": true
+            },
+            {
+              "eventId": 6299874,
+              "eventType": {
+                "fcdName": "SUBSTITUTION"
+              },
+              "player": {
+                "personId": 42425,
+                "hideProfile": false
+              },
+              "player2": {
+                "personId": 71172,
+                "name": null,
+                "hideProfile": false
+              },
+              "homeTeam": true
+            }
+          ]
+        },
+        {
+          "roleId": 3019493,
+          "personId": 64801,
+          "name": "Kolbrún Ögmundsdóttir",
+          "shortName": "Kolbrún Ö.",
+          "shirtNumber": 16,
+          "starting": false,
+          "captain": false,
+          "position": null,
+          "orderNumber": 14,
+          "hideProfile": false,
+          "events": []
+        },
+        {
+          "roleId": 3019500,
+          "personId": 76566,
+          "name": "Margrét Lea Gísladóttir",
+          "shortName": "Margrét Lea G.",
+          "shirtNumber": 21,
+          "starting": false,
+          "captain": false,
+          "position": null,
+          "orderNumber": 15,
+          "hideProfile": false,
+          "events": [
+            {
+              "eventId": 6299873,
+              "eventType": {
+                "fcdName": "SUBSTITUTION"
+              },
+              "player": {
+                "personId": 76566,
+                "hideProfile": false
+              },
+              "player2": {
+                "personId": 57385,
+                "name": null,
+                "hideProfile": false
+              },
+              "homeTeam": true
+            }
+          ]
+        },
+        {
+          "roleId": 3019495,
+          "personId": 71284,
+          "name": "Líf Joostdóttir van Bemmel",
+          "shortName": "Líf Joostdóttir v.",
+          "shirtNumber": 26,
+          "starting": false,
+          "captain": false,
+          "position": null,
+          "orderNumber": 16,
+          "hideProfile": false,
+          "events": [
+            {
+              "eventId": 6299872,
+              "eventType": {
+                "fcdName": "SUBSTITUTION"
+              },
+              "player": {
+                "personId": 71284,
+                "hideProfile": false
+              },
+              "player2": {
+                "personId": 18295,
+                "name": null,
+                "hideProfile": false
+              },
+              "homeTeam": true
+            }
+          ]
+        },
+        {
+          "roleId": 3019491,
+          "personId": 82198,
+          "name": "Fríða Ruiz-Völudóttir",
+          "shortName": "Fríða R.",
+          "shirtNumber": 30,
+          "starting": false,
+          "captain": false,
+          "position": null,
+          "orderNumber": 17,
+          "hideProfile": false,
+          "events": []
+        }
+      ]
+    },
+    "away": {
+      "players": [
+        {
+          "roleId": 3019486,
+          "personId": 83436,
+          "name": "Monica Elisabeth Wilhelm",
+          "shortName": "Monica Elisabeth W.",
+          "shirtNumber": 1,
+          "starting": true,
+          "captain": false,
+          "position": "G",
+          "orderNumber": 1,
+          "hideProfile": false,
+          "events": []
+        },
+        {
+          "roleId": 3019497,
+          "personId": 55091,
+          "name": "Saga Ísey Þorsteinsdóttir",
+          "shortName": "Saga Ísey Þ.",
+          "shirtNumber": 2,
+          "starting": true,
+          "captain": false,
+          "position": null,
+          "orderNumber": 2,
+          "hideProfile": false,
+          "events": [
+            {
+              "eventId": 6299871,
+              "eventType": {
+                "fcdName": "SUBSTITUTION"
+              },
+              "player": {
+                "personId": 73752,
+                "hideProfile": false
+              },
+              "player2": {
+                "personId": 55091,
+                "name": null,
+                "hideProfile": false
+              },
+              "homeTeam": false
+            }
+          ]
+        },
+        {
+          "roleId": 3019511,
+          "personId": 77590,
+          "name": "Bryndís Rut Haraldsdóttir",
+          "shortName": "Bryndís Rut H.",
+          "shirtNumber": 3,
+          "starting": true,
+          "captain": true,
+          "position": null,
+          "orderNumber": 3,
+          "hideProfile": false,
+          "events": []
+        },
+        {
+          "roleId": 3019489,
+          "personId": 77578,
+          "name": "Birgitta Rún Finnbogadóttir",
+          "shortName": "Birgitta Rún F.",
+          "shirtNumber": 4,
+          "starting": true,
+          "captain": false,
+          "position": null,
+          "orderNumber": 4,
+          "hideProfile": false,
+          "events": []
+        },
+        {
+          "roleId": 3019505,
+          "personId": 46473,
+          "name": "María Dögg Jóhannesdóttir",
+          "shortName": "María Dögg J.",
+          "shirtNumber": 9,
+          "starting": true,
+          "captain": false,
+          "position": null,
+          "orderNumber": 5,
+          "hideProfile": false,
+          "events": []
+        },
+        {
+          "roleId": 3019488,
+          "personId": 77464,
+          "name": "Elísa Bríet Björnsdóttir",
+          "shortName": "Elísa Bríet B.",
+          "shirtNumber": 10,
+          "starting": true,
+          "captain": false,
+          "position": null,
+          "orderNumber": 6,
+          "hideProfile": false,
+          "events": [
+            {
+              "eventId": 5713551,
+              "eventType": {
+                "fcdName": "GOAL"
+              },
+              "player": {
+                "personId": 77464,
+                "hideProfile": false
+              },
+              "player2": null,
+              "homeTeam": false
+            },
+            {
+              "eventId": 6116544,
+              "eventType": {
+                "fcdName": "YELLOW"
+              },
+              "player": {
+                "personId": 77464,
+                "hideProfile": false
+              },
+              "player2": null,
+              "homeTeam": false
+            }
+          ]
+        },
+        {
+          "roleId": 3019504,
+          "personId": 43019,
+          "name": "Aldís María Jóhannsdóttir",
+          "shortName": "Aldís María J.",
+          "shirtNumber": 11,
+          "starting": true,
+          "captain": false,
+          "position": null,
+          "orderNumber": 7,
+          "hideProfile": false,
+          "events": []
+        },
+        {
+          "roleId": 3019494,
+          "personId": 70323,
+          "name": "Lara Margrét Jónsdóttir",
+          "shortName": "Lara Margrét J.",
+          "shirtNumber": 14,
+          "starting": true,
+          "captain": false,
+          "position": null,
+          "orderNumber": 8,
+          "hideProfile": false,
+          "events": []
+        },
+        {
+          "roleId": 3019512,
+          "personId": 4478,
+          "name": "Hugrún Pálsdóttir",
+          "shortName": "Hugrún P.",
+          "shirtNumber": 17,
+          "starting": true,
+          "captain": false,
+          "position": null,
+          "orderNumber": 9,
+          "hideProfile": false,
+          "events": []
+        },
+        {
+          "roleId": 3019484,
+          "personId": 86146,
+          "name": "Gabrielle Kristine Johnson",
+          "shortName": "Gabrielle Kristine J.",
+          "shirtNumber": 18,
+          "starting": true,
+          "captain": false,
+          "position": null,
+          "orderNumber": 10,
+          "hideProfile": false,
+          "events": []
+        },
+        {
+          "roleId": 3019487,
+          "personId": 86526,
+          "name": "Gwendolyn Mummert",
+          "shortName": "Gwendolyn M.",
+          "shirtNumber": 27,
+          "starting": true,
+          "captain": false,
+          "position": null,
+          "orderNumber": 11,
+          "hideProfile": false,
+          "events": []
+        },
+        {
+          "roleId": 3019490,
+          "personId": 73452,
+          "name": "Sigríður H. Stefánsdóttir",
+          "shortName": "Sigríður H. S.",
+          "shirtNumber": 12,
+          "starting": false,
+          "captain": false,
+          "position": "G",
+          "orderNumber": 12,
+          "hideProfile": false,
+          "events": []
+        },
+        {
+          "roleId": 3019506,
+          "personId": 76910,
+          "name": "Birna María Sigurðardóttir",
+          "shortName": "Birna María S.",
+          "shirtNumber": 5,
+          "starting": false,
+          "captain": false,
+          "position": null,
+          "orderNumber": 13,
+          "hideProfile": false,
+          "events": []
+        },
+        {
+          "roleId": 3019492,
+          "personId": 73752,
+          "name": "Elísabet Nótt Guðmundsdóttir",
+          "shortName": "Elísabet Nótt G.",
+          "shirtNumber": 20,
+          "starting": false,
+          "captain": false,
+          "position": null,
+          "orderNumber": 14,
+          "hideProfile": false,
+          "events": [
+            {
+              "eventId": 6299871,
+              "eventType": {
+                "fcdName": "SUBSTITUTION"
+              },
+              "player": {
+                "personId": 73752,
+                "hideProfile": false
+              },
+              "player2": {
+                "personId": 55091,
+                "name": null,
+                "hideProfile": false
+              },
+              "homeTeam": false
+            }
+          ]
+        },
+        {
+          "roleId": 3019502,
+          "personId": 48450,
+          "name": "Magnea Petra Rúnarsdóttir",
+          "shortName": "Magnea Petra R.",
+          "shirtNumber": 23,
+          "starting": false,
+          "captain": false,
+          "position": null,
+          "orderNumber": 15,
+          "hideProfile": false,
+          "events": []
+        }
+      ]
+    }
+  },
+  "events": [
+    {
+      "eventId": 6116543,
+      "eventType": {
+        "fcdName": "YELLOW"
+      },
+      "displayMinute": "19'",
+      "orderNumber": 1,
+      "matchPhase": {
+        "fcdName": "FIRST_HALF"
+      },
+      "player": {
+        "personId": 51853,
+        "name": "Birta Georgsdóttir",
+        "hideProfile": false
+      },
+      "player2": null,
+      "homeTeam": true,
+      "teamOfficial": null
+    },
+    {
+      "eventId": 6116544,
+      "eventType": {
+        "fcdName": "YELLOW"
+      },
+      "displayMinute": "19'",
+      "orderNumber": 2,
+      "matchPhase": {
+        "fcdName": "FIRST_HALF"
+      },
+      "player": {
+        "personId": 77464,
+        "name": "Elísa Bríet Björnsdóttir",
+        "hideProfile": false
+      },
+      "player2": null,
+      "homeTeam": false,
+      "teamOfficial": null
+    },
+    {
+      "eventId": 6299872,
+      "eventType": {
+        "fcdName": "SUBSTITUTION"
+      },
+      "displayMinute": "46'",
+      "orderNumber": 3,
+      "matchPhase": {
+        "fcdName": "SECOND_HALF"
+      },
+      "player": {
+        "personId": 71284,
+        "name": "Líf Joostdóttir van Bemmel",
+        "hideProfile": false
+      },
+      "player2": {
+        "personId": 18295,
+        "name": "Katrín Ásbjörnsdóttir",
+        "hideProfile": false
+      },
+      "homeTeam": true,
+      "teamOfficial": null
+    },
+    {
+      "eventId": 6299874,
+      "eventType": {
+        "fcdName": "SUBSTITUTION"
+      },
+      "displayMinute": "46'",
+      "orderNumber": 4,
+      "matchPhase": {
+        "fcdName": "SECOND_HALF"
+      },
+      "player": {
+        "personId": 42425,
+        "name": "Vigdís Lilja Kristjánsdóttir",
+        "hideProfile": false
+      },
+      "player2": {
+        "personId": 71172,
+        "name": "Barbára Sól Gísladóttir",
+        "hideProfile": false
+      },
+      "homeTeam": true,
+      "teamOfficial": null
+    },
+    {
+      "eventId": 5713553,
+      "eventType": {
+        "fcdName": "GOAL"
+      },
+      "displayMinute": "60'",
+      "orderNumber": 5,
+      "matchPhase": {
+        "fcdName": "SECOND_HALF"
+      },
+      "player": {
+        "personId": 42425,
+        "name": "Vigdís Lilja Kristjánsdóttir",
+        "hideProfile": false
+      },
+      "player2": null,
+      "homeTeam": true,
+      "teamOfficial": null
+    },
+    {
+      "eventId": 5713552,
+      "eventType": {
+        "fcdName": "GOAL"
+      },
+      "displayMinute": "74'",
+      "orderNumber": 6,
+      "matchPhase": {
+        "fcdName": "SECOND_HALF"
+      },
+      "player": {
+        "personId": 59325,
+        "name": "Hrafnhildur Ása Halldórsdóttir",
+        "hideProfile": false
+      },
+      "player2": null,
+      "homeTeam": true,
+      "teamOfficial": null
+    },
+    {
+      "eventId": 6299873,
+      "eventType": {
+        "fcdName": "SUBSTITUTION"
+      },
+      "displayMinute": "77'",
+      "orderNumber": 7,
+      "matchPhase": {
+        "fcdName": "SECOND_HALF"
+      },
+      "player": {
+        "personId": 76566,
+        "name": "Margrét Lea Gísladóttir",
+        "hideProfile": false
+      },
+      "player2": {
+        "personId": 57385,
+        "name": "Andrea Rut Bjarnadóttir",
+        "hideProfile": false
+      },
+      "homeTeam": true,
+      "teamOfficial": null
+    },
+    {
+      "eventId": 5713551,
+      "eventType": {
+        "fcdName": "GOAL"
+      },
+      "displayMinute": "80'",
+      "orderNumber": 8,
+      "matchPhase": {
+        "fcdName": "SECOND_HALF"
+      },
+      "player": {
+        "personId": 77464,
+        "name": "Elísa Bríet Björnsdóttir",
+        "hideProfile": false
+      },
+      "player2": null,
+      "homeTeam": false,
+      "teamOfficial": null
+    },
+    {
+      "eventId": 6116542,
+      "eventType": {
+        "fcdName": "YELLOW"
+      },
+      "displayMinute": "80'",
+      "orderNumber": 9,
+      "matchPhase": {
+        "fcdName": "SECOND_HALF"
+      },
+      "player": {
+        "personId": 42425,
+        "name": "Vigdís Lilja Kristjánsdóttir",
+        "hideProfile": false
+      },
+      "player2": null,
+      "homeTeam": true,
+      "teamOfficial": null
+    },
+    {
+      "eventId": 6299871,
+      "eventType": {
+        "fcdName": "SUBSTITUTION"
+      },
+      "displayMinute": "84'",
+      "orderNumber": 10,
+      "matchPhase": {
+        "fcdName": "SECOND_HALF"
+      },
+      "player": {
+        "personId": 73752,
+        "name": "Elísabet Nótt Guðmundsdóttir",
+        "hideProfile": false
+      },
+      "player2": {
+        "personId": 55091,
+        "name": "Saga Ísey Þorsteinsdóttir",
+        "hideProfile": false
+      },
+      "homeTeam": false,
+      "teamOfficial": null
+    }
+  ]
+}

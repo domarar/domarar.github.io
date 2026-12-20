@@ -13,6 +13,7 @@
 // must list exactly the matches behind the ranking's count.
 const puppeteer = require("puppeteer-core");
 const { PREVIEW, CHROME_PATH, readData } = require("./config");
+const { countsInStatistics } = require("./policy");
 
 const ARCHIVE = readData("archive.json").games;
 const STATS = readData("referee-stats.json");
@@ -51,7 +52,9 @@ const sameRanking = (shown, expected) => {
 };
 const overallCounts = (year, role) => {
   const people = new Map();
-  ARCHIVE.filter(g => g.status === "PLAYED" && String(g.date).startsWith(year)).forEach(g => {
+  // Reykjavíkurmót is not counted (tests/policy.js) – it is also the only competition whose
+  // season starts in the previous December, so the date's year is the season here
+  ARCHIVE.filter(g => g.status === "PLAYED" && countsInStatistics(g) && String(g.date).startsWith(year)).forEach(g => {
     const seen = new Set();
     (g.officials || []).forEach(o => {
       if (!OVERALL_ROLES[role].includes(String(o.role || "").toLowerCase())) return;

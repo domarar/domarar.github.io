@@ -58,8 +58,9 @@ jobs:
           import urllib.request
           from datetime import date, datetime, timedelta, timezone
           
+          from archive_merge import excluded_ids, merge_archive
           from ksi_competitions import api_season, is_followed_match
-          
+
           endpoint = "https://www.abler.io/comet-backend/graphql"
           archive_year = int(os.environ.get("ARCHIVE_YEAR", "2026"))
           year_start = date(archive_year, 1, 1)
@@ -237,19 +238,15 @@ jobs:
               })
           
           # Reject an unexpectedly incomplete fetch before overwriting existing archives.
-          previous_past_ids = {
-              match_id for match_id, game in previous_games_by_id.items()
-              if (game.get("date") or "")[:10] < date.today().isoformat()
-          }
-          new_ids = {game["id"] for game in games}
-          missing_past_ids = previous_past_ids - new_ids
-          if missing_past_ids:
-              raise RuntimeError(
-                  f"API omitted {len(missing_past_ids)} previously archived past matches; "
-                  "refusing to overwrite archive"
-              )
-          
-          games.sort(key=lambda game: game.get("date") or "")
+          # archive_merge.py: excluded matches are never added again, a recorded
+          # score is never replaced by a missing one, backfilled matches the
+          # nightly run does not follow are kept; it stops (writes nothing) when
+          # an archived past match of a followed competition is missing.
+          games, merge_summary = merge_archive(
+              previous_games_by_id, games, excluded_ids("data"), date.today().isoformat()
+          )
+          for line in merge_summary:
+              print(line)
           print(f"Preserved historical officials for {recovered_assignments} matches")
           print(f"Matches with officials: {sum(bool(game['officials']) for game in games)} / {len(games)}")
           

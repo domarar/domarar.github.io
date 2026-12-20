@@ -18,6 +18,7 @@ const puppeteer = require("puppeteer-core");
 const { PREVIEW, CHROME_PATH, DATA_DIR } = require("./config");
 // Counted as the website counts: KSÍ's events with the documented corrections (data/ksi-corrections.json)
 const { statisticalEvents } = require("./ksi-corrections");
+const { countsInStatistics } = require("./policy");
 
 const ARCHIVE = JSON.parse(fs.readFileSync(path.join(DATA_DIR, "archive.json"), "utf8")).games;
 const REPORT_DIR = path.join(DATA_DIR, "match-reports");
@@ -44,7 +45,8 @@ const LABEL = { second: "Seinna gula", red: "Rauð spjöld", penalty: "Víti" };
 function expected(name, season) {
   const out = { second: [], red: [], penalty: [] };
   for (const g of ARCHIVE) {
-    if (!isRef(g, name) || (season !== "all" && !g.date.startsWith(season))) continue;
+    // Reykjavíkurmót is not counted (tests/policy.js)
+    if (!countsInStatistics(g) || !isRef(g, name) || (season !== "all" && !g.date.startsWith(season))) continue;
     const rep = REPORTS.get(String(g.id));
     if (!rep) continue;
     for (const k in TESTS) { const n = statisticalEvents(rep).filter(TESTS[k]).length; if (n) out[k].push({ id: String(g.id), date: Date.parse(g.date), count: n }); }

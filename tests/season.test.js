@@ -2,10 +2,11 @@
 // the competitions followed by KSÍ competition type (Reykjavíkurmót, Lengjubikar).
 //
 // 1. Pipeline (season_sim.py): the real Python scripts on copies of this
-//    tree's data/ plus synthetic Reykjavíkurmót 2027 matches – production
-//    statistics/standings unchanged, the December match counted once in 2027,
-//    newly completed matches and corrections flow through, 2026 stays the
-//    default season until a 2027 league exists.
+//    tree's data/ plus synthetic Reykjavíkurmót and Lengjubikar 2027 matches –
+//    production statistics/standings unchanged, the December match in season
+//    2027 (standings) but never in the statistics (Reykjavíkurmót is shown, not
+//    counted), newly completed Lengjubikar matches and corrections flow
+//    through, 2026 stays the default season until a 2027 league exists.
 // 2. Frontend, on the data the pipeline produced (scenario B, clock at
 //    10 Jan 2027 21:00): Leikir card name, Stöðutöflur, profile, Tölfræði,
 //    search, and JS/Python parity of the season and name rules.
@@ -52,7 +53,7 @@ function python() {
   const archive = JSON.parse(fs.readFileSync(path.join(SIM, "archive.json"), "utf8"));
   const G2 = archive.games.find(g => g.id === 990002);
   const GAMES_JSON = JSON.stringify({ updatedAt: new Date(NOW).toISOString(), games: [G2] });
-  const SIM_FILE = /\/data\/(archive\.json|referee-stats\.json|standings(?:-index|-\d{4})?\.json|match-reports\/99000\d\.json)(\?|$)/;
+  const SIM_FILE = /\/data\/(archive\.json|referee-stats\.json|standings(?:-index|-\d{4})?\.json|match-reports\/9900\d\d\.json)(\?|$)/;
 
   const browser = await puppeteer.launch({ executablePath: CHROME_PATH, headless: "new", protocolTimeout: 120000 });
   const errors = [];
@@ -155,9 +156,9 @@ function python() {
     await profile.evaluate(() => document.querySelector('.rp-season[data-profile-season="2027"]').click());
     await sleep(800);
     const p2 = await profile.evaluate(new Function(`return { active: document.querySelector(".rp-season.is-active")?.dataset.profileSeason, comps: (${comps.toString()})() };`));
-    const rvk = p2.comps.filter(([n]) => /Reykjavíkurmót/.test(n));
-    check("profile 2027: the A and B groups combined as 'Reykjavíkurmót karla' (2 matches)",
-      p2.active === "2027" && rvk.length >= 1 && rvk[0][0] === "Reykjavíkurmót karla" && rvk[0][1] === "2", short(p2));
+    // Reykjavíkurmót is listed but not counted (policy 2026-12-19): no Keppnir row
+    check("profile 2027: Lengjubikar A and B deild combined as 'Lengjubikar karla' (2), 'Lengjubikar kvenna' (1), no Reykjavíkurmót row",
+      p2.active === "2027" && JSON.stringify(p2.comps) === JSON.stringify([["Lengjubikar karla", "2"], ["Lengjubikar kvenna", "1"]]), short(p2));
     check("profile 2027: no group or year in the competition names", p2.comps.every(([n]) => !/riðil|20\d\d/.test(n)), short(p2.comps));
     await profile.close();
 
@@ -176,12 +177,12 @@ function python() {
       g.querySelector(".stats-rail-group-title")?.textContent.trim(),
       [...g.querySelectorAll(".stats-rail-item")].map(b => `${b.dataset.v3League}:${b.querySelector(".stats-rail-count")?.textContent.trim() || ""}`),
     ]));
-    check("Tölfræði 2027: 'Reykjavíkurmót karla' (2 matches) under Karlar, 'Reykjavíkurmót kvenna' (1) under Konur",
-      JSON.stringify(s2) === JSON.stringify([["Karlar", ["Reykjavíkurmót karla:2"]], ["Konur", ["Reykjavíkurmót kvenna:1"]]]), short(s2));
-    await stats.evaluate(() => document.querySelector('.stats-rail-item[data-v3-league="Reykjavíkurmót karla"]').click());
+    check("Tölfræði 2027: 'Lengjubikar karla' (2 matches) under Karlar, 'Lengjubikar kvenna' (1) under Konur, no Reykjavíkurmót",
+      JSON.stringify(s2) === JSON.stringify([["Karlar", ["Lengjubikar karla:2"]], ["Konur", ["Lengjubikar kvenna:1"]]]), short(s2));
+    await stats.evaluate(() => document.querySelector('.stats-rail-item[data-v3-league="Lengjubikar karla"]').click());
     await sleep(800);
     const table = await stats.evaluate(() => [...document.querySelectorAll(".stats-row")].map(r => r.textContent.replace(/\s+/g, " ").trim()).slice(0, 3));
-    check("Tölfræði 2027 Reykjavíkurmót karla: Hreinn Magnússon listed", table.some(t => t.includes("Hreinn Magnússon")), short(table));
+    check("Tölfræði 2027 Lengjubikar karla: Hreinn Magnússon listed", table.some(t => t.includes("Hreinn Magnússon")), short(table));
 
     // Parity: js/competitions.js and ksi_competitions.py give the same answers
     const js = await stats.evaluate(parity => ({
@@ -201,8 +202,8 @@ function python() {
     const years = await search.evaluate(() => [...document.querySelectorAll("[data-search-year-toggle]")].map(e => ({
       year: e.dataset.searchYearToggle, count: e.querySelector(".search-year-count")?.textContent.trim(), open: e.getAttribute("aria-expanded"),
     })));
-    check("search: Hreinn's matches start with a 2027 section of 3 (2 as referee, 1 as assistant), open",
-      years[0] && years[0].year === "2027" && years[0].count === "3" && years[0].open === "true", short(years));
+    check("search: Hreinn's matches start with a 2027 section of 6 – every match listed, Reykjavíkurmót included (4 as referee, 2 as assistant), open",
+      years[0] && years[0].year === "2027" && years[0].count === "6" && years[0].open === "true", short(years));
     check("search: 2026 section follows", years[1] && years[1].year === "2026", short(years));
     await search.close();
 

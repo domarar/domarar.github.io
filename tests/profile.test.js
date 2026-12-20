@@ -18,6 +18,7 @@ const puppeteer = require("puppeteer-core");
 const { PREVIEW, CHROME_PATH, DATA_DIR } = require("./config");
 const { sampleWeek } = require("./sample-week");
 const { statisticalEvents, BY_MATCH } = require("./ksi-corrections");
+const { RM, countsInStatistics, isReykjavikurmot } = require("./policy");
 
 const SAMPLE = JSON.stringify(sampleWeek(path.join(DATA_DIR, "archive.json")));
 const REPORTS = new Set(fs.readdirSync(path.join(DATA_DIR, "match-reports")).map(f => f.replace(/\.json$/, "")));
@@ -53,6 +54,8 @@ const EXPECTED_NAMES = {
   "Bikarkeppni KSÍ - Mjólkurbikar kvenna | Aðalkeppni": "Mjólkurbikar kvenna",
   "Bikarkeppni KSÍ - Mjólkurbikar kvenna | Undankeppni": "Mjólkurbikar kvenna",
   "Gatorade bikarinn - Bikarkeppni neðri deilda": "Gatorade bikarinn",
+  // 2023–2025 name of the lower-division cup
+  "Fótbolti.net bikarinn": "Fótbolti.net bikarinn",
   // Reykjavíkurmót (in the data from December 2026): every group and the
   // final stage are one competition per gender on the profile
   "Reykjavíkurmót karla – A riðill": "Reykjavíkurmót karla",
@@ -100,6 +103,17 @@ const EXPECTED_NAMES = {
   "Lengjubikar kvenna - C deild riðill 2": "Lengjubikar kvenna",
   "Lengjubikar kvenna - C deild Úrslit": "Lengjubikar kvenna",
   "Lengjubikar kvenna - B deild": "Lengjubikar kvenna",
+  // 2026 on: KSÍ's names say "Riðill" (2022–2025: "riðill")
+  "Lengjubikar karla - A deild Riðill 1": "Lengjubikar karla",
+  "Lengjubikar karla - A deild Riðill 2": "Lengjubikar karla",
+  "Lengjubikar karla - A deild Riðill 3": "Lengjubikar karla",
+  "Lengjubikar karla - A deild Riðill 4": "Lengjubikar karla",
+  "Lengjubikar karla - B deild Riðill 1": "Lengjubikar karla",
+  "Lengjubikar karla - B deild Riðill 2": "Lengjubikar karla",
+  "Lengjubikar karla - B deild Riðill 3": "Lengjubikar karla",
+  "Lengjubikar karla - B deild Riðill 4": "Lengjubikar karla",
+  "Lengjubikar kvenna - A deild Riðill 1": "Lengjubikar kvenna",
+  "Lengjubikar kvenna - A deild Riðill 2": "Lengjubikar kvenna",
   "Reykjavíkurmót kvenna": "Reykjavíkurmót kvenna",
 };
 const SHORT_TO_CARD = { "Dómari": "Dómari", "AD1": "Aðstoðardómari 1", "AD2": "Aðstoðardómari 2", "4. dómari": "Fjórði dómari", "Vara AD": "Vara aðstoðardómari", "Eftirlitsmaður": "Eftirlitsmaður" };
@@ -155,7 +169,8 @@ const SHORT_TO_CARD = { "Dómari": "Dómari", "AD1": "Aðstoðardómari 1", "AD2
   const seasons = await page.evaluate(() => [...getProfileSeasons(), "all"]);
 
   const lost = [], merged = [];
-  let views = 0, stagedViews = 0;
+  let views = 0, stagedViews = 0, rmViews = 0;
+  const rmRows = [];
   for (const name of referees) {
     for (const season of seasons) {
       await page.evaluate((n, s) => renderRefereeProfileV2(n, s), name, season);
@@ -171,9 +186,11 @@ const SHORT_TO_CARD = { "Dómari": "Dómari", "AD1": "Aðstoðardómari 1", "AD2
           roles: Object.fromEntries(r.querySelector(".rp-comp-roles").textContent.split("·").map(t => t.trim()).filter(Boolean).map(t => { const m = t.match(/^(.*\S)\s+(\d+)$/); return [m[1], Number(m[2])]; })),
         })),
       }));
-      // expected from the raw data with the hand-written name table
-      const expected = await page.evaluate((n, s, table) => {
-        const games = allGames.filter(g => (g.officials || []).some(o => o.name === n) && (s === "all" || String(new Date(g.date).getFullYear()) === s));
+      // expected from the raw data with the hand-written name table;
+      // Reykjavíkurmót is listed but never counted (tests/policy.js)
+      const expected = await page.evaluate((n, s, table, RM) => {
+        const counts = g => !(new RegExp(RM.type, "i").test(g.competitionType || "") || new RegExp(RM.name, "i").test(g.competition || ""));
+        const games = allGames.filter(g => counts(g) && (g.officials || []).some(o => o.name === n) && (s === "all" || String(new Date(g.date).getFullYear()) === s));
         const rows = {}, raw = new Set();
         games.forEach(g => {
           const clean = cleanCompetitionName(g.competition);
@@ -181,8 +198,9 @@ const SHORT_TO_CARD = { "Dómari": "Dómari", "AD1": "Aðstoðardómari 1", "AD2
           const key = table[clean] || clean;
           rows[key] = (rows[key] || 0) + 1;
         });
-        return { total: games.length, rows, raw: raw.size };
-      }, name, season, EXPECTED_NAMES);
+        const rm = allGames.filter(g => !counts(g) && (g.officials || []).some(o => o.name === n) && (s === "all" || String(new Date(g.date).getFullYear()) === s)).length;
+        return { total: games.length, rows, raw: raw.size, rm };
+      }, name, season, EXPECTED_NAMES, RM);
 
       views++;
       if (expected.raw > Object.keys(expected.rows).length) stagedViews++;
@@ -191,6 +209,8 @@ const SHORT_TO_CARD = { "Dómari": "Dómari", "AD1": "Aðstoðardómari 1", "AD2
       const sum = shown.rows.reduce((t, r) => t + r.count, 0);
       if (shown.total !== expected.total || shown.hero !== expected.total || sum !== expected.total) lost.push(`${where}: total ${shown.total}/${shown.hero}, rows ${sum}, data ${expected.total}`);
       if (shown.rows.length !== new Set(shown.rows.map(r => r.name)).size) merged.push(`${where}: duplicate rows`);
+      if (expected.rm) rmViews++;
+      if (shown.rows.some(r => /^Reykjavíkurmót/.test(r.name))) rmRows.push(where);
       if (JSON.stringify(Object.entries(rowMap).sort()) !== JSON.stringify(Object.entries(expected.rows).sort())) merged.push(`${where}: ${short(rowMap)} vs ${short(expected.rows)}`);
       shown.rows.forEach(r => { const labels = r.rolesText.split("·").map(t => t.trim().replace(/\s+\d+$/, "")); if (labels.length !== new Set(labels).size) lost.push(`${where} ${r.name}: a role listed twice (${r.rolesText})`); });
       shown.rows.forEach(r => { const roleSum = Object.values(r.roles).reduce((a, b) => a + b, 0); if (roleSum !== r.count) lost.push(`${where} ${r.name}: roles ${roleSum} vs ${r.count}`); });
@@ -200,6 +220,7 @@ const SHORT_TO_CARD = { "Dómari": "Dómari", "AD1": "Aðstoðardómari 1", "AD2
     }
   }
   check("every season and Öll: total = sum of competition rows = matches in the data", lost.filter(l => /total/.test(l)).length === 0, lost.filter(l => /total/.test(l)).slice(0, 2).join(" | ") || `${views} profile views`);
+  check("Reykjavíkurmót matches are not counted: no Reykjavíkurmót row in Keppnir, totals without them", rmRows.length === 0 && rmViews > 0, rmRows.slice(0, 3).join(" | ") || `${rmViews} views with Reykjavíkurmót matches`);
   check("each competition row is the sum of its stages (no duplicates)", merged.length === 0 && stagedViews > 0, merged.slice(0, 2).join(" | ") || `${stagedViews} views with merged stages`);
   check("role counts kept: each role once per row, rows add up, and each role adds up to its card", lost.filter(l => !/total/.test(l)).length === 0, lost.filter(l => !/total/.test(l)).slice(0, 2).join(" | ") || `${referees.length} referees`);
   await page.close();
@@ -207,7 +228,7 @@ const SHORT_TO_CARD = { "Dómari": "Dómari", "AD1": "Aðstoðardómari 1", "AD2
   // ---------- 3. presentation, desktop and mobile ----------
   // A referee/season with every report, and one with a report missing
   const ARCHIVE = JSON.parse(fs.readFileSync(path.join(DATA_DIR, "archive.json"), "utf8")).games;
-  const asReferee = (name, year) => ARCHIVE.filter(g => g.status === "PLAYED" && g.date.startsWith(year) && g.officials.some(o => o.name === name && /^(dómari|referee)$/i.test(o.role)));
+  const asReferee = (name, year) => ARCHIVE.filter(g => countsInStatistics(g) && g.status === "PLAYED" && g.date.startsWith(year) && g.officials.some(o => o.name === name && /^(dómari|referee)$/i.test(o.role)));
   const missingCase = { name: "Arnar Þór Stefánsson", year: "2025" };
   const complete = (() => {
     for (const year of ["2025", "2024", "2026"]) for (const name of referees) {

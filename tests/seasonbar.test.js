@@ -9,6 +9,7 @@ const fs = require("fs");
 const path = require("path");
 const puppeteer = require("puppeteer-core");
 const { PREVIEW, CHROME_PATH, DATA_DIR } = require("./config");
+const { countsInStatistics } = require("./policy");
 
 const ARCHIVE = JSON.parse(fs.readFileSync(path.join(DATA_DIR, "archive.json"), "utf8")).games;
 const EMPTY_WEEK = JSON.stringify({ updatedAt: new Date().toISOString(), games: [] });
@@ -19,7 +20,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const results = [];
 const check = (name, ok, detail = "") => { results.push({ name, ok }); console.log(`${ok ? "PASS" : "FAIL"}  ${name}${detail ? "  — " + detail : ""}`); };
 const short = v => { const s = JSON.stringify(v); return s.length > 300 ? s.slice(0, 297) + "…" : s; };
-const games = season => ARCHIVE.filter(g => (season === "all" || g.date.startsWith(season)) && (g.officials || []).some(o => o.name === NAME)).length;
+// the profile total: every match except Reykjavíkurmót (tests/policy.js)
+const games = season => ARCHIVE.filter(g => countsInStatistics(g) && (season === "all" || g.date.startsWith(season)) && (g.officials || []).some(o => o.name === NAME)).length;
 
 (async () => {
   const browser = await puppeteer.launch({ executablePath: CHROME_PATH, headless: "new" });

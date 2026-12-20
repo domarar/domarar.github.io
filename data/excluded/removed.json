@@ -1,0 +1,40 @@
+{
+  "description": "Match records removed from the season archives by a documented decision. Each entry keeps the original record unchanged and the reasons. The nightly archive run never adds these ids again (archive_merge.py). Reverse with: python remove_archive_record.py restore ID.",
+  "removals": [
+    {
+      "id": 7067209,
+      "file": "archive-2026.json",
+      "reason": "A cup fixture that was never played: KSÍ has withdrawn it. Our record (status POSTPONED, no score, no officials) is a stale copy of the original fixture.",
+      "evidence": [
+        "KSÍ's match API (match, matchId 7067209) returns no match (checked 2026-12-20).",
+        "KSÍ's match page ksi.is/leikir-og-urslit/felagslid/leikur?id=7067209 returns 404 (checked 2026-12-20).",
+        "KSÍ's own list of Mjólkurbikar karla 2026 matches (competition 7059683, 72 matches) does not include 7067209.",
+        "KFS played the next qualifying round a week later (7067246 Ýmir - KFS 10:0, 28 March 2026), so the KFS - Þorlákur tie was decided without this match being played.",
+        "KSÍ's nightly match list (cometMatches) still returns it as POSTPONED, which is why it stayed in the archive."
+      ],
+      "effect": "The match no longer appears in Dómarar's Mjólkurbikar karla 2026 list or anywhere else. It had no score, no officials and no report, so no statistic, ranking, standing or profile changes.",
+      "decision": "Approved by the site owner on 2026-12-19 (remove 7067209 with a documented correction, preserving the original record).",
+      "checked": "2026-12-20",
+      "record": {
+        "id": 7067209,
+        "date": "2026-03-21T14:00:00.000Z",
+        "season": "2026",
+        "description": "KFS - Þorlákur -:-",
+        "competition": "Bikarkeppni KSÍ - Mjólkurbikar karla 2026 | Undankeppni ",
+        "competitionId": 7059690,
+        "gender": "Male",
+        "competitionType": "Bikarkeppni mfl. karla",
+        "home": "KFS",
+        "away": "Þorlákur",
+        "homeLogo": "https://comet.ksi.is/file?id=40537a17-5a4f-4644-8b1e-b2281bac0192",
+        "awayLogo": "https://comet.ksi.is/file?id=88018c74-e817-4ed0-800b-2b2383216116",
+        "facility": "Hásteinsvöllur",
+        "status": "POSTPONED",
+        "liveStatus": null,
+        "homeScore": null,
+        "awayScore": null,
+        "officials": []
+      }
+    }
+  ]
+}

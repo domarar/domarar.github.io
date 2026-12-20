@@ -27,9 +27,13 @@ const fs = require("fs");
 const path = require("path");
 const puppeteer = require("puppeteer-core");
 const { PREVIEW, CHROME_PATH, DATA_DIR } = require("./config");
+const { RM, countsInStatistics } = require("./policy");
 
 const EMPTY_WEEK = JSON.stringify({ updatedAt: new Date().toISOString(), games: [] });
 const ARCHIVE = JSON.parse(fs.readFileSync(path.join(DATA_DIR, "archive.json"), "utf8")).games;
+// Profile statistics and Fróðleikur count every match except Reykjavíkurmót (tests/policy.js);
+// ARCHIVE (every match) is kept for who has a profile.
+const STAT = ARCHIVE.filter(countsInStatistics);
 const REPORT_DIR = path.join(DATA_DIR, "match-reports");
 const REPORT_IDS = new Set(fs.readdirSync(REPORT_DIR).map(f => f.replace(/\.json$/, "")));
 const reportCache = new Map();
@@ -56,7 +60,7 @@ const GOALS = new Set(["GOAL", "OWN_GOAL", "PENALTY"]);
 const SEASONS = [...new Set(ARCHIVE.map(g => g.date.slice(0, 4)))].sort().reverse();
 
 function expected(name, season) {
-  const games = ARCHIVE.filter(g => g.status === "PLAYED" && (season === "all" || g.date.startsWith(season)) && (g.officials || []).some(o => o.name === name));
+  const games = STAT.filter(g => g.status === "PLAYED" && (season === "all" || g.date.startsWith(season)) && (g.officials || []).some(o => o.name === name));
   const colleagues = new Map(), venues = new Map(), teams = new Map(); const cards = [], goals = [];
   const bump = (map, key, extra, g) => { const e = map.get(key) || { key, count: 0, last: 0, ...extra }; e.count++; e.last = Math.max(e.last, Date.parse(g.date)); map.set(key, e); };
   for (const g of games) {
@@ -126,7 +130,7 @@ function expected(name, season) {
   // Both data spellings, and only ever an observer (2022 made Gunnar Helgason, the first such name, also an assistant)
   const observerBoth = observerOnly.find(n => roles.get(n).has("Referee Observer") && roles.get(n).has("Dómaraeftirlitsmaður"));
   const delegate = everyone.find(n => [...roles.get(n)].some(r => /delegate/i.test(r)));
-  const assistantOnly = everyone.find(n => [...roles.get(n)].every(r => /assistant|aðstoð/i.test(r)) && ARCHIVE.filter(g => g.officials.some(o => o.name === n)).length > 20);
+  const assistantOnly = everyone.find(n => [...roles.get(n)].every(r => /assistant|aðstoð/i.test(r)) && STAT.filter(g => g.officials.some(o => o.name === n)).length > 20);
 
   const page = await newPage(DESKTOP);
   const listed = await page.evaluate(() => Object.keys(refereeProfiles));
@@ -153,7 +157,7 @@ function expected(name, season) {
 
   // Name menu on a match card: "Sjá prófíl" for an observer
   {
-    const game = ARCHIVE.find(g => g.officials.some(o => o.name === observerOnly[0]));
+    const game = STAT.find(g => g.officials.some(o => o.name === observerOnly[0]));
     const p = await newPage(DESKTOP);
     await p.evaluate(n => runSearchFor(n), observerOnly[0]);
     await p.waitForSelector(".fixture-card", { timeout: 20000 }).catch(() => {});
@@ -171,6 +175,7 @@ function expected(name, season) {
     }
     check("match card: the observer's name menu offers Sjá prófíl", Array.isArray(menu) && menu.includes("Sjá prófíl"), short({ menu, game: game?.id }));
     const history = await p.evaluate(n => [...document.querySelectorAll(".fixture-card")].filter(c => c.innerText.includes(n)).length, observerOnly[0]);
+    // search lists every match (Reykjavíkurmót included), so ARCHIVE here
     const observed = ARCHIVE.filter(g => g.officials.some(o => o.name === observerOnly[0])).length;
     check("match history (search) lists every match in every role, observer matches included", history === observed, `${history} cards, ${observed} in the archive`);
     await p.close();
@@ -231,7 +236,7 @@ function expected(name, season) {
     const words = (observerBoth || observerOnly[0]).split(/\s+/);
     check(`${label}: no photograph → initials avatar (as on Hverjir dæma hvar?)`, !obs.img && obs.initials === (words[0][0] + words[1][0]).toUpperCase(), short(obs));
     check(`${label}: unknown classification → no badges`, obs.chips.length === 0, short(obs.chips));
-    const observed = ARCHIVE.filter(g => g.officials.some(o => o.name === (observerBoth || observerOnly[0])));
+    const observed = STAT.filter(g => g.officials.some(o => o.name === (observerBoth || observerOnly[0])));
     check(`${label}: observer – one card (Eftirlitsmaður, full name Dómaraeftirlitsmaður) for both data spellings, all matches counted`,
       obs.roleCards.length === 1 && obs.roleCards[0][0] === "Eftirlitsmaður" && obs.roleCards[0][1] === observed.length && obs.total === observed.length && obs.compTotal === observed.length,
       short({ who: observerBoth || observerOnly[0], cards: obs.roleCards, total: obs.total, comps: obs.compTotal, data: observed.length }));
@@ -239,19 +244,21 @@ function expected(name, season) {
     check(`${label}: observer – Spjöld og víti and Fróðleikur hidden`, !obs.events && !obs.facts, short(obs));
 
     const del = await header(delegate);
-    const delegated = ARCHIVE.filter(g => g.officials.some(o => o.name === delegate)).length;
+    const delegated = STAT.filter(g => g.officials.some(o => o.name === delegate)).length;
     check(`${label}: match delegate shown as Dómaraeftirlitsmaður (card: Eftirlitsmaður), sections that do not apply hidden`, del.roleCards.length === 1 && del.roleCards[0][0] === "Eftirlitsmaður" && del.roleCards[0][1] === delegated && del.total === delegated && !del.events && !del.facts, short(del));
     const source = await p.evaluate(n => allGames.filter(g => (g.officials || []).some(o => o.name === n)).flatMap(g => g.officials.filter(o => o.name === n).map(o => o.role)), delegate);
     check(`${label}: source data keeps "Match Delegate"`, source.length === delegated && source.every(r => r === "Match Delegate"), short(source));
 
     // Observer and delegate in the same match (both roles listed): one match, one card
-    const both = await p.evaluate(() => {
+    const both = await p.evaluate(RM => {
       const name = "Prófun Eftirlit";
-      const base = allGames.find(g => g.status === "PLAYED" && (g.officials || []).length);
+      // a counted match (not Reykjavíkurmót, tests/policy.js) as the template
+      const counts = g => !(new RegExp(RM.type, "i").test(g.competitionType || "") || new RegExp(RM.name, "i").test(g.competition || ""));
+      const base = allGames.find(g => g.status === "PLAYED" && (g.officials || []).length && counts(g));
       const fake = (id, roles) => ({ ...base, id, officials: [...base.officials, ...roles.map(role => ({ name, role }))] });
       allGames.push(fake("test-both-1", ["Referee Observer", "Match Delegate"]), fake("test-both-2", ["Match Delegate"]), fake("test-both-3", ["Dómaraeftirlitsmaður"]));
       return name;
-    });
+    }, RM);
     await openProfile(p, both, "all");
     const twice = await p.evaluate(() => ({
       total: Number(document.querySelector(".rp-stat.is-total .rp-stat-value")?.textContent),
@@ -262,7 +269,7 @@ function expected(name, season) {
     check(`${label}: observer + delegate roles: each match counted once`, twice.total === 3 && twice.cards.length === 1 && twice.cards[0][0] === "Eftirlitsmaður" && twice.cards[0][1] === 3 && twice.comps === 3, short(twice));
 
     const ar = await header(assistantOnly);
-    const arGames = ARCHIVE.filter(g => g.officials.some(o => o.name === assistantOnly)).length;
+    const arGames = STAT.filter(g => g.officials.some(o => o.name === assistantOnly)).length;
     check(`${label}: assistant – role cards add up, no Spjöld og víti`, ar.total === arGames && ar.roleCards.reduce((n, [, c]) => n + c, 0) === arGames && !ar.events, short(ar));
     const arFacts = await p.evaluate(() => [...document.querySelectorAll(".rp-facts .rp-fact")].map(f => f.dataset.fact));
     const arWant = Object.entries(expected(assistantOnly, "all")).filter(([, v]) => v).map(([k]) => k);
@@ -277,8 +284,8 @@ function expected(name, season) {
     const p = await newPage(DESKTOP);
     let found = null;
     for (const name of everyone) {
-      const asRef = new Set(ARCHIVE.filter(g => g.officials.some(o => o.name === name && REFEREE.has(lc(o.role)))).map(g => g.date.slice(0, 4)));
-      const any = new Set(ARCHIVE.filter(g => g.officials.some(o => o.name === name)).map(g => g.date.slice(0, 4)));
+      const asRef = new Set(STAT.filter(g => g.officials.some(o => o.name === name && REFEREE.has(lc(o.role)))).map(g => g.date.slice(0, 4)));
+      const any = new Set(STAT.filter(g => g.officials.some(o => o.name === name)).map(g => g.date.slice(0, 4)));
       const year = [...any].find(y => !asRef.has(y));
       if (asRef.size && year) { found = { name, year }; break; }
     }
@@ -291,13 +298,13 @@ function expected(name, season) {
   }
 
   // ================= 3. Fróðleikur values (independent recount) =================
-  const refCount = n => ARCHIVE.filter(g => g.officials.some(o => o.name === n && REFEREE.has(lc(o.role)))).length;
-  const shootoutRef = ARCHIVE.filter(g => { const r = report(g.id); return r && (r.events || []).some(e => e.matchPhase?.fcdName === "PEN"); }).map(g => g.officials.find(o => REFEREE.has(lc(o.role)))?.name).find(Boolean);
-  const awardedRef = ARCHIVE.filter(g => { const r = report(g.id); if (!r) return false; const t = r.homeTeamResult?.current + r.awayTeamResult?.current; return t > 0 && !(r.events || []).some(e => GOALS.has(e.eventType?.fcdName) && e.matchPhase?.fcdName !== "PEN"); }).map(g => g.officials.find(o => REFEREE.has(lc(o.role)))?.name).find(Boolean);
+  const refCount = n => STAT.filter(g => g.officials.some(o => o.name === n && REFEREE.has(lc(o.role)))).length;
+  const shootoutRef = STAT.filter(g => { const r = report(g.id); return r && (r.events || []).some(e => e.matchPhase?.fcdName === "PEN"); }).map(g => g.officials.find(o => REFEREE.has(lc(o.role)))?.name).find(Boolean);
+  const awardedRef = STAT.filter(g => { const r = report(g.id); if (!r) return false; const t = r.homeTeamResult?.current + r.awayTeamResult?.current; return t > 0 && !(r.events || []).some(e => GOALS.has(e.eventType?.fcdName) && e.matchPhase?.fcdName !== "PEN"); }).map(g => g.officials.find(o => REFEREE.has(lc(o.role)))?.name).find(Boolean);
   const people = [...new Set([
     ...everyone.filter(n => refCount(n) > 0).sort((x, y) => refCount(y) - refCount(x)).slice(0, 4),
     assistantOnly, shootoutRef, awardedRef,
-    everyone.find(n => { const g = ARCHIVE.filter(x => x.officials.some(o => o.name === n && REFEREE.has(lc(o.role)))); return g.some(x => x.gender === "Female") && g.some(x => x.gender === "Male") && g.length > 30; })
+    everyone.find(n => { const g = STAT.filter(x => x.officials.some(o => o.name === n && REFEREE.has(lc(o.role)))); return g.some(x => x.gender === "Female") && g.some(x => x.gender === "Male") && g.length > 30; })
   ].filter(Boolean))];
 
   const readFacts = () => page.evaluate(() => {
@@ -330,7 +337,7 @@ function expected(name, season) {
   let views = 0, tiedLists = 0, tiedRecords = 0, longLists = 0;
   for (const name of people) {
     for (const season of [...SEASONS, "all"]) {
-      if (season !== "all" && !ARCHIVE.some(g => g.date.startsWith(season) && g.officials.some(o => o.name === name))) continue;
+      if (season !== "all" && !STAT.some(g => g.date.startsWith(season) && g.officials.some(o => o.name === name))) continue;
       await openProfile(page, name, season);
       const got = await readFacts();
       const want = expected(name, season);
@@ -556,7 +563,7 @@ function expected(name, season) {
     check(`${label}: tied records expand to every other tied match, each opening Leikskýrsla`, tied && tied.open && tied.buttons === Number(tied.text.match(/\d+/)[0]) - 1, short(tied));
 
     // Season selector: facts follow it
-    const season = SEASONS.find(s => ARCHIVE.some(g => g.date.startsWith(s) && g.officials.some(o => o.name === rich && REFEREE.has(lc(o.role)))));
+    const season = SEASONS.find(s => STAT.some(g => g.date.startsWith(s) && g.officials.some(o => o.name === rich && REFEREE.has(lc(o.role)))));
     await p.evaluate(s => document.querySelector(`.rp-season[data-profile-season="${s}"]`).click(), season);
     await p.waitForFunction(s => document.querySelector(`.rp-season.is-active[data-profile-season="${s}"]`) && !document.querySelector(".rp-card.is-loading"), { timeout: 30000 }, season); await sleep(200);
     const seasonCount = await p.evaluate(() => document.querySelector('.rp-fact[data-fact="colleague"] .rp-fact-count')?.textContent.trim() || null);

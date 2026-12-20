@@ -25,6 +25,7 @@ const fs = require("fs");
 const path = require("path");
 const puppeteer = require("puppeteer-core");
 const { PREVIEW, BASELINE, CHROME_PATH, DATA_DIR } = require("./config");
+const { countsInStatistics } = require("./policy");
 
 const HOUR = 36e5, DAY = 864e5;
 // A day without real matches in the archive (the page loads the real
@@ -459,7 +460,8 @@ const PHONE = { width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, h
         for (const g of JSON.parse(fs.readFileSync(path.join(DATA_DIR, file), "utf8")).games || []) ALL.set(String(g.id ?? `${g.date}|${g.home}|${g.away}`), g);
       }
       const seasonOf = g => (/^20\d{2}$/.test(String(g.season || "")) ? String(g.season) : String(g.date).slice(0, 4));
-      const recount = (name, season) => [...ALL.values()].filter(g => (g.officials || []).some(o => o.name === name) && (season === "all" || seasonOf(g) === season)).length;
+      // Reykjavíkurmót is listed but not counted on the profile (tests/policy.js)
+      const recount = (name, season) => [...ALL.values()].filter(g => countsInStatistics(g) && (g.officials || []).some(o => o.name === name) && (season === "all" || seasonOf(g) === season)).length;
       const profileUrl = (name, season) => "index.html#" + new URLSearchParams(season ? { profill: name, timabil: season } : { profill: name });
 
       // every row of a profile: open, read, close with Escape
@@ -555,9 +557,12 @@ const PHONE = { width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, h
         await page.close();
         return r;
       };
-      const [mine, prod] = [await look(PREVIEW), await look(BASELINE)];
+      // Production's code still lists Reykjavíkurmót in Keppnir; the preview does not count it
+      // (tests/policy.js) – the look is compared on the rows both show
+      const [mine, prodAll] = [await look(PREVIEW), await look(BASELINE)];
+      const prod = prodAll.filter(r => !/^Reykjavíkurmót/.test(r.text));
       const sameLook = mine.length === prod.length && mine.every((m, i) => m.text === prod[i].text && m.name === prod[i].name && m.roles === prod[i].roles && m.count === prod[i].count && m.nameX === prod[i].nameX && m.barW === prod[i].barW && m.height === prod[i].height && m.bg === "rgba(0, 0, 0, 0)");
-      check("Keppnir: names, roles, bars, counts and row heights as in production at 1024px (only the chevron added)", sameLook, short({ mine: mine[0], prod: prod[0] }));
+      check("Keppnir: names, roles, bars, counts and row heights as in production at 1024px (only the chevron added)", sameLook && !mine.some(r => /^Reykjavíkurmót/.test(r.text)), short({ mine: mine[0], prod: prod[0] }));
     }
 
     // ---------------------------------------------------------------

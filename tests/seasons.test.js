@@ -11,6 +11,7 @@
 // nothing in data/ is read for writing.
 const puppeteer = require("puppeteer-core");
 const { PREVIEW, CHROME_PATH, readData } = require("./config");
+const { RM } = require("./policy");
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const results = [];
@@ -161,8 +162,10 @@ const PRIOR_SEASONS = INDEX.seasons.filter(y => y < SYN_YEAR);
 
     // referee profile
     await p.evaluate(name => renderRefereeProfileV2(name), referee); await sleep(1200);
-    const profile = async () => p.evaluate(name => {
-      const count = y => allGames.filter(g => new Date(g.date).getFullYear() === Number(y) && (g.officials || []).some(o => o.name === name)).length;
+    const profile = async () => p.evaluate((name, RM) => {
+      // Reykjavíkurmót is not counted on the profile (tests/policy.js)
+      const counts = g => !(new RegExp(RM.type, "i").test(g.competitionType || "") || new RegExp(RM.name, "i").test(g.competition || ""));
+      const count = y => allGames.filter(g => counts(g) && new Date(g.date).getFullYear() === Number(y) && (g.officials || []).some(o => o.name === name)).length;
       const active = document.querySelector(".rp-season.is-active")?.dataset.profileSeason;
       return {
         pills: [...document.querySelectorAll(".rp-season")].map(b => b.dataset.profileSeason),
@@ -172,7 +175,7 @@ const PRIOR_SEASONS = INDEX.seasons.filter(y => y < SYN_YEAR);
         expected: count(active),
         share: document.querySelector(".referee-share-season")?.textContent.trim(),
       };
-    }, referee);
+    }, referee, RM);
     const p27 = await profile();
     check("2027: referee profile offers the new season first, then every earlier season", p27.pills.join() === [SYN_YEAR, ...PRIOR_SEASONS, "all"].join() && p27.options.join() === p27.pills.join(), p27.pills.join(","));
     check("2027: profile opens on the new season with its games", p27.active === SYN_YEAR && p27.total === p27.expected && p27.total > 0, `${p27.total}/${p27.expected}`);

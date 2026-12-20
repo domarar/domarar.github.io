@@ -15,6 +15,8 @@ Competitions
     stages KSÍ has not created yet. The type is used because KSÍ's names
     vary ("Reykjavíkurmót 2026 - … B riðill" for a 2027 group, double
     spaces, "Mfl." / "Meistaraflokkur").
+  * Never: the competitions in EXCLUDED_COMPETITIONS (policy below), in any
+    season, whatever their name or type says.
 
 Season
   KSÍ's own season ("season" on each match, e.g. "2027" for the
@@ -33,7 +35,6 @@ COMPETITION_NAMES = (
     "Lengjudeild karla",
     "Lengjudeild kvenna",
     "2. deild karla",
-    "2. deild kvenna",
     "3. deild karla",
     "4. deild karla",
     "Mjólkurbikar karla",
@@ -55,11 +56,50 @@ COMPETITION_TYPE_PREFIXES = (
 # archive on the next archive run (additive only).
 TYPE_FOLLOWED_FROM_SEASON = 2027
 
+# Policy (decided 2026-12-19): Dómarar follows competitions that normally
+# appoint at least three match officials (a referee and two assistants).
+# These do not, in KSÍ's own appointments 2022–2026, and are left out of
+# every season – archives, statistics, rankings, profiles, standings and
+# the daily match list – until the policy changes. Their downloaded match
+# reports are kept (data/match-reports) and their removed archive records in
+# data/excluded/, so they can be restored. Mirrored by the importers
+# (import_ksi_season.py) and by apply_competition_policy.py.
+EXCLUDED_COMPETITIONS = (
+    re.compile(r"\b2\. deild kvenna\b", re.IGNORECASE),
+    re.compile(r"\b5\. deild karla\b", re.IGNORECASE),
+    # Lengjubikar C deild, karla and kvenna, every stage and spelling:
+    # "Lengjubikarinn - C deild karla riðill 1", "Lengjubikar kvenna 2026 - C deild Úrslit"
+    re.compile(r"^Lengjubikar\w*\b.*\bC deild\b", re.IGNORECASE),
+)
+
+# Statistics policy (decided 2026-12-19): Reykjavíkurmót matches stay in
+# the archive, the match lists, search and Stöðutöflur, but are not counted
+# in referee statistics – the Hverjir dæma hvar? rankings (every
+# competition and Allar keppnir) and the career statistics on Dómaraprófíll.
+# Lengjubikar is counted. Mirrored in js/competitions.js (countsInStatistics).
+STATISTICS_EXCLUDED_TYPE_PREFIXES = ("Reykjavíkurmót",)
+STATISTICS_EXCLUDED_NAMES = re.compile(r"^(?:Reykjavíkurmót|RM)\b", re.IGNORECASE)
+
 SEASON_PATTERN = re.compile(r"20\d{2}")
 
 
 def normalize(value):
     return " ".join(str(value or "").split())
+
+
+def is_excluded_competition(name):
+    """True for a competition name the policy leaves out (EXCLUDED_COMPETITIONS)."""
+    name = normalize(name)
+    return any(pattern.search(name) for pattern in EXCLUDED_COMPETITIONS)
+
+
+def counts_in_statistics(game):
+    """False for a match the statistics policy leaves out (Reykjavíkurmót, every
+    season and spelling: "RM m.fl. karla A-riðill", "Reykjavíkurmót 2027 - …")."""
+    game = game or {}
+    if any(normalize(game.get("competitionType")).startswith(prefix) for prefix in STATISTICS_EXCLUDED_TYPE_PREFIXES):
+        return False
+    return not STATISTICS_EXCLUDED_NAMES.match(normalize(game.get("competition")))
 
 
 def is_followed_competition(competition, season=None):
@@ -69,6 +109,8 @@ def is_followed_competition(competition, season=None):
     if competition.get("category") != "Adults":
         return False
     name = normalize(competition.get("name"))
+    if is_excluded_competition(name):
+        return False
     if any(allowed in name for allowed in COMPETITION_NAMES):
         return True
     competition_type = normalize(competition.get("competitionType"))
@@ -120,11 +162,12 @@ def game_season(game):
 #   "Lengjubikarinn - B deild kvenna"         → "Lengjubikar kvenna - B deild"
 #   "RM m.fl. karla A-riðill"                 → "Reykjavíkurmót - Mfl. karla A-riðill"
 #   "RM m.fl. kvenna"                         → "Reykjavíkurmót - Mfl. kvenna"
+#   "RM 2025 m.fl. karla A-riðill"            → "Reykjavíkurmót - Mfl. karla A-riðill"
 #   "4. deild karla A riðill"                 → "4. deild karla - A riðill"
 #   "4. deild karla Úrslit"                   → "4. deild karla - Úrslit"
 # Mirrored in js/competitions.js (canonicalCompetitionName).
 HISTORICAL_LENGJUBIKAR = re.compile(r"^Lengjubikarinn\s*-\s*(.*?)\b(karla|kvenna)\b\s*(.*)$", re.IGNORECASE)
-HISTORICAL_REYKJAVIKURMOT = re.compile(r"^RM\s+m\.\s?fl\.\s*", re.IGNORECASE)
+HISTORICAL_REYKJAVIKURMOT = re.compile(r"^RM\s+(?:20\d{2}\s+)?m\.\s?fl\.\s*", re.IGNORECASE)
 HISTORICAL_LEAGUE_STAGE = re.compile(
     r"^(\d\. deild (?:karla|kvenna)) ([A-ZÁÐÉÍÓÚÝÞÆÖ] riðill|Úrslit|umspil\b.*)$", re.IGNORECASE)
 

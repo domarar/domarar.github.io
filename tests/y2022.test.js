@@ -23,6 +23,7 @@ const { execFileSync } = require("child_process");
 const fs = require("fs");
 const path = require("path");
 const { PREVIEW, CHROME_PATH, REPO_ROOT, DATA_DIR, readData } = require("./config");
+const { countsInStatistics } = require("./policy");
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const results = [];
@@ -33,6 +34,11 @@ const DESKTOP = { width: 1440, height: 1000 };
 const MOBILE = { width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
 
 const A22 = readData("archive-2022.json");
+// Competitions excluded by policy (2026-12-19: 2. deild kvenna, Lengjubikar C
+// deild) were moved, unchanged, to data/excluded/archive-2022.json: the 2022
+// import as released in 3.4 = published + excluded.
+const X22 = readData("excluded/archive-2022.json");
+const EXCLUDED_NAME = /^2\. deild kvenna|^Lengjubikarinn - C deild/;
 const ARCHIVE = readData("archive.json");
 const STATS = readData("referee-stats.json");
 const INDEX = readData("standings-index.json");
@@ -46,7 +52,8 @@ const FAMILY = name =>
   /^RM /.test(name) ? "reykjavikurmot" :
   /Mjólkurbikar/.test(name) ? "cups" :
   /kvenna/.test(name) ? "women" : "men";
-const EXPECTED_FAMILIES = { men: 836, women: 271, cups: 114, lengjubikar: 283, reykjavikurmot: 35 };
+const EXPECTED_FAMILIES = { men: 836, women: 271, cups: 114, lengjubikar: 283, reykjavikurmot: 35 };   // as imported (3.4)
+const EXCLUDED_FAMILIES = { women: 91, lengjubikar: 96 };   // 2. deild kvenna; Lengjubikar C deild karla + kvenna
 
 // KSÍ's official final table, Besta deild karla 2022 before the split
 // (ksi.is/oll-mot/mot?id=190173): team, P, W, D, L, GF, GA, Pts
@@ -63,8 +70,15 @@ const KSI_BESTA_KARLA_2022 = [
   const ids = games.map(g => g.id);
   const families = {};
   games.forEach(g => { const f = FAMILY(g.competition); families[f] = (families[f] || 0) + 1; });
-  check("data: 1,539 matches in data/archive-2022.json, ids unique", games.length === 1539 && new Set(ids).size === 1539 && A22.gameCount === 1539, `${games.length}`);
-  check("data: the approved scope per family (men 836, women 271, cups 114, Lengjubikar 283, Reykjavíkurmót 35)", JSON.stringify(families) === JSON.stringify(Object.fromEntries(Object.keys(families).map(k => [k, EXPECTED_FAMILIES[k]]))) && Object.keys(families).length === 5, short(families));
+  const xIds = X22.games.map(g => g.id);
+  const xFamilies = {};
+  X22.games.forEach(g => { const f = FAMILY(g.competition); xFamilies[f] = (xFamilies[f] || 0) + 1; });
+  check("data: the 1,539 imported 2022 matches = 1,352 in data/archive-2022.json + 187 excluded in data/excluded/archive-2022.json, ids unique",
+    games.length === 1352 && A22.gameCount === 1352 && X22.games.length === 187 && new Set([...ids, ...xIds]).size === 1539, `${games.length} + ${X22.games.length}`);
+  check("data: excluded = exactly 2. deild kvenna (91) and Lengjubikar C deild (96); none of them published",
+    X22.games.every(g => EXCLUDED_NAME.test(g.competition)) && !games.some(g => EXCLUDED_NAME.test(g.competition)) && JSON.stringify(xFamilies) === JSON.stringify(Object.fromEntries(Object.keys(xFamilies).map(k => [k, EXCLUDED_FAMILIES[k]]))) && Object.keys(xFamilies).length === 2, short(xFamilies));
+  check("data: the approved scope per family (men 836, women 271, cups 114, Lengjubikar 283, Reykjavíkurmót 35) = published + excluded",
+    Object.keys(EXPECTED_FAMILIES).every(k => (families[k] || 0) + (xFamilies[k] || 0) === EXPECTED_FAMILIES[k]) && Object.keys(families).length === 5, short({ families, xFamilies }));
   check("data: no Meistarakeppni or Faxaflóamót", !games.some(g => /Meistarakeppni|^FM /.test(g.competition)));
   check("data: every match KSÍ season 2022, dated 2022, played with a score",
     games.every(g => g.season === "2022" && g.date.startsWith("2022") && g.status === "PLAYED" && Number.isInteger(g.homeScore) && Number.isInteger(g.awayScore)));
@@ -77,8 +91,8 @@ const KSI_BESTA_KARLA_2022 = [
   check("data: no 2022 match id in another season or in games.json", !ids.some(id => otherIds.has(id)));
   const inCombined = ARCHIVE.games.filter(g => ids.includes(g.id));
   check("data: every 2022 match exactly once in archive.json, identical to archive-2022.json",
-    inCombined.length === 1539 && new Set(ARCHIVE.games.map(g => g.id)).size === ARCHIVE.games.length &&
-    inCombined.every(g => JSON.stringify(g) === JSON.stringify(games.find(x => x.id === g.id))));
+    inCombined.length === 1352 && new Set(ARCHIVE.games.map(g => g.id)).size === ARCHIVE.games.length &&
+    inCombined.every(g => JSON.stringify(g) === JSON.stringify(games.find(x => x.id === g.id))) && !ARCHIVE.games.some(g => xIds.includes(g.id)));
   const noReport = ids.filter(id => { const f = path.join(DATA_DIR, "match-reports", `${id}.json`); return !fs.existsSync(f) || String(JSON.parse(fs.readFileSync(f, "utf8")).id) !== String(id); });
   check("data: a match report for every 2022 match", noReport.length === 0, short(noReport.slice(0, 5)));
   const pidNames = new Map();
@@ -86,18 +100,25 @@ const KSI_BESTA_KARLA_2022 = [
   const split = [...pidNames].filter(([, n]) => n.size > 1);
   check("data: one name per KSÍ person id (2022 and 2026) – no duplicate referee identities", split.length === 0, short(split.map(([p, n]) => [p, [...n]])));
   // Logos in the 2023–2026 form (a full KSÍ file URL, which loads), or none where KSÍ has none
-  const logos = games.flatMap(g => [g.homeLogo, g.awayLogo]);
+  const logos = [...games, ...X22.games].flatMap(g => [g.homeLogo, g.awayLogo]);   // as imported: published + excluded
   const badLogo = logos.filter(l => l && !/^https:\/\/comet\.ksi\.is\/file\?id=[0-9a-f-]{36}$/.test(l));
   check("data: every team logo a KSÍ file URL like 2023–2026 (none only where KSÍ has no logo)", badLogo.length === 0 && logos.filter(Boolean).length === 2980, short({ bad: badLogo.slice(0, 3), withLogo: logos.filter(Boolean).length }));
+  // 2023–2026 import (approved 2026-12-19): only these files change; no file removed
   const touched = git("diff", "--name-only", "--diff-filter=MD", BASE, "--", "data").split("\n").filter(Boolean);
-  check("data: 2023–2027 untouched – only archive.json, referee-stats.json and standings-index.json differ from production",
-    touched.every(f => ["data/archive.json", "data/referee-stats.json", "data/standings-index.json"].includes(f)), touched.join(", "));
+  const ALLOWED = /^data\/(archive(-20(22|23|24|25|26))?\.json|referee-stats\.json|standings(-index|-20\d\d)?\.json|ksi-corrections\.json|match-reports\/(7041432|7042092|7042090|7050864)\.json)$/;
+  check("data: only the approved data files differ from production (season archives 2022–2026, archive.json, statistics, standings, corrections, the 4 refreshed 2026 reports); nothing deleted",
+    touched.every(f => ALLOWED.test(f)) && !git("diff", "--name-only", "--diff-filter=D", BASE, "--", "data").trim() && !touched.includes("data/archive-2027.json"), touched.filter(f => !ALLOWED.test(f)).join(", "));
+  const prod22 = JSON.parse(git("show", `${BASE}:data/archive-2022.json`)).games;
+  const nowById = new Map([...games, ...X22.games].map(g => [g.id, g]));
+  check("data: every production 2022 match unchanged – published or excluded, byte-identical",
+    prod22.length === 1539 && nowById.size === 1539 && prod22.every(g => JSON.stringify(nowById.get(g.id)) === JSON.stringify(g)));
   const prodArchive = JSON.parse(git("show", `${BASE}:data/archive.json`));
   const mine = new Map(ARCHIVE.games.map(g => [g.id, g]));
   check("data: every production match in archive.json byte-identical", prodArchive.games.every(g => JSON.stringify(mine.get(g.id)) === JSON.stringify(g)) && ARCHIVE.games.length === prodArchive.games.length + 1539);
   const prodStats = JSON.parse(git("show", `${BASE}:data/referee-stats.json`));
-  check("data: referee-stats.json – every other season identical, default season unchanged",
-    Object.entries(prodStats.seasons).every(([y, v]) => JSON.stringify(STATS.seasons[y]) === JSON.stringify(v)) && STATS.defaultSeason === prodStats.defaultSeason && !!STATS.seasons["2022"], STATS.defaultSeason);
+  check("data: referee-stats.json – the same seasons, default season unchanged; no Reykjavíkurmót or excluded competition in any season",
+    Object.keys(STATS.seasons).join() === Object.keys(prodStats.seasons).filter(y => STATS.seasons[y]).join() && STATS.defaultSeason === prodStats.defaultSeason && !!STATS.seasons["2022"] &&
+    Object.values(STATS.seasons).flat().every(l => !/^(Reykjavíkurmót|2\. deild kvenna)/.test(l.name)), short({ default: STATS.defaultSeason, seasons: Object.keys(STATS.seasons) }));
   const prodIndex = JSON.parse(git("show", `${BASE}:data/standings-index.json`));
   check("data: standings-index.json – 2022 added after 2023, current season unchanged",
     INDEX.current === prodIndex.current && INDEX.seasons.join() === [...prodIndex.seasons, "2022"].join(), short(INDEX));
@@ -127,8 +148,9 @@ const KSI_BESTA_KARLA_2022 = [
       return raw.map(r => ({ raw: r, clean: cleanCompetitionName(r), profile: profileCompetitionName(r), family: competitionFamilyName(r) }));
     });
     const profileNames = [...new Set(names.map(n => n.profile))].sort();
-    const EXPECTED_PROFILE = ["2. deild karla", "2. deild kvenna", "3. deild karla", "4. deild karla", "Besta deild karla", "Besta deild kvenna", "Lengjubikar karla", "Lengjubikar kvenna", "Lengjudeild karla", "Lengjudeild kvenna", "Mjólkurbikar karla", "Mjólkurbikar kvenna", "Reykjavíkurmót karla", "Reykjavíkurmót kvenna"];
-    check("names: the 48 KSÍ 2022 competitions become today's 14 profile competitions", profileNames.join("|") === EXPECTED_PROFILE.join("|") && names.length === 48, profileNames.join(", "));
+    const EXPECTED_PROFILE = ["2. deild karla", "3. deild karla", "4. deild karla", "Besta deild karla", "Besta deild kvenna", "Lengjubikar karla", "Lengjubikar kvenna", "Lengjudeild karla", "Lengjudeild kvenna", "Mjólkurbikar karla", "Mjólkurbikar kvenna", "Reykjavíkurmót karla", "Reykjavíkurmót kvenna"];
+    const excludedNames = new Set(X22.games.map(g => g.competition));
+    check("names: the 48 KSÍ 2022 competitions – 35 published (13 excluded) – become today's 13 profile competitions", profileNames.join("|") === EXPECTED_PROFILE.join("|") && names.length === 35 && excludedNames.size === 13 && names.every(n => !excludedNames.has(n.raw)), profileNames.join(", "));
     check("names: no historical spelling shown (Lengjubikarinn, RM m.fl., a group without its league)",
       names.every(n => !/Lengjubikarinn|^RM |m\.fl\./.test(n.clean + n.profile) && !/^4\. deild karla [A-E] riðill$/.test(n.clean)), short(names.filter(n => /Lengjubikarinn|RM /.test(n.clean))));
     const otherProfile = await page.evaluate(() => [...new Set(allGames.filter(g => gameSeason(g) !== "2022").map(g => profileCompetitionName(g.competition)))]);
@@ -169,7 +191,8 @@ const KSI_BESTA_KARLA_2022 = [
     const later = new Set(ARCHIVE.games.filter(g => !g.date.startsWith("2022")).flatMap(g => (g.officials || []).map(o => o.name)));
     const ref = Object.entries(refCount).filter(([n]) => later.has(n)).sort((a, b) => b[1] - a[1])[0][0];
     const seasonOf = g => (/^20\d{2}$/.test(String(g.season || "")) ? String(g.season) : g.date.slice(0, 4));
-    const mineAll = ARCHIVE.games.filter(g => (g.officials || []).some(o => o.name === ref) && (g.status === "PLAYED" || Number.isInteger(g.homeScore)));
+    // the profile counts every match except Reykjavíkurmót (tests/policy.js)
+    const mineAll = ARCHIVE.games.filter(g => countsInStatistics(g) && (g.officials || []).some(o => o.name === ref) && (g.status === "PLAYED" || Number.isInteger(g.homeScore)));
     const mine22 = mineAll.filter(g => seasonOf(g) === "2022");
     for (const viewport of [DESKTOP, MOBILE]) {
       const label = viewport === DESKTOP ? "desktop" : "phone";
@@ -219,8 +242,8 @@ const KSI_BESTA_KARLA_2022 = [
     await s.evaluate(() => { const sel = document.getElementById("statsYearSelect"); sel.value = "2022"; sel.dispatchEvent(new Event("change", { bubbles: true })); }); await sleep(1200);
     const rail = await s.evaluate(() => [...document.querySelectorAll(".stats-rail-item")].map(i => i.textContent.replace(/\s+/g, " ").trim()));
     const leagues22 = STATS.seasons["2022"].map(l => l.name);
-    check("Hverjir dæma hvar?: the 2022 competitions are today's names, each once (Lengjubikar and Reykjavíkurmót merged)",
-      new Set(leagues22).size === leagues22.length && leagues22.includes("Lengjubikar karla") && leagues22.includes("Reykjavíkurmót karla") && !leagues22.some(n => /Lengjubikarinn|RM |riðill/.test(n)) && leagues22.every(n => rail.some(r => r.includes(n))), short({ leagues22, rail }));
+    check("Hverjir dæma hvar?: the 2022 competitions are today's names, each once (Lengjubikar merged); no Reykjavíkurmót (not counted) or excluded competition",
+      new Set(leagues22).size === leagues22.length && leagues22.includes("Lengjubikar karla") && !leagues22.some(n => /^Reykjavíkurmót|^2\. deild kvenna/.test(n)) && !leagues22.some(n => /Lengjubikarinn|RM |riðill/.test(n)) && leagues22.every(n => rail.some(r => r.includes(n))) && !rail.some(r => /Reykjavíkurmót|2\. deild kvenna/.test(r)), short({ leagues22, rail }));
     const besta = STATS.seasons["2022"].find(l => l.name === "Besta deild karla");
     const bestaGames = games.filter(g => /^Besta deild karla/.test(g.competition));
     const refs = {};
@@ -244,10 +267,10 @@ const KSI_BESTA_KARLA_2022 = [
     const all22 = menu.groups.flatMap(g => g.items);
     check("Stöðutöflur 2022: Karlar / Konur only; the cups (knockout) and Úrslit / umspil stages not offered",
       menu.groups.map(g => g.label).join("|") === "Karlar|Konur" && !all22.some(k => /Mjólkurbikar|Úrslit|umspil/i.test(k)), short(menu.groups.map(g => g.label)));
-    check("Stöðutöflur 2022: every league, split and group table offered (4. deild A–E, Lengjubikar groups with the leagues, Reykjavíkurmót groups)",
+    check("Stöðutöflur 2022: every league, split and group table offered (4. deild A–E, Lengjubikar groups with the leagues, Reykjavíkurmót groups); excluded competitions (2. deild kvenna, Lengjubikar C deild) not offered",
       ["Besta deild karla", "Besta deild karla - Efri hluti", "Lengjudeild karla", "2. deild karla", "3. deild karla", "4. deild karla - A riðill", "4. deild karla - E riðill", "Lengjubikar karla - A deild riðill 1"].every(k => groupOf(k) === "Karlar") &&
-      ["Besta deild kvenna", "Lengjudeild kvenna", "2. deild kvenna", "2. deild kvenna - Efri hluti", "Lengjubikar kvenna - B deild"].every(k => groupOf(k) === "Konur") &&
-      all22.some(k => /^Reykjavíkurmót karla – A riðill$/.test(k)), short(menu.groups));
+      ["Besta deild kvenna", "Lengjudeild kvenna", "Lengjubikar kvenna - B deild"].every(k => groupOf(k) === "Konur") &&
+      all22.some(k => /^Reykjavíkurmót karla – A riðill$/.test(k)) && !all22.some(k => /^2\. deild kvenna|C deild/.test(k)), short(menu.groups));
     await st.evaluate(() => { const sel = document.querySelector("[data-st-competition-select]"); sel.value = "Besta deild karla"; sel.dispatchEvent(new Event("change", { bubbles: true })); }); await sleep(900);
     const table = await st.evaluate(() => [...document.querySelectorAll(".st-row")].map(r => ({ team: r.querySelector(".st-team-name").textContent.trim(), pts: Number(r.querySelector(".st-points").textContent) })));
     const official = KSI_BESTA_KARLA_2022.map(r => ({ team: r[0], pts: r[7] }));
@@ -263,7 +286,9 @@ const KSI_BESTA_KARLA_2022 = [
     const reportOf = id => JSON.parse(fs.readFileSync(path.join(DATA_DIR, "match-reports", `${id}.json`), "utf8"));
     const REQUIRED = ["id", "matchId", "season", "date", "competition", "match", "referee", "action", "status", "events", "evidence", "reasoning", "effect", "displayNote", "checked"];
     const incomplete = CORRECTIONS.filter(c => REQUIRED.some(k => c[k] === undefined || c[k] === "" || (Array.isArray(c[k]) && !c[k].length)) || !/^\d{4}-\d{2}-\d{2}$/.test(c.checked));
-    check("corrections: each entry documented (evidence, reasoning, effect, event ids, status, date checked)", CORRECTIONS.length === 2 && incomplete.length === 0 && CORRECTIONS.every(c => c.status === "inferred"), short(incomplete.map(c => c.id)));
+    // 2022 (3.4): two inferred corrections; 2023–2025 import: shoot-outs confirmed by KSÍ's match page
+    check("corrections: each entry documented (evidence, reasoning, effect, event ids, status, date checked)",
+      CORRECTIONS.length >= 2 && incomplete.length === 0 && CORRECTIONS.filter(c => c.season === "2022").every(c => c.status === "inferred") && CORRECTIONS.every(c => ["inferred", "confirmed"].includes(c.status)), short(incomplete.map(c => c.id)));
     const shoot = reportOf(689436), dup = reportOf(762832);
     const kicks = shoot.events.filter(e => [5576421, 5576418, 5576422, 5576424].includes(e.eventId));
     const red = dup.events.find(e => e.eventId === 6135324);
@@ -271,17 +296,22 @@ const KSI_BESTA_KARLA_2022 = [
       kicks.length === 4 && kicks.every(e => e.eventType.fcdName === "PENALTY" && e.matchPhase.fcdName === "SECOND_HALF") && red?.eventType.fcdName === "RED" &&
       git("status", "--porcelain", "--", "data/match-reports/689436.json", "data/match-reports/762832.json").split("\n").every(l => !l || l.startsWith("??")));
     const pyCheck = execFileSync(py, ["-B", "ksi_corrections.py", "check"], { cwd: REPO_ROOT, encoding: "utf8", env: { ...process.env, PYTHONIOENCODING: "utf-8" } });
-    check("corrections: Python verifies every correction against the KSÍ reports", /^2 corrections verified/.test(pyCheck.trim()), pyCheck.trim());
+    check("corrections: Python verifies every correction against the KSÍ reports", new RegExp(`^${CORRECTIONS.length} corrections verified`).test(pyCheck.trim()), pyCheck.trim());
     const statRow = (league, name) => STATS.seasons["2022"].find(l => l.name === league)?.referees.find(r => r.name === name);
     const lbW = STATS.seasons["2022"].find(l => l.name === "Lengjubikar kvenna");
     const twana = statRow("Lengjubikar kvenna", "Twana Khalid Ahmed"), samir = statRow("Lengjubikar karla", "Samir Mesetovic");
-    check("corrections: Hverjir dæma hvar? – Twana Khalid Ahmed, Lengjubikar kvenna 2022: 0 penalties (shoot-out not counted); league average 0.19",
-      twana?.penalty === 0 && twana?.averages.penalty === 0 && lbW?.leagueAverages.penalty === 0.19, short({ twana, avg: lbW?.leagueAverages }));
-    check("corrections: Hverjir dæma hvar? – Samir Mesetovic, Lengjubikar karla 2022: 4 red cards (second yellow kept, duplicate red not counted)", samir?.red === 4 && samir?.averages.red === 1.33, short(samir));
+    // Both 2022 corrected matches are in Lengjubikar C deild, now excluded: kept with their
+    // reports and corrections, and counted nowhere (the corrections keep verifying above)
+    const lbRefs = (re, name) => games.filter(g => re.test(g.competition) && g.status === "PLAYED" && g.officials.some(o => o.name === name && o.role === "Dómari")).length;
+    check("corrections: the two corrected 2022 matches (ÍA – Sindri, RB – Árbær) are in excluded competitions – kept in data/excluded, not in the published archive",
+      [689436, 762832].every(id => xIds.includes(id) && !ids.includes(id) && !ARCHIVE.games.some(g => g.id === id)));
+    check("corrections: Hverjir dæma hvar? Lengjubikar 2022 – Twana Khalid Ahmed and Samir Mesetovic counted only in published matches (independent recount)",
+      (twana?.appearances || 0) === lbRefs(/^Lengjubikarinn - .*kvenna/, "Twana Khalid Ahmed") && (samir?.appearances || 0) === lbRefs(/^Lengjubikarinn - .*karla/, "Samir Mesetovic"), short({ twana, samir }));
     // Profiles: Víti / Rauð spjöld / Seinna gula equal a recount with the corrections
-    const recount = name => {
+    const seasonGames = season => ARCHIVE.games.filter(g => countsInStatistics(g) && (/^20\d{2}$/.test(String(g.season || "")) ? String(g.season) : g.date.slice(0, 4)) === season);
+    const recount = (name, season) => {
       const c = { "Víti": 0, "Rauð spjöld": 0, "Seinna gula": 0, raw: 0 };
-      for (const g of games.filter(g => g.officials.some(o => o.name === name && o.role === "Dómari"))) {
+      for (const g of seasonGames(season).filter(g => g.officials.some(o => o.name === name && /^(Dómari|Referee)$/.test(o.role)))) {
         const rep = reportOf(g.id);
         for (const e of statisticalEvents(rep)) {
           const t = e.eventType.fcdName;
@@ -293,15 +323,17 @@ const KSI_BESTA_KARLA_2022 = [
       }
       return c;
     };
-    for (const name of ["Twana Khalid Ahmed", "Samir Mesetovic"]) {
-      const want = recount(name);
+    // The two 2022 corrections are in Lengjubikar C deild, excluded since 2026-12-19, so they no
+    // longer change a profile (0 removed); the 2023 and 2025 shoot-out corrections do
+    const CASES = [["Twana Khalid Ahmed", "2022", 0], ["Samir Mesetovic", "2022", 0], ["Einar Ingi Jóhannsson", "2023", 3], ["Tomasz Piotr Zietal", "2025", 8]];
+    for (const [name, season, removed] of CASES) {
+      const want = recount(name, season);
       const p = await open("index.html#" + new URLSearchParams({ profill: name }));
       await p.waitForFunction(n => document.querySelector(".rp-hero h1")?.textContent.trim() === n, { timeout: 60000 }, name);
-      await p.evaluate(() => document.querySelector('.rp-season[data-profile-season="2022"]').click());
-      await p.waitForFunction(() => document.querySelector('.rp-season.is-active[data-profile-season="2022"]') && !document.querySelector(".rp-card.is-loading"), { timeout: 60000 }); await sleep(600);
+      await p.evaluate(s => document.querySelector(`.rp-season[data-profile-season="${s}"]`).click(), season);
+      await p.waitForFunction(s => document.querySelector(`.rp-season.is-active[data-profile-season="${s}"]`) && !document.querySelector(".rp-card.is-loading"), { timeout: 60000 }, season); await sleep(600);
       const got = await p.evaluate(() => Object.fromEntries([...document.querySelectorAll(".rp-event")].map(e => [e.querySelector(".rp-event-label")?.textContent.trim(), Number(e.querySelector(".rp-event-value")?.textContent.trim())])));
-      const removed = name === "Twana Khalid Ahmed" ? 4 : 1;
-      check(`corrections: profile ${name} 2022 – Víti, Rauð spjöld, Seinna gula equal a recount with the corrections (${removed} KSÍ event${removed > 1 ? "s" : ""} not counted)`,
+      check(`corrections: profile ${name} ${season} – Víti, Rauð spjöld, Seinna gula equal a recount with the corrections (${removed} KSÍ event${removed > 1 ? "s" : ""} not counted)`,
         ["Víti", "Rauð spjöld", "Seinna gula"].every(k => got[k] === want[k]) && want.raw - (want["Víti"] + want["Rauð spjöld"] + want["Seinna gula"]) === removed, short({ got, want }));
       await p.close();
     }

@@ -77,7 +77,8 @@ function overallRoleRanking(year, roleKey) {
   const names = OVERALL_ROLE_NAMES[roleKey] || [];
   const people = new Map();
   (overallArchiveGames || [])
-    .filter(game => gameSeason(game) === String(year) && game.status === "PLAYED")
+    // Reykjavíkurmót is not counted (js/competitions.js countsInStatistics)
+    .filter(game => gameSeason(game) === String(year) && game.status === "PLAYED" && countsInStatistics(game))
     .forEach(game => {
       const seen = new Set();
       (game.officials || []).forEach(official => {
@@ -103,7 +104,7 @@ function overallRoleRanking(year, roleKey) {
 function overallTopTwenty(year) {
   const people = new Map();
   const games = (overallArchiveGames || []).filter(game =>
-    gameSeason(game) === String(year) && game.status === "PLAYED"
+    gameSeason(game) === String(year) && game.status === "PLAYED" && countsInStatistics(game)
   );
 
   games.forEach(game => {

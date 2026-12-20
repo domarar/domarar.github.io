@@ -42,7 +42,10 @@ const measure = page => page.evaluate(() => {
     header: box(".site-header-inner"), footer: box(".site-footer"),
     footerGone: !document.querySelector(".site-footer, body > footer") && !/Upplýsingar byggja á gögnum sem birt eru af KSÍ/.test([...document.body.children].filter(e => !e.matches(".about-overlay, script")).map(e => e.innerText || "").join(" ")),
     aboutKsi: /Upplýsingar um leiki og dómgæslu byggja á gögnum sem birt eru af KSÍ/.test(document.querySelector(".about-content")?.textContent || ""),
-    pageEnd: Math.round(document.documentElement.scrollHeight - Math.max(...[".app", "#sidebar", "#sidebar-left"].map(s => document.querySelector(s)).filter(Boolean).map(e => e.getBoundingClientRect().bottom + scrollY))),
+    // space below the lowest column, at sub-pixel precision: scrollHeight is
+    // rounded up to a whole pixel while the columns end on fractions that
+    // depend on the text; a page shorter than the window counts to the window
+    pageEnd: Math.round(Math.max(document.documentElement.getBoundingClientRect().height, innerHeight) - Math.max(...[".app", "#sidebar", "#sidebar-left"].map(s => document.querySelector(s)).filter(Boolean).map(e => e.getBoundingClientRect().bottom + scrollY))),
     card: card ? Math.round(card.getBoundingClientRect().width) : 0,
     time: card ? parseFloat(getComputedStyle(card.querySelector(".fixture-time")).fontSize) : 0,
     hScroll: document.documentElement.scrollWidth - innerWidth,
