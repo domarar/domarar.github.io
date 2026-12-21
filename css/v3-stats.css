@@ -154,13 +154,13 @@ body.v3 .stats-rail-title {
 }
 
 /* Karlar / Konur / Bikarkeppnir: clear groups. Brighter, slightly larger
-   headings, more room and a faint divider between groups, and the
-   competitions indented under their heading. Desktop only (the rail is
-   hidden below 1100px). */
+   headings, more room between groups (3.6: space only, the faint divider
+   line is gone), and the competitions indented under their heading.
+   Desktop only (the rail is hidden below 1100px). */
 body.v3 .stats-rail-group {
-    margin-top: 18px;
-    padding-top: 16px;
-    border-top: 1px solid rgb(var(--v3-ink) / 0.06);
+    margin-top: 22px;
+    padding-top: 12px;
+    border-top: 0;
 }
 
 body.v3 .stats-rail-group-title {
@@ -559,10 +559,11 @@ body.v3 .stats-compare {
     font-variant-numeric: tabular-nums;
 }
 
+/* 3.6: rows apart by space, no hairlines */
 body.v3 .stats-compare th,
 body.v3 .stats-compare td {
     padding: 9px 0;
-    border-bottom: 1px solid rgb(var(--v3-ink) / 0.06);
+    border-bottom: 0;
     text-align: right;
     vertical-align: middle;
 }
@@ -763,8 +764,9 @@ body.v3 .stats-empty {
         right: max(12px, env(safe-area-inset-right));
         bottom: max(10px, env(safe-area-inset-bottom));
         z-index: 60;
-        display: grid;
-        grid-template-columns: repeat(4, 1fr);
+        /* 3.6: widths follow the labels ("Aðstoðardómarar" in full),
+           still filling the bar */
+        display: flex;
         margin: 0;
         padding: 5px;
         border: 1px solid transparent; /* no outline (3.3); same geometry */
@@ -777,9 +779,10 @@ body.v3 .stats-empty {
 
     body.v3 .stats-role-tabs button,
     body.v3 .stats-role-tabs button + button {
+        flex: 1 1 auto;
         min-width: 0;
         min-height: 48px;
-        padding: 0 4px;
+        padding: 0 8px;
         border-radius: 17px;
         font-size: 13.5px;
         white-space: nowrap;
@@ -893,7 +896,7 @@ body.v3 .stats-empty {
 
     body.v3 .stats-role-tabs button,
     body.v3 .stats-role-tabs button + button {
-        padding: 0;
+        padding: 0 5px;
         font-size: 12.5px;
     }
 
@@ -932,21 +935,8 @@ body.v3 .stats-empty {
 /* Leikjasaga: css/v3-history.css (shared with Dómaraprófíll) */
 
 
-/* 3.3: the competition heading names the role in full on larger
-   screens ("Aðstoðardómarar") and keeps "AD" on phones */
-body.v3 .stats-role-short {
-    display: none;
-}
-
-@media (max-width: 767px) {
-    body.v3 .stats-role-long {
-        display: none;
-    }
-
-    body.v3 .stats-role-short {
-        display: inline;
-    }
-}
+/* 3.6: "Aðstoðardómarar" is shown in full on every screen (the 3.3
+   long / short label pair is gone) */
 
 /* 3.3: the older stats page variable follows the site's accent */
 body.v3 {

@@ -30,38 +30,25 @@ const genderDropdownOptions =
 // (iOS zooms into smaller inputs).
 // =====================================
 
-const SEARCH_PLACEHOLDERS = [
-    "Leita að dómara, liði, keppni eða eftirlitsmanni…",
-    "Dómari, lið, keppni eða eftirlitsmaður…",
-    "Dómari, lið, keppni, eftirlitsmaður…",
-    "Dómari, lið eða eftirlitsmaður…",
-    "Dómari, lið, eftirlitsmaður…",
-    "Dómari, lið, keppni…",
-    "Dómari, lið…",
-    "Leita…"
-];
-
+// The wordings and the fitting: js/site-search.js (3.6, shared with the
+// header search of Hverjir dæma hvar?)
 function fitSearchPlaceholder() {
-    if (!searchInput) return;
-
-    const style = getComputedStyle(searchInput, "::placeholder");
-    const field = getComputedStyle(searchInput);
-    const room = searchInput.clientWidth -
-        parseFloat(field.paddingLeft) - parseFloat(field.paddingRight) - 2;
-
-    if (!(room > 0)) return;
-
-    const context = (fitSearchPlaceholder.canvas ||= document.createElement("canvas")).getContext("2d");
-    context.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
-
-    const text = SEARCH_PLACEHOLDERS.find(item => context.measureText(item).width <= room) ||
-        SEARCH_PLACEHOLDERS[SEARCH_PLACEHOLDERS.length - 1];
-
-    if (searchInput.placeholder !== text) searchInput.placeholder = text;
+    SiteSearch.fitPlaceholder(searchInput);
 }
 
 fitSearchPlaceholder();
 window.addEventListener("resize", fitSearchPlaceholder);
+// 3.6: on desktop the search stays in the header above Stöðutöflur;
+// starting a search closes the table so the results are not hidden
+searchInput?.addEventListener("focus", () => {
+    if (document.body.classList.contains("search-in-header") &&
+        document.body.classList.contains("standings-open") &&
+        typeof closeStandings === "function") {
+        // the table hands focus back to the search, not to its opener
+        if (typeof standingsState !== "undefined") standingsState.returnFocus = searchInput;
+        closeStandings();
+    }
+});
 document.fonts?.ready.then(fitSearchPlaceholder);
 
 // =====================================
@@ -77,131 +64,10 @@ let selectedGender = "all";
 
 
 
+// Suggestions: js/site-search.js (the same rules, shared with Hverjir
+// dæma hvar? in 3.6) – { label, term } items
 function getRefereeSuggestions(value) {
-    const searchText = value
-        .toLowerCase()
-        .trim();
-
-    if (searchText.length < 1) {
-        return [];
-    }
-
-    const refereeNames = new Set();
-    const teams = new Set();
-    const competitions = new Set();
-
-    allGames.forEach(game => {
-
-        // REFEREES
-        (game.officials || []).forEach(official => {
-            const fullName = (official.name || "").trim();
-
-            if (!fullName) {
-                return;
-            }
-
-            const normalizedFullName = fullName.toLowerCase();
-
-            const firstName = normalizedFullName
-                .split(/\s+/)[0];
-
-            const hasMultipleWords =
-                searchText.includes(" ");
-
-            const matches = hasMultipleWords
-                ? normalizedFullName.startsWith(searchText)
-                : firstName.startsWith(searchText);
-
-            if (matches) {
-                refereeNames.add(fullName);
-            }
-        });
-
-
-        // TEAMS
-        const home = (game.home || "").trim();
-        const away = (game.away || "").trim();
-
-        [home, away].forEach(team => {
-            if (!team) {
-                return;
-            }
-
-            const normalizedTeam = team.toLowerCase();
-
-            if (normalizedTeam.startsWith(searchText)) {
-                teams.add(team);
-            }
-        });
-
-
-        // COMPETITIONS
-        const competition = (game.competition || "").trim();
-
-        if (competition) {
-            const normalizedCompetition =
-                competition.toLowerCase();
-
-            if (normalizedCompetition.includes(searchText)) {
-    competitions.add(competition);
-}
-        }
-    });
-
-
-    const refereeResults = Array.from(refereeNames)
-        .sort((a, b) => a.localeCompare(b, "is"));
-
-    const teamResults = Array.from(teams)
-        .sort((a, b) => a.localeCompare(b, "is"));
-
-    const competitionResults = Array.from(competitions)
-    .sort((a, b) => {
-        const yearA = a.match(/\b20\d{2}\b/);
-        const yearB = b.match(/\b20\d{2}\b/);
-
-        const numericYearA = yearA ? Number(yearA[0]) : 9999;
-        const numericYearB = yearB ? Number(yearB[0]) : 9999;
-
-        // Current/no-year competition first,
-        // then newest seasons first
-        if (numericYearA !== numericYearB) {
-            return numericYearB - numericYearA;
-        }
-
-        return a.localeCompare(b, "is");
-    });
-
-
-    // Keep very short searches mainly referee-focused
-    if (searchText.length === 1) {
-        return refereeResults.slice(0, 5);
-    }
-
-
-    const exactTeams = teamResults.filter(
-    team => team.toLowerCase() === searchText
-);
-
-const exactCompetitions = competitionResults.filter(
-    competition => competition.toLowerCase() === searchText
-);
-
-const otherTeams = teamResults.filter(
-    team => team.toLowerCase() !== searchText
-);
-
-const otherCompetitions = competitionResults.filter(
-    competition => competition.toLowerCase() !== searchText
-);
-
-return [
-    ...exactTeams,
-    ...exactCompetitions,
-    ...refereeResults,
-    ...otherTeams,
-    ...otherCompetitions
-].slice(0, 8);
+    return SiteSearch.suggestions(value, allGames);
 }
 
 function isSmartSearchQuestion(value) {
@@ -504,13 +370,13 @@ function createTeamLogo(logoUrl, teamName) {
     return `
       <img
         src="${logoUrl}"
-        alt="${teamName} merki"
+        alt="${escapeHtml(teamDisplayName(teamName))} merki"
         loading="lazy"
       >
     `;
   }
 
-  return getTeamInitial(teamName);
+  return getTeamInitial(teamDisplayName(teamName));
 }
 
 
@@ -794,7 +660,7 @@ async function updateGameCardResultsFromReports() {
 // Lets long club names break after "/" (e.g. "Kormákur/Hvöt")
 // without changing the text itself.
 function formatTeamName(name = "") {
-  return escapeHtml(name).replace(/\//g, "/<wbr>");
+  return escapeHtml(teamDisplayName(name)).replace(/\//g, "/<wbr>");
 }
 
 function createGameCard(game) {
@@ -814,7 +680,7 @@ const centerText = hasScore
         <button
             class="vs-button vs-compare-button"
             type="button"
-            aria-label="Samanburður: ${escapeHtml(game.home)} gegn ${escapeHtml(game.away)}"
+            aria-label="Samanburður: ${escapeHtml(teamDisplayName(game.home))} gegn ${escapeHtml(teamDisplayName(game.away))}"
             data-home="${game.home}"
             data-away="${game.away}"
             data-home-logo="${game.homeLogo || ""}"
@@ -886,7 +752,7 @@ const officials = game.officials || [];
             <div class="team-logo">
               ${createTeamLogo(game.homeLogo, game.home)}
             </div>
-            <div class="team-name" title="${escapeHtml(game.home)}">${formatTeamName(game.home)}</div>
+            <div class="team-name" title="${escapeHtml(teamDisplayName(game.home))}">${formatTeamName(game.home)}</div>
           </div>
 
           <div class="versus ${hasScore ? "score" : "is-upcoming"} ${game.status === "PLAYED" ? "has-report" : ""}">
@@ -907,7 +773,7 @@ const officials = game.officials || [];
             <div class="team-logo">
               ${createTeamLogo(game.awayLogo, game.away)}
             </div>
-            <div class="team-name" title="${escapeHtml(game.away)}">${formatTeamName(game.away)}</div>
+            <div class="team-name" title="${escapeHtml(teamDisplayName(game.away))}">${formatTeamName(game.away)}</div>
           </div>
 
         </div>
@@ -1073,7 +939,7 @@ if (isDayView || isSearchView) {
                 Engar niðurstöður fundust.
             </p>
         `)
-        : createDayHeader(selectedDate, 0) +
+        : createDayHeader(selectedDate) +
           createEmptyDayState(selectedDateKey);
 
     return;
@@ -1142,7 +1008,7 @@ const profileSection = matchedProfile
         </span>
 
         <span class="referee-profile-button-subtitle">
-            Leikir og tölfræði
+            Skoða dómaraprófíl
         </span>
     </span>
     <span class="referee-profile-button-chevron" aria-hidden="true"></span>
@@ -1314,7 +1180,7 @@ const sortedCompetitionEntries = Object.entries(
     );
 });
   gamesContainer.innerHTML =
-    createDayHeader(selectedDate, gamesForDay.length) +
+    createDayHeader(selectedDate) +
     sortedCompetitionEntries
     .map(
       ([competition, games]) => `
@@ -1386,11 +1252,11 @@ function formatIcelandicDateLong(dateString) {
     return weekday ? `${weekday}${short.slice(space)}` : short;
 }
 
-// Desktop: "Í dag  lau. 12. des. ……… 23 leikir" on one line.
-// Phones: two centred lines – the day label, then "Laugardagur 12. des. ·
-// 23 leikir" (.day-subline). Each layout hides the other's parts, so
-// screen readers hear the date and count once.
-function createDayHeader(selectedDate, count) {
+// Desktop: "Í dag  lau. 12. des." on one line.
+// Phones: two centred lines – the day label, then "Laugardagur 12. des."
+// (.day-subline). Each layout hides the other's parts, so screen readers
+// hear the date once. 3.6: no match count in the day heading.
+function createDayHeader(selectedDate) {
     const iso = selectedDate.toISOString();
 
     return `
@@ -1399,8 +1265,7 @@ function createDayHeader(selectedDate, count) {
                 <span class="day-title-label">${getSelectedDayLabel()}</span>
                 <span class="day-title-date">${formatIcelandicDate(iso)}</span>
             </h2>
-            <span class="day-count">${formatGameCount(count)}</span>
-            <p class="day-subline">${formatIcelandicDateLong(iso)} · ${formatGameCount(count)}</p>
+            <p class="day-subline">${formatIcelandicDateLong(iso)}</p>
             ${createDayFilter()}
         </div>
     `;
@@ -2543,17 +2408,7 @@ searchInput.addEventListener("input", () => {
         } else {
 
             searchSuggestions.innerHTML =
-                suggestions
-                    .map(name => `
-                        <button
-                            type="button"
-                            class="search-suggestion"
-                            data-name="${name}"
-                        >
-                            ${name}
-                        </button>
-                    `)
-                    .join("");
+                SiteSearch.suggestionsHtml(suggestions);
 
 
             searchSuggestions.hidden =

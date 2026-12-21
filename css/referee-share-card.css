@@ -258,12 +258,15 @@
     border-radius: 2px;
 }
 
-.yellow-card {
+/* The share image's own card icons only (3.6: these rules were global
+   and turned every card on Leikir, profiles and Leikskýrsla pure
+   #ffff00 / #ff0000; the site's palette is in css/style.css) */
+.share-card-icon.yellow-card {
     background-color: #ffff00 !important;
     box-shadow: 0 0 8px rgba(255, 255, 0, 0.55);
 }
 
-.red-card {
+.share-card-icon.red-card {
     background-color: #ff0000 !important;
     box-shadow: 0 0 8px rgba(255, 0, 0, 0.45);
 }

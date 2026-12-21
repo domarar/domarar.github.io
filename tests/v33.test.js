@@ -204,8 +204,13 @@ const isGreen = s => { const [r, g, b] = rgb(s); return g > 150 && g - r > 60 &&
         });
         check(`accent (${scheme}, ${label}): the selected season and Leikir alls in solid KSÍ blue with white text (≥ 4.5:1), the leading bar blue`,
           isBlue(r.pill[0]) && r.pill[1] === "rgb(255, 255, 255)" && contrast(r.pill[0], r.pill[1]) >= 4.5 && isBlue(r.total[0]) && r.total[1] === "rgb(255, 255, 255)" && contrast(r.total[0], r.total[2]) >= 4.5 && isBlue(r.bar), short(r.pill.concat(r.total, [r.bar])));
-        check(`accent (${scheme}, ${label}): no green left in the profile; yellow and red cards keep their colours`,
-          r.greens === 0 && !isGreen(r.bar) && /yellow|255, 2[0-9]{2}, 0|255, 255, 0/.test(r.yellow || "") && /255, 0, 0|2[0-9]{2}, [0-9]{1,2}, [0-9]{1,2}\)/.test(r.red || ""), short({ greens: r.greens, yellow: r.yellow, red: r.red }));
+        // 3.6: the cards use the site's softer yellow / red (#f6c945 / #e74c4c,
+        // no longer the share card's pure #ff0 / #f00) – still clearly yellow and red
+        const chan = c => (String(c || "").match(/\d+/g) || []).slice(0, 3).map(Number);
+        const isYellow = c => { const [r, g, b] = chan(c); return r >= 220 && g >= 180 && b <= 120 && r - b >= 120; };
+        const isRed = c => { const [r, g, b] = chan(c); return r >= 200 && g <= 110 && b <= 110 && r - g >= 100; };
+        check(`accent (${scheme}, ${label}): no green left in the profile; yellow and red cards keep clearly yellow and red colours`,
+          r.greens === 0 && !isGreen(r.bar) && isYellow(r.yellow) && isRed(r.red), short({ greens: r.greens, yellow: r.yellow, red: r.red }));
         const low = r.text.filter(([, fg, bg]) => contrast(fg, bg) < 4.5);
         check(`contrast (${scheme}, ${label}): every label, name and value readable (≥ 4.5:1, ${r.text.length} texts)`, r.text.length > 30 && low.length === 0, short(low));
         await page.closeAll();

@@ -157,14 +157,14 @@ const snapshot = page => page.evaluate(() => {
   s = await snapshot(d);
   const allTabs = () => d.$eval("#statsRoleTabs", e => ({ hidden: e.hidden || getComputedStyle(e).display === "none", labels: [...e.querySelectorAll("button")].map(b => b.textContent.trim()).join("|") }));
   let tabs = await allTabs();
-  check("desktop: Allar keppnir opens on TOPP 20, no figures, role selector shown", /TOPP 20/.test(s.title) && s.cards.length === 0 && s.activeRole === "topTen" && s.accentRole && !tabs.hidden && tabs.labels === "Dómari|AD|Fjórði|TOPP 20", short({ title: s.title, role: s.activeRole, tabs }));
+  check("desktop: Allar keppnir opens on TOPP 20, no figures, role selector shown", /TOPP 20/.test(s.title) && s.cards.length === 0 && s.activeRole === "topTen" && s.accentRole && !tabs.hidden && tabs.labels === "Dómari|Aðstoðardómarar|Fjórði|TOPP 20", short({ title: s.title, role: s.activeRole, tabs }));
   await d.click('#statsRoleTabs [data-role="referees"]'); await sleep(300);
   s = await snapshot(d);
   check("desktop: Allar keppnir – Dómari ranking", s.activeRole === "referees" && /Allar keppnir · Dómari · 2026$/.test(s.title) && s.cards.length === 0, s.title);
   await d.evaluate(() => document.querySelector('[data-v3-league="Besta deild karla"]').click()); await sleep(300);
   s = await snapshot(d);
   tabs = await allTabs();
-  check("desktop: leaving Allar keppnir restores the previous role", s.activeRole === "assistants" && tabs.labels === "Dómari|AD|Fjórði|TOPP 10", s.activeRole);
+  check("desktop: leaving Allar keppnir restores the previous role", s.activeRole === "assistants" && tabs.labels === "Dómari|Aðstoðardómarar|Fjórði|TOPP 10", s.activeRole);
   await d.evaluate(() => document.querySelector('[data-v3-league="__all_competitions__"]').click()); await sleep(300);
   s = await snapshot(d);
   check("desktop: entering Allar keppnir again selects TOPP 20", s.activeRole === "topTen" && /TOPP 20/.test(s.title), s.title);
@@ -261,7 +261,7 @@ const snapshot = page => page.evaluate(() => {
     check(`mobile ${width}px: large heading hidden on screen, kept in the page`, await m.$eval(".stats-heading h2", e => e.textContent.trim() === "Hverjir dæma hvar?" && e.getBoundingClientRect().width <= 1));
     check(`mobile ${width}px: four figures in a 2 × 2 grid`, info.rows === 2 && info.cols === 2 && info.sameSize, short(info));
     check(`mobile ${width}px: role selector is a fixed floating bottom bar`, info.position === "fixed" && info.gapBottom === 10 && info.sides[0] === side && info.sides[1] === side && info.radius === "22px" && info.oneRow, short(info));
-    check(`mobile ${width}px: bar holds Dómari, AD, Fjórði, TOPP 10`, info.labels.join("|") === "Dómari|AD|Fjórði|TOPP 10", info.labels.join(" | "));
+    check(`mobile ${width}px: bar holds Dómari, Aðstoðardómarar, Fjórði, TOPP 10`, info.labels.join("|") === "Dómari|Aðstoðardómarar|Fjórði|TOPP 10", info.labels.join(" | "));
     check(`mobile ${width}px: no horizontal scrolling`, info.overflow <= 0, `${info.overflow}px`);
 
     // same design as the homepage day selector
@@ -296,7 +296,7 @@ const snapshot = page => page.evaluate(() => {
     check(`mobile ${width}px: the bar stays for Allar keppnir, TOPP 20 selected`, !allBar.hidden && allBar.display !== "none" && allBar.pos === "fixed" && allBar.vis === "visible" && allBar.bottom >= 0 && allBar.active === "TOPP 20", short(allBar));
     await m.tap('#statsRoleTabs [data-role="assistants"]'); await sleep(300);
     s = await snapshot(m);
-    check(`mobile ${width}px: Allar keppnir – AD from the bar`, s.activeRole === "assistants" && /Allar keppnir · AD · 2026$/.test(s.title), s.title);
+    check(`mobile ${width}px: Allar keppnir – Aðstoðardómarar from the bar`, s.activeRole === "assistants" && /Allar keppnir · Aðstoðardómarar · 2026$/.test(s.title), s.title);
     await choose(m, "statsLeagueSelect", "Besta deild karla");
     check(`mobile ${width}px: bar returns with the previous role`, (await snapshot(m)).activeRole === "fourthOfficials");
 

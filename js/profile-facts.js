@@ -17,7 +17,14 @@
 //                                  teams apart
 //   Spjaldamesti leikurinn       – matches with a report:
 //                                  YELLOW + SECOND_YELLOW + RED + EXPULSION,
-//                                  team officials included
+//                                  team officials included. 3.6: each match
+//                                  shows the person's role in it; a second
+//                                  record, Spjaldamesti leikurinn sem
+//                                  dómari, counts main-referee matches only
+//                                  and is shown only when it is lower than
+//                                  the overall record (never a duplicate).
+//                                  Tied matches: main referee first, then
+//                                  newest first
 //   Flest mörk í dæmdum leik     – matches with a report: the official
 //                                  result (shoot-outs are not part of it);
 //                                  awarded results left out
@@ -64,6 +71,7 @@ const ProfileFacts = (() => {
         }[char]));
 
     const roleKey = role => String(role || "").replace(/\s+/g, " ").trim().toLowerCase();
+    const CENTRE_ROLES = new Set(["dómari", "referee"]);
     const clean = text => String(text || "").replace(/\s+/g, " ").trim();
 
     const isPlayed = game =>
@@ -131,13 +139,17 @@ const ProfileFacts = (() => {
         map.set(key, entry);
     }
 
-    function recordFact(candidates) {
+    // Tied matches: newest first; with { centreFirst } (Spjaldamesti
+    // leikurinn, 3.6) matches as main referee come before the others, each
+    // group newest first – the lead match is then a centre-referee match
+    // whenever one shares the record
+    function recordFact(candidates, { centreFirst = false } = {}) {
         if (candidates.length < MIN_RECORD_MATCHES) return null;
         const best = Math.max(...candidates.map(item => item.value));
         if (best <= 0) return null;
         const matches = candidates
             .filter(item => item.value === best)
-            .sort((a, b) => dateMs(b.game) - dateMs(a.game));
+            .sort((a, b) => (centreFirst ? Number(Boolean(b.centre)) - Number(Boolean(a.centre)) : 0) || dateMs(b.game) - dateMs(a.game));
         return { value: best, matches };
     }
 
@@ -177,6 +189,7 @@ const ProfileFacts = (() => {
             const mine = officials.filter(official => official.name === personName);
             const onField = mine.some(official => ON_FIELD_ROLES.has(roleKey(official.role)));
             if (!onField) return;
+            const centre = mine.some(official => CENTRE_ROLES.has(roleKey(official.role)));
 
             const names = new Set(
                 officials
@@ -196,7 +209,7 @@ const ProfileFacts = (() => {
 
             const report = reportsById.get(id);
             if (!report) return;
-            cardRecords.push({ game, value: cardTotal(report) });
+            cardRecords.push({ game, value: cardTotal(report), centre });
             const goals = goalTotal(report);
             if (goals) goalRecords.push({ game, value: goals.total, score: goals });
         });
@@ -212,7 +225,10 @@ const ProfileFacts = (() => {
             colleague: listFact(colleagues),
             venue: listFact(venues),
             team: teamFact,
-            cards: recordFact(cardRecords),
+            cards: recordFact(cardRecords, { centreFirst: true }),
+            // Main-referee matches only (null when never main referee or
+            // too few such matches with a report)
+            cardsCentre: recordFact(cardRecords.filter(item => item.centre)),
             goals: recordFact(goalRecords)
         };
     }
@@ -260,29 +276,31 @@ const ProfileFacts = (() => {
             </div>`;
     }
 
-    function matchButton(item, kind, value) {
+    function matchButton(item, kind, value, roleOf) {
         const game = item.game;
+        const role = roleOf ? clean(roleOf(game)) : "";
         const middle = kind === "goals" ? `${item.score.home}–${item.score.away}` : "–";
-        const text = `${logo(game.homeLogo)}${esc(game.home)} ${middle} ${esc(game.away)}${logo(game.awayLogo)}`;
+        const text = `${logo(game.homeLogo)}${esc(teamDisplayName(game.home))} ${middle} ${esc(teamDisplayName(game.away))}${logo(game.awayLogo)}`;
         const fallback = {
             home: game.home, away: game.away, homeLogo: game.homeLogo, awayLogo: game.awayLogo,
             score: game.homeScore != null && game.awayScore != null ? `${game.homeScore} - ${game.awayScore}` : ""
         };
-        return { text, attrs: `data-fact-report="${esc(game.id)}" data-fact-fallback="${esc(JSON.stringify(fallback))}" aria-label="Leikskýrsla: ${esc(game.home)} – ${esc(game.away)}, ${esc(formatDate(game))}"`, date: formatDate(game), value };
+        const roleHtml = role ? `<span class="rp-fact-role">${esc(role)}</span>` : "";
+        return { text, attrs: `data-fact-report="${esc(game.id)}" data-fact-fallback="${esc(JSON.stringify(fallback))}" aria-label="Leikskýrsla: ${esc(teamDisplayName(game.home))} – ${esc(teamDisplayName(game.away))}, ${esc(formatDate(game))}${role ? `, ${esc(role)}` : ""}"`, date: formatDate(game), role: roleHtml, value };
     }
 
-    function recordHtml(kind, title, fact, unit) {
+    function recordHtml(kind, title, fact, unit, roleOf = null) {
         if (!fact) return "";
         const id = `rp-fact-${kind}-${++uid}`;
         const [lead, ...rest] = fact.matches;
         const valueText = unit(fact.value);
-        const main = matchButton(lead, kind, valueText);
+        const main = matchButton(lead, kind, valueText, roleOf);
 
         return `
             <div class="rp-fact" data-fact="${kind}">
                 <span class="rp-fact-label">${title}</span>
                 <button type="button" class="rp-fact-main rp-fact-match" ${main.attrs}>
-                    <span class="rp-fact-value">${main.text}<span class="rp-fact-date">${main.date}</span></span>
+                    <span class="rp-fact-value">${main.text}<span class="rp-fact-date">${main.date}${main.role}</span></span>
                     <span class="rp-fact-count">${valueText}</span>
                     <span class="v3-chevron is-right" aria-hidden="true"></span>
                 </button>
@@ -293,12 +311,12 @@ const ProfileFacts = (() => {
                 </button>
                 <ul class="rp-fact-list is-matches" id="${id}" hidden>
                     ${rest.map(item => {
-                        const button = matchButton(item, kind, valueText);
+                        const button = matchButton(item, kind, valueText, roleOf);
                         return `
                         <li>
                             <button type="button" class="rp-fact-item rp-fact-match" ${button.attrs}>
                                 <span class="rp-fact-name">${button.text}</span>
-                                <span class="rp-fact-date">${button.date}</span>
+                                <span class="rp-fact-date">${button.date}${button.role}</span>
                                 <span class="v3-chevron is-right" aria-hidden="true"></span>
                             </button>
                         </li>`;
@@ -308,17 +326,25 @@ const ProfileFacts = (() => {
     }
 
     // options.venueLogo(venue) → { src, club } when the data names one home
-    // club for the venue (js/referee-profile.js); otherwise no logo
-    function render(facts, { venueLogo = () => null } = {}) {
+    // club for the venue (js/referee-profile.js); otherwise no logo.
+    // options.roleOf(game) → the person's role(s) in a match ("Dómari", "AD1", …)
+    function render(facts, { venueLogo = () => null, roleOf = null } = {}) {
         const venueLabel = entry => {
             const club = venueLogo(entry.label);
             return club ? `${logo(club.src)}${esc(entry.label)}` : esc(entry.label);
         };
+        const cardUnit = n => `${n} ${countWord(n, "spjald", "spjöld")}`;
+        // The main-referee record only when it differs from the overall one
+        // (lower); equal or missing → the overall record alone
+        const centre = facts.cards && facts.cardsCentre && facts.cardsCentre.value < facts.cards.value
+            ? facts.cardsCentre
+            : null;
         const parts = [
             listHtml("colleague", "Oftast í teymi með", facts.colleague),
             listHtml("venue", "Dæmt flesta leiki á þessum velli", facts.venue, venueLabel),
             listHtml("team", "Dæmt flesta leiki hjá þessu liði", facts.team, teamLabel),
-            recordHtml("cards", "Spjaldamesti leikurinn", facts.cards, n => `${n} ${countWord(n, "spjald", "spjöld")}`),
+            recordHtml("cards", "Spjaldamesti leikurinn", facts.cards, cardUnit, roleOf),
+            recordHtml("cards-centre", "Spjaldamesti leikurinn sem dómari", centre, cardUnit, roleOf),
             recordHtml("goals", "Flest mörk í dæmdum leik", facts.goals, n => `${n} ${countWord(n, "mark", "mörk")}`)
         ].filter(Boolean);
 

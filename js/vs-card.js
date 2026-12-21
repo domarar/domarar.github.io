@@ -278,7 +278,7 @@ function createFormDots(form) {
                 `${date.getDate()}.${date.getMonth() + 1}`;
 
             const scoreLabel =
-                `${item.home} ${item.homeScore} \u2013 ${item.awayScore} ${item.away}`;
+                `${teamDisplayName(item.home)} ${item.homeScore} \u2013 ${item.awayScore} ${teamDisplayName(item.away)}`;
 
             return `
                 <span
@@ -443,11 +443,11 @@ function openVsCard(
                         <div class="vs-card-h2h-team">
                             <img
                                 src="${game.homeLogo || ""}"
-                                alt="${game.home}"
+                                alt="${teamDisplayName(game.home)}"
                             >
 
                             <span class="${homeWinner ? "winner" : ""}">
-                                ${game.home}
+                                ${teamDisplayName(game.home)}
                             </span>
                         </div>
 
@@ -457,12 +457,12 @@ function openVsCard(
 
                         <div class="vs-card-h2h-team away">
                             <span class="${awayWinner ? "winner" : ""}">
-                                ${game.away}
+                                ${teamDisplayName(game.away)}
                             </span>
 
                             <img
                                 src="${game.awayLogo || ""}"
-                                alt="${game.away}"
+                                alt="${teamDisplayName(game.away)}"
                             >
                         </div>
                     </div>
@@ -500,10 +500,10 @@ function openVsCard(
                     <img
                         class="vs-card-logo"
                         src="${homeLogo}"
-                        alt="${homeTeam}"
+                        alt="${teamDisplayName(homeTeam)}"
                     >
 
-                    <strong>${homeTeam}</strong>
+                    <strong>${teamDisplayName(homeTeam)}</strong>
                 </div>
 
                 <span class="vs-card-versus">
@@ -511,12 +511,12 @@ function openVsCard(
                 </span>
 
                 <div class="vs-card-team">
-                    <strong>${awayTeam}</strong>
+                    <strong>${teamDisplayName(awayTeam)}</strong>
 
                     <img
                         class="vs-card-logo"
                         src="${awayLogo}"
-                        alt="${awayTeam}"
+                        alt="${teamDisplayName(awayTeam)}"
                     >
                 </div>
 
@@ -532,7 +532,7 @@ function openVsCard(
 
                     <div class="vs-card-form-team">
                         <span class="vs-card-form-name">
-                            ${homeTeam}
+                            ${teamDisplayName(homeTeam)}
                         </span>
 
                         <div class="vs-card-form-dots">
@@ -542,7 +542,7 @@ function openVsCard(
 
                     <div class="vs-card-form-team">
                         <span class="vs-card-form-name">
-                            ${awayTeam}
+                            ${teamDisplayName(awayTeam)}
                         </span>
 
                         <div class="vs-card-form-dots">
@@ -679,11 +679,11 @@ async function openPreviousMatchCard(matchId) {
                 <div class="previous-match-team">
                     <img
                         src="${game.homeLogo || ""}"
-                        alt="${game.home || ""}"
+                        alt="${teamDisplayName(game.home || "")}"
                     >
 
                     <strong>
-                        ${game.home || ""}
+                        ${teamDisplayName(game.home || "")}
                     </strong>
                 </div>
 
@@ -695,11 +695,11 @@ async function openPreviousMatchCard(matchId) {
                 <div class="previous-match-team">
                     <img
                         src="${game.awayLogo || ""}"
-                        alt="${game.away || ""}"
+                        alt="${teamDisplayName(game.away || "")}"
                     >
 
                     <strong>
-                        ${game.away || ""}
+                        ${teamDisplayName(game.away || "")}
                     </strong>
                 </div>
 

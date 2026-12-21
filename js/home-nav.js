@@ -296,3 +296,26 @@ const HomeNav = (() => {
     },
   };
 })();
+
+// 3.6: a name in Dómarateymi (Leikjasaga, Leikskýrsla – js/match-history.js)
+// opens that person's profile in front of the current view, like the name
+// menu's Sjá prófíl: an open Leikskýrsla (no history entry here) and the
+// profile's Leikjasaga (its own entry) close first, so browser back returns
+// to the view the list was opened from.
+if (typeof MatchHistory !== "undefined") {
+    MatchHistory.openProfile = async name => {
+        if (!name) return;
+        try {
+            if (typeof loadArchives === "function") await loadArchives();
+        } catch (error) {
+            console.error("Villa við að sækja skjalasafn:", error);
+        }
+        if (window.MatchReport?.isOpen?.()) window.MatchReport.close();
+        const go = () => HomeNav.profile(name);
+        if (typeof ProfileCompetitionHistory !== "undefined" && ProfileCompetitionHistory.isOpen()) {
+            ProfileCompetitionHistory.closeThen(go);
+        } else {
+            go();
+        }
+    };
+}

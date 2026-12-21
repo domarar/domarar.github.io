@@ -72,7 +72,7 @@ function expected(name, season) {
     for (const t of [g.home, g.away]) { const base = t.replace(/\s+/g, " ").trim().replace(/\s+Fullorðnir\s+(Karlar|Konur)$/i, ""); bump(teams, `${base}|${g.gender}`, { label: base, women: g.gender === "Female" }, g); }
     const r = report(g.id); if (!r) continue;
     const ev = r.events || [];
-    cards.push({ id: String(g.id), date: Date.parse(g.date), value: ev.filter(e => CARDS.has(e.eventType?.fcdName)).length });
+    cards.push({ id: String(g.id), date: Date.parse(g.date), centre: mine.some(o => REFEREE.has(lc(o.role))), value: ev.filter(e => CARDS.has(e.eventType?.fcdName)).length });
     const h = r.homeTeamResult?.current, a = r.awayTeamResult?.current;
     if (Number.isInteger(h) && Number.isInteger(a)) {
       const goalEvents = ev.filter(e => GOALS.has(e.eventType?.fcdName) && e.matchPhase?.fcdName !== "PEN").length;
@@ -87,15 +87,18 @@ function expected(name, season) {
     const latest = Math.max(...leaders.map(e => e.last));
     return { leaders, latestLeaders: leaders.filter(e => e.last === latest).map(e => e.label), top: entries.filter(e => e.rank <= 5) };
   };
-  const record = items => {
+  // 3.6 (approved): for Spjaldamesti leikurinn a tie puts the matches where the person was
+  // the centre referee first, then the most recent; other records stay most recent first
+  const record = (items, centreFirst = false) => {
     if (items.length < 2) return null;
     const best = Math.max(...items.map(i => i.value)); if (best <= 0) return null;
-    const tied = items.filter(i => i.value === best).sort((x, y) => y.date - x.date);
-    return { value: best, ids: tied.map(i => i.id), latestDate: tied[0].date, tiedLatest: tied.filter(i => i.date === tied[0].date).map(i => i.id) };
+    const rank = i => (centreFirst && i.centre ? 0 : 1);
+    const tied = items.filter(i => i.value === best).sort((x, y) => rank(x) - rank(y) || y.date - x.date);
+    return { value: best, ids: tied.map(i => i.id), latestDate: tied[0].date, tiedLatest: tied.filter(i => rank(i) === rank(tied[0]) && i.date === tied[0].date).map(i => i.id) };
   };
   const team = list(teams);
   if (team) team.mixed = team.top.some(e => e.women) && team.top.some(e => !e.women);
-  return { colleague: list(colleagues), venue: list(venues), team, cards: record(cards), goals: record(goals) };
+  return { colleague: list(colleagues), venue: list(venues), team, cards: record(cards, true), goals: record(goals) };
 }
 
 (async () => {
@@ -520,7 +523,8 @@ function expected(name, season) {
         title: document.querySelector(".rp-facts .rp-section-title")?.textContent.trim(), labels: [...document.querySelectorAll(".rp-fact-label")].map(l => l.textContent.trim()),
         overflow: document.querySelector(".rp-card").scrollWidth - document.querySelector(".rp-card").clientWidth };
     });
-    const allowed = ["Oftast í teymi með", "Dæmt flesta leiki á þessum velli", "Dæmt flesta leiki hjá þessu liði", "Spjaldamesti leikurinn", "Flest mörk í dæmdum leik"];
+    // 3.6: "Spjaldamesti leikurinn sem dómari" follows the overall card record when it is lower (tests/v36.test.js)
+    const allowed = ["Oftast í teymi með", "Dæmt flesta leiki á þessum velli", "Dæmt flesta leiki hjá þessu liði", "Spjaldamesti leikurinn", "Spjaldamesti leikurinn sem dómari", "Flest mörk í dæmdum leik"];
     check(`${label}: Fróðleikur with the agreed labels, in order`, layout.title === "Fróðleikur" && layout.labels.length >= 3 && layout.labels.every((l, i, a) => allowed.includes(l) && (i === 0 || allowed.indexOf(a[i - 1]) < allowed.indexOf(l))), short(layout.labels));
     if (label === "desktop") {
       // 3.3: three columns at 1440px – Fróðleikur under all of them

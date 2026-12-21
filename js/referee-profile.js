@@ -1123,7 +1123,7 @@ const rpEventListHtml = kind => {
         <li>
             <button type="button" class="rp-event-match" data-rp-report="${rpEsc(game.id)}" data-rp-fallback="${rpEsc(JSON.stringify(fallback))}" aria-label="Leikskýrsla: ${rpEsc(game.home)} – ${rpEsc(game.away)}, ${rpEsc(date)}, ${count} ${rpEventWord(kind, count)}">
                 <span class="rp-event-match-main">
-                    <span class="rp-event-match-teams">${rpEsc(game.home)} – ${rpEsc(game.away)}</span>
+                    <span class="rp-event-match-teams">${rpEsc(teamDisplayName(game.home))} – ${rpEsc(teamDisplayName(game.away))}</span>
                     <span class="rp-event-match-meta"><span class="rp-event-match-date">${rpEsc(date)}</span> · <span class="rp-event-match-comp">${rpEsc(competition)}</span></span>
                 </span>
                 <span class="rp-event-match-count" data-count="${count}">${count}</span>
@@ -1483,7 +1483,14 @@ if (typeof ProfileFacts !== "undefined") {
     });
 }
 const rpFactsHtml = typeof ProfileFacts !== "undefined"
-    ? ProfileFacts.render(ProfileFacts.compute(refereeName, rpStatGames, rpReportsById), { venueLogo: rpVenueLogo })
+    ? ProfileFacts.render(ProfileFacts.compute(refereeName, rpStatGames, rpReportsById), {
+        venueLogo: rpVenueLogo,
+        // 3.6: the person's on-field role(s) in a record match
+        roleOf: game => [...new Set((game.officials || [])
+            .filter(official => official.name === refereeName &&
+                ProfileFacts.ON_FIELD_ROLES.has(String(official.role || "").replace(/\s+/g, " ").trim().toLowerCase()))
+            .map(official => rpShortRole(profileRoleName(official.role))))].join(" · ")
+    })
     : "";
 
 // Keppnir → Leikjasaga: the same games and grouping as the counts above
@@ -1521,7 +1528,7 @@ const rpRecentGames = rpPlayedGames.slice(0, 5);
 
 const rpTeamLogo = (src, name) => src
     ? `<img class="rp-recent-logo" src="${rpEsc(src)}" alt="" loading="lazy" decoding="async">`
-    : `<span class="rp-recent-logo is-empty" aria-hidden="true">${rpEsc(String(name || "").trim().charAt(0))}</span>`;
+    : `<span class="rp-recent-logo is-empty" aria-hidden="true">${rpEsc(String(teamDisplayName(name || "")).trim().charAt(0))}</span>`;
 
 const rpRecentRow = game => {
     const home = game.homeScore, away = game.awayScore;
@@ -1530,7 +1537,7 @@ const rpRecentRow = game => {
     const team = (name, logo, goals, won) => `
         <span class="rp-recent-team${won ? " is-winner" : ""}">
             ${rpTeamLogo(logo, name)}
-            <span class="rp-recent-name">${rpEsc(name)}</span>
+            <span class="rp-recent-name">${rpEsc(teamDisplayName(name))}</span>
             <strong class="rp-recent-score">${goals}</strong>
         </span>`;
     const body = `
@@ -1550,7 +1557,7 @@ const rpRecentRow = game => {
                 data-home="${rpEsc(game.home)}" data-away="${rpEsc(game.away)}"
                 data-home-logo="${rpEsc(game.homeLogo || "")}" data-away-logo="${rpEsc(game.awayLogo || "")}"
                 data-score="${rpEsc(score)}"
-                aria-label="Leikskýrsla: ${rpEsc(game.home)} ${rpEsc(score)} ${rpEsc(game.away)}">${body}
+                aria-label="Leikskýrsla: ${rpEsc(teamDisplayName(game.home))} ${rpEsc(score)} ${rpEsc(teamDisplayName(game.away))}">${body}
                 <span class="v3-chevron is-inline is-right rp-recent-chevron" aria-hidden="true"></span>
             </button></li>`
         : `<li><div class="rp-recent-match">${body}</div></li>`;
@@ -2206,9 +2213,29 @@ const ProfileCompetitionHistory = (() => {
             history.pushState({ ...(history.state || {}), profileCompetition: current.competition }, "");
             return;
         }
-        if (history.state?.profileCompetition !== current.competition) close();
+        if (history.state?.profileCompetition !== current.competition) {
+            close();
+            const next = afterClose;
+            afterClose = null;
+            // After every popstate handler (HomeNav's sees this same event)
+            if (next) setTimeout(next, 0);
+        }
     });
 
-    return { open, close, isOpen: () => Boolean(current), ALL };
+    // 3.6: leave the list the way Til baka does (its history entry goes),
+    // then run `next` – a name in Dómarateymi opening another profile
+    let afterClose = null;
+    function closeThen(next) {
+        if (!current) { next?.(); return; }
+        if (current.pushed && history.state?.profileCompetition === current.competition) {
+            afterClose = next;
+            history.back();
+            return;
+        }
+        close();
+        next?.();
+    }
+
+    return { open, close, closeThen, isOpen: () => Boolean(current), ALL };
 })();
 

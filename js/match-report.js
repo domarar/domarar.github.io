@@ -13,6 +13,11 @@
 //   MatchReport.historyUrl          – set by a page that wants a history
 //                                     entry per report (browser back
 //                                     closes it); unset on the homepage
+//
+// 3.6: Dómarateymi under the score – the officials assigned to the match,
+// from the match data the page has already loaded (the report files have
+// no officials): Leikir's allGames, Hverjir dæma hvar?'s archive. Nothing
+// is downloaded for it; a match the page does not hold shows no section.
 // =====================================================
 
 (() => {
@@ -56,6 +61,26 @@
         return overlay;
     }
 
+    // The match's record in the data the page already has
+    let gameIndex = { sources: [], map: new Map() };
+    function findGame(matchId) {
+        const sources = [
+            typeof allGames !== "undefined" ? allGames : null,
+            typeof overallArchiveGames !== "undefined" ? overallArchiveGames : null,
+        ].filter(Array.isArray);
+        if (sources.length !== gameIndex.sources.length || sources.some((list, i) => list !== gameIndex.sources[i] || list.length !== gameIndex.sizes[i])) {
+            const map = new Map();
+            sources.forEach(list => list.forEach(game => { if (game?.id != null && !map.has(String(game.id))) map.set(String(game.id), game); }));
+            gameIndex = { sources, sizes: sources.map(list => list.length), map };
+        }
+        return gameIndex.map.get(String(matchId)) || null;
+    }
+
+    function crewSection(matchId) {
+        if (typeof MatchHistory === "undefined" || !MatchHistory.crewHtml) return "";
+        return MatchHistory.crewHtml(findGame(matchId), { variant: "report" });
+    }
+
     function isOpen() {
         const overlay = document.getElementById("match-report-overlay");
         return Boolean(overlay && !overlay.hidden);
@@ -80,8 +105,8 @@
 
     // The homepage's report markup, unchanged
     function renderReport(report, content) {
-        const home = report.homeTeam?.name || "";
-        const away = report.awayTeam?.name || "";
+        const home = teamDisplayName(report.homeTeam?.name || "");
+        const away = teamDisplayName(report.awayTeam?.name || "");
 
         const homePicture = report.homeTeam?.picture || "";
         const awayPicture = report.awayTeam?.picture || "";
@@ -392,6 +417,7 @@
             </div>
 
         </div>
+            ${crewSection(report.id)}
             <div class="match-report-timeline">
             ${timelineHtml}
         </div>
@@ -401,10 +427,11 @@
 
     }
 
-    function renderMissing(fallback, content) {
+    function renderMissing(fallback, content, matchId) {
         const info = fallback || {};
         content.innerHTML = `
-${headerHtml(esc(info.home), esc(info.away), esc(info.homeLogo), esc(info.awayLogo), esc(info.score || ""))}
+${headerHtml(esc(teamDisplayName(info.home)), esc(teamDisplayName(info.away)), esc(info.homeLogo), esc(info.awayLogo), esc(info.score || ""))}
+    ${crewSection(matchId)}
     <p class="match-report-missing">${MISSING_TEXT}</p>`;
     }
 
@@ -455,7 +482,7 @@ ${headerHtml(esc(info.home), esc(info.away), esc(info.homeLogo), esc(info.awayLo
             overlay.dataset.matchId = matchId;
             delete overlay.dataset.missing;
         } else if (fallback) {
-            renderMissing(fallback, content);
+            renderMissing(fallback, content, matchId);
             overlay.dataset.matchId = matchId;
             overlay.dataset.missing = "true";
         } else {

@@ -202,6 +202,24 @@
         MatchReport.historyUrl = id => statsUrl(current ? { leikjasaga: current.name, leikskyrsla: id } : { leikskyrsla: id });
     }
 
+    // 3.6: a name in Dómarateymi (Leikjasaga, Leikskýrsla) opens that
+    // person's profile like the Dómaraprófíll link (index.html, "Til baka"
+    // returns here). An open Leikskýrsla's own history entry goes first, so
+    // back from the profile shows Leikjasaga as it was (list and scroll).
+    if (typeof MatchHistory !== "undefined") {
+        MatchHistory.openProfile = name => {
+            const href = `index.html#${new URLSearchParams({ profill: profileKey(name) || name, timabil: state.year, fra: "tolfraedi" })}`;
+            const leave = () => { saveScroll(); location.href = href; };
+            if (window.MatchReport?.isOpen?.() && history.state?.matchReport) {
+                window.addEventListener("popstate", () => setTimeout(leave, 0), { once: true });
+                window.MatchReport.requestClose();
+                return;
+            }
+            window.MatchReport?.close?.();
+            leave();
+        };
+    }
+
     // Opened from a link or restored on reload: no entry of its own.
     // Read before referee-stats.js rewrites the URL with the view.
     const linkedName = historyParam();

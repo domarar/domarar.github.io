@@ -43,13 +43,13 @@
     <link rel="stylesheet" href="css/style.css?v=41">
     <link rel="stylesheet" href="css/referee-profile-card-v2.css?v=2">
     <link rel="stylesheet" href="css/standings.css?v=4">
-    <link rel="stylesheet" href="css/referee-share-card.css?v=2">
-    <link rel="stylesheet" href="css/menu.css?v=6">
+    <link rel="stylesheet" href="css/referee-share-card.css?v=3">
+    <link rel="stylesheet" href="css/menu.css?v=7">
     <link rel="stylesheet" href="css/vs-card.css?v=4">
-    <link rel="stylesheet" href="css/v3.css?v=35">
+    <link rel="stylesheet" href="css/v3.css?v=36">
     <link rel="stylesheet" href="css/v3-standings.css?v=7">
-    <link rel="stylesheet" href="css/v3-profile.css?v=15">
-    <link rel="stylesheet" href="css/v3-history.css?v=3">
+    <link rel="stylesheet" href="css/v3-profile.css?v=16">
+    <link rel="stylesheet" href="css/v3-history.css?v=4">
 
 </head>
 
@@ -384,6 +384,42 @@
                  GAMES
             ========================================== -->
 
+            <!-- 3.6: on desktop (≥ 1100px) the search sits in the header
+                 between the wordmark and the links, and the day tabs
+                 take its old place at the top of the page. Phones and
+                 tablets keep the 3.5 layout. Runs before first paint;
+                 moving the nodes keeps their ids and listeners. -->
+            <script>
+            (function () {
+                var mq = window.matchMedia("(min-width: 1100px)");
+                var row = document.querySelector(".search-row");
+                var tabs = document.querySelector(".date-tabs");
+                var nav = document.querySelector(".site-header-inner > .site-nav");
+                if (!row || !tabs || !nav) return;
+                var rowHome = document.createComment(" search-row ");
+                var tabsHome = document.createComment(" date-tabs ");
+                row.before(rowHome);
+                tabs.before(tabsHome);
+                function place() {
+                    var desktop = mq.matches;
+                    if (desktop) {
+                        nav.before(row);
+                        rowHome.before(tabs);
+                    } else {
+                        rowHome.after(row);
+                        tabsHome.after(tabs);
+                    }
+                    document.body.classList.toggle("search-in-header", desktop);
+                    // The placeholder's wording follows the field's width (js/app.js)
+                    if (typeof fitSearchPlaceholder === "function") fitSearchPlaceholder();
+                }
+                place();
+                if (mq.addEventListener) mq.addEventListener("change", place);
+                else if (mq.addListener) mq.addListener(place);
+            })();
+            </script>
+
+
             <section id="games-container" aria-live="polite">
 
                 <p class="loading-message">
@@ -524,7 +560,7 @@
 
                 <p>
                     Á síðunni eru aðgengileg gögn frá og með tímabilinu
-                    <strong>2023</strong>.
+                    <strong>2022</strong>.
                 </p>
 
 
@@ -543,7 +579,7 @@
 
 
                 <p class="about-meta">
-                    Dómarar · Útgáfa 3.4
+                    Dómarar · Útgáfa 3.6
                 </p>
 
 
@@ -566,17 +602,18 @@
     <script src="js/theme.js?v=1"></script>
     <script src="js/competitions.js?v=4"></script>
     <script src="js/ksi-corrections.js?v=1"></script>
-    <script src="js/profile-facts.js?v=4"></script>
-    <script src="js/match-history.js?v=2"></script>
-    <script src="js/referee-profile.js?v=29"></script>
-    <script src="js/app.js?v=65"></script>
-    <script src="js/home-nav.js?v=3"></script>
-    <script src="js/match-report.js?v=6"></script>
+    <script src="js/site-search.js?v=1"></script>
+    <script src="js/profile-facts.js?v=5"></script>
+    <script src="js/match-history.js?v=3"></script>
+    <script src="js/referee-profile.js?v=30"></script>
+    <script src="js/app.js?v=66"></script>
+    <script src="js/home-nav.js?v=4"></script>
+    <script src="js/match-report.js?v=7"></script>
     <script src="js/official-menu.js?v=6"></script>
-    <script src="js/standings.js?v=19"></script>
+    <script src="js/standings.js?v=20"></script>
     <script src="js/menu.js?v=6"></script>
-    <script src="js/vs-card.js?v=4"></script>
-    <script src="js/v3-sidebar.js?v=10"></script>
+    <script src="js/vs-card.js?v=5"></script>
+    <script src="js/v3-sidebar.js?v=11"></script>
 
 
     <!-- Cloudflare Web Analytics -->

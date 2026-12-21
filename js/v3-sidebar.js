@@ -145,7 +145,7 @@
                                 <span class="sb-referee-text">
                                     <span class="sb-referee-name">${escapeHtml(referee.name)}</span>
                                     <span class="sb-referee-game">
-                                        ${escapeHtml(game.home)} – ${escapeHtml(game.away)}
+                                        ${escapeHtml(teamDisplayName(game.home))} – ${escapeHtml(teamDisplayName(game.away))}
                                     </span>
                                 </span>
                                 <span class="sb-referee-time">${formatTime(game.date)}</span>
@@ -240,7 +240,7 @@
                                         <strong>${formatTime(game.date)}</strong>
                                     </span>
                                     <span class="sb-upcoming-teams">
-                                        ${escapeHtml(game.home)} – ${escapeHtml(game.away)}
+                                        ${escapeHtml(teamDisplayName(game.home))} – ${escapeHtml(teamDisplayName(game.away))}
                                     </span>
                                     <span class="sb-upcoming-comp">
                                         ${escapeHtml(cleanCompetitionName(game.competition))}

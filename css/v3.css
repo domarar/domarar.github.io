@@ -497,11 +497,11 @@ body.v3-home .sidebar-left {
    SEARCH
 ----------------------------------------------------- */
 
-body.v3-home .search-row {
+:is(body.v3-home, body.search-in-header) .search-row {
     margin: 0 0 14px;
 }
 
-body.v3-home .search-box {
+:is(body.v3-home, body.search-in-header) .search-box {
     height: 50px;
     padding: 0 16px;
     border: 0;
@@ -510,28 +510,28 @@ body.v3-home .search-box {
     transition: background-color 140ms ease, box-shadow 140ms ease;
 }
 
-body.v3-home .search-box:hover {
+:is(body.v3-home, body.search-in-header) .search-box:hover {
     background: var(--v3-surface-hover);
     border-color: transparent;
 }
 
 /* Typing: lighter field plus a visible focus ring */
-body.v3-home .search-box:has(input:focus) {
+:is(body.v3-home, body.search-in-header) .search-box:has(input:focus) {
     border-color: transparent;
     background: var(--v3-surface-2);
     box-shadow: 0 0 0 2px var(--v3-accent-line);
 }
 
-body.v3-home .search-box input:focus-visible {
+:is(body.v3-home, body.search-in-header) .search-box input:focus-visible {
     outline: none;
 }
 
-body.v3-home .search-box span {
+:is(body.v3-home, body.search-in-header) .search-box span {
     color: var(--v3-text-3);
     font-size: 19px;
 }
 
-body.v3-home .search-box input {
+:is(body.v3-home, body.search-in-header) .search-box input {
     font-size: 16px;
     color: var(--v3-text);
 }
@@ -543,8 +543,8 @@ body.v3 {
     color-scheme: dark;
 }
 
-body.v3-home .search-box input,
-body.v3-home .search-box input:focus {
+:is(body.v3-home, body.search-in-header) .search-box input,
+:is(body.v3-home, body.search-in-header) .search-box input:focus {
     -webkit-appearance: none;
     appearance: none;
     background: transparent;
@@ -552,10 +552,10 @@ body.v3-home .search-box input:focus {
     caret-color: var(--v3-accent);
 }
 
-body.v3-home .search-box input:-webkit-autofill,
-body.v3-home .search-box input:-webkit-autofill:hover,
-body.v3-home .search-box input:-webkit-autofill:focus,
-body.v3-home .search-box input:autofill {
+:is(body.v3-home, body.search-in-header) .search-box input:-webkit-autofill,
+:is(body.v3-home, body.search-in-header) .search-box input:-webkit-autofill:hover,
+:is(body.v3-home, body.search-in-header) .search-box input:-webkit-autofill:focus,
+:is(body.v3-home, body.search-in-header) .search-box input:autofill {
     -webkit-text-fill-color: var(--v3-text);
     -webkit-box-shadow: 0 0 0 1000px var(--v3-surface-2) inset;
     box-shadow: 0 0 0 1000px var(--v3-surface-2) inset;
@@ -563,19 +563,129 @@ body.v3-home .search-box input:autofill {
     transition: background-color 600000s 0s, color 600000s 0s;
 }
 
-body.v3-home .search-box input::placeholder {
+:is(body.v3-home, body.search-in-header) .search-box input::placeholder {
     color: var(--v3-text-3);
 }
 
-body.v3-home .search-suggestions {
+:is(body.v3-home, body.search-in-header) .search-suggestions {
     background: var(--v3-surface-2);
     border: 0;
     border-radius: var(--v3-radius-md);
     box-shadow: var(--v3-shadow-pop);
 }
 
-body.v3-home .search-backdrop {
+:is(body.v3-home, body.search-in-header) .search-backdrop {
     background: rgba(0, 0, 0, 0.5);
+}
+
+/* 3.6 – desktop (≥ 1100px): one search in the header of every main page,
+   between the wordmark and the links – Leikir (moved there by the inline
+   script in index.html), Hverjir dæma hvar? (in its header markup; it
+   opens the results on Leikir) and over Stöðutöflur (the table opens
+   below the header). Both pages add .search-in-header. The links keep
+   exactly their column on every page and are always visible; the field
+   fills the free column before them – its width follows the screen
+   only, never what is typed. Suggestions open in a dropdown under the
+   field, wider than it where names need the room. Phones and tablets
+   are unchanged (on Hverjir dæma hvar? the header search is hidden). */
+@media (max-width: 1099px) {
+    body.search-in-header .site-header .search-row {
+        display: none;
+    }
+}
+
+@media (min-width: 1100px) {
+    body.search-in-header .site-header-inner > * {
+        grid-row: 1;
+    }
+
+    body.search-in-header .site-header-inner > .search-row {
+        position: relative;
+        z-index: 2;
+        margin: 0;
+        min-width: 0;
+    }
+
+    body.search-in-header .site-header-inner .search-box {
+        height: 40px;
+        padding: 0 12px;
+        border: 0;
+        border-radius: 999px;
+        /* a faint ink tint: visible on the dark and on the white header */
+        background: rgb(var(--v3-ink) / 0.07);
+    }
+
+    body.search-in-header .site-header-inner .search-box:hover {
+        background: rgb(var(--v3-ink) / 0.10);
+    }
+
+    body.search-in-header .site-header-inner .search-box:has(input:focus) {
+        background: var(--v3-surface-2);
+    }
+
+    body.search-in-header .site-header-inner .search-box span {
+        font-size: 17px;
+    }
+
+    body.search-in-header .site-header-inner .search-box input {
+        min-width: 0;
+        text-overflow: ellipsis;
+    }
+
+    /* Empty field: the × is hidden, so its room goes to the placeholder
+       (as on phones) */
+    body.search-in-header .site-header-inner .search-box input:placeholder-shown {
+        padding-right: 0;
+    }
+
+    body.search-in-header .site-header-inner .search-clear {
+        width: 26px;
+        height: 26px;
+        font-size: 18px;
+    }
+
+    /* The dropdown: under the field, from its left edge, at least wide
+       enough for a full name */
+    body.search-in-header .site-header-inner .search-suggestions {
+        right: auto;
+        width: max(100%, 320px);
+        max-width: calc(100vw - 64px);
+    }
+
+    /* The day tabs now open the page */
+    body.v3-home.search-in-header .app > .date-tabs {
+        margin-bottom: 14px;
+    }
+
+    /* Stöðutöflur opens below the header, so the header (and its
+       search) stays in place over it */
+    body.v3.search-in-header .st-overlay {
+        top: calc(64px + env(safe-area-inset-top));
+    }
+}
+
+/* 1100–1439px: wordmark | search | links | 320px Næstu leikir */
+@media (min-width: 1100px) and (max-width: 1439px) {
+    body.search-in-header .site-header-inner {
+        grid-template-columns: max-content minmax(0, 1fr) max-content 320px;
+    }
+
+    body.search-in-header .site-header-inner > .brand { grid-column: 1; }
+    body.search-in-header .site-header-inner > .search-row { grid-column: 2; }
+    body.search-in-header .site-header-inner > .site-nav { grid-column: 3; }
+    body.search-in-header .site-header-inner > .header-actions { grid-column: 4; }
+}
+
+/* ≥ 1440px: 300px | wordmark | search | links | 300px */
+@media (min-width: 1440px) {
+    body.search-in-header .site-header-inner {
+        grid-template-columns: 300px max-content minmax(0, 1fr) max-content 300px;
+    }
+
+    body.search-in-header .site-header-inner > .brand { grid-column: 2; }
+    body.search-in-header .site-header-inner > .search-row { grid-column: 3; }
+    body.search-in-header .site-header-inner > .site-nav { grid-column: 4; }
+    body.search-in-header .site-header-inner > .header-actions { grid-column: 5; }
 }
 
 
@@ -2238,6 +2348,29 @@ body.v3-home .search-year-chevron {
     color: var(--v3-text-3);
 }
 
+/* 3.6: Leitarniðurstöður year bars – year and count centred, the year larger,
+   bold and in the theme's KSÍ blue; chevron stays far right */
+body.v3-home .search-year-toggle {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+}
+
+body.v3-home .search-year-label {
+    grid-column: 2;
+    justify-content: center;
+    font-size: 21px;
+    font-weight: 700;
+    line-height: 1.2;
+    color: var(--v3-accent-text);
+    font-variant-numeric: tabular-nums;
+}
+
+body.v3-home .search-year-chevron {
+    grid-column: 3;
+    justify-self: end;
+}
+
 body.v3-home .search-year-games {
     margin-top: 12px;
 }
@@ -2421,6 +2554,14 @@ body.v3-home .sb-referee-game {
     white-space: nowrap;
 }
 
+/* 3.6: Dómarar dagsins – the match line and the date read more easily
+   (secondary text colour, ≈ 10:1 in both themes, was ≈ 6.5–7.6:1) */
+body.v3-home #sidebar-left .sb-referee-game,
+body.v3-home #sidebar-left .sb-panel-meta {
+    color: var(--v3-text-2);
+    font-weight: 500;
+}
+
 body.v3-home .sb-referee-time {
     color: var(--v3-text-2);
     font-size: 12px;
@@ -2488,19 +2629,19 @@ body.v3-home .sb-link:hover {
    Mobile: field + filter icon inside, standings icon beside.
 ----------------------------------------------------- */
 
-body.v3-home .search-bar {
+:is(body.v3-home, body.search-in-header) .search-bar {
     display: flex;
     align-items: stretch;
     gap: 8px;
 }
 
-body.v3-home .search-bar .search-box {
+:is(body.v3-home, body.search-in-header) .search-bar .search-box {
     flex: 1 1 auto;
     min-width: 0;
 }
 
-body.v3-home .search-filter-button,
-body.v3-home .standings-icon-button {
+:is(body.v3-home, body.search-in-header) .search-filter-button,
+:is(body.v3-home, body.search-in-header) .standings-icon-button {
     display: none;
 }
 
@@ -2957,22 +3098,22 @@ body.v3-home .menu-panel {
     box-shadow: -24px 0 60px rgba(0, 0, 0, 0.45);
 }
 
-body.v3-home .about-card {
+body.v3 .about-card {
     background: var(--v3-surface);
     border: 0;
     border-radius: 22px;
     box-shadow: var(--v3-shadow-pop);
 }
 
-body.v3-home .about-card p {
+body.v3 .about-card p {
     color: var(--v3-text-2);
 }
 
-body.v3-home .about-card strong {
+body.v3 .about-card strong {
     color: var(--v3-text);
 }
 
-body.v3-home .about-meta {
+body.v3 .about-meta {
     margin-top: 22px;
     padding-top: 0;
     border-top: 0;
@@ -3540,6 +3681,73 @@ body.v3-home .referee-profile-button-image.is-initials {
     letter-spacing: 0.02em;
 }
 
+/* 3.6: the profile box above Leitarniðurstöður stands out – a subtle,
+   theme-aware KSÍ blue tint over the neutral surface, a 60px photo, a larger
+   bolder name, "Skoða dómaraprófíl" in KSÍ blue and the chevron far right.
+   The whole box stays one button. */
+body.v3-home .referee-profile-button {
+    gap: 14px;
+    padding: 14px 18px;
+    background:
+        linear-gradient(rgb(var(--v3-accent-rgb) / 0.08), rgb(var(--v3-accent-rgb) / 0.08)),
+        var(--v3-surface);
+}
+
+body.v3-home .referee-profile-button:hover {
+    background:
+        linear-gradient(rgb(var(--v3-accent-rgb) / 0.13), rgb(var(--v3-accent-rgb) / 0.13)),
+        var(--v3-surface);
+}
+
+/* Light mode: a firmer blue so the box doesn't blend into the page */
+html[data-theme="light"] body.v3-home .referee-profile-button {
+    background: #d6e5f9;
+}
+
+html[data-theme="light"] body.v3-home .referee-profile-button:hover {
+    background: #caddf6;
+}
+
+body.v3-home .referee-profile-button-image {
+    width: 60px;
+    height: 60px;
+    flex: 0 0 60px;
+}
+
+body.v3-home .referee-profile-button-image.is-initials {
+    font-size: 19px;
+}
+
+body.v3-home .referee-profile-button-text {
+    min-width: 0;
+    gap: 4px;
+    text-align: left;
+}
+
+body.v3-home .referee-profile-button-name {
+    font-size: 19px;
+    font-weight: 800;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+}
+
+body.v3-home .referee-profile-button-subtitle {
+    color: var(--v3-accent-text);
+    font-size: 14px;
+    font-weight: 600;
+}
+
+body.v3-home .referee-profile-button-chevron {
+    margin-left: auto;
+    color: var(--v3-accent-text);
+}
+
+@media (max-width: 599px) {
+    body.v3-home .referee-profile-button-name {
+        font-size: 18px;
+    }
+}
+
 
 /* =====================================================
    3.3 – LIGHT THEME: semantic football colours stay what they
@@ -3616,30 +3824,30 @@ html[data-theme="light"] body.v3 .vs-card-section-title {
    button: the primary text colour at rest, a tinted row with the accent
    text on hover, and a visible focus ring for the keyboard. The list is
    a white pop-up in light (dark keeps its surface). */
-body.v3-home .search-suggestion {
+:is(body.v3-home, body.search-in-header) .search-suggestion {
     background: transparent;
     color: var(--v3-text);
 }
 
-body.v3-home .search-suggestion:hover,
-body.v3-home .search-suggestion:focus-visible {
+:is(body.v3-home, body.search-in-header) .search-suggestion:hover,
+:is(body.v3-home, body.search-in-header) .search-suggestion:focus-visible {
     background: var(--v3-accent-soft);
     color: var(--v3-accent-text);
 }
 
-body.v3-home .search-suggestion:focus-visible {
+:is(body.v3-home, body.search-in-header) .search-suggestion:focus-visible {
     outline: 2px solid var(--v3-accent);
     outline-offset: -2px;
 }
 
-body.v3-home .search-suggestion + .search-suggestion {
+:is(body.v3-home, body.search-in-header) .search-suggestion + .search-suggestion {
     border-top: 1px solid rgb(var(--v3-ink) / 0.06);
 }
 
-html[data-theme="light"] body.v3-home .search-suggestions {
+html[data-theme="light"] :is(body.v3-home, body.search-in-header) .search-suggestions {
     background: var(--v3-float);
 }
 
-html[data-theme="light"] body.v3-home .search-backdrop {
+html[data-theme="light"] :is(body.v3-home, body.search-in-header) .search-backdrop {
     background: var(--v3-scrim);
 }

@@ -377,15 +377,21 @@ const PHONE = { width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, h
     // ---------------------------------------------------------------
     const FULL = "Leita að dómara, liði, keppni eða eftirlitsmanni…";
     const ph = [];
-    for (const w of [320, 360, 375, 390, 430, 600, 768, 1024, 1440, 1920]) {
+    for (const w of [320, 360, 375, 390, 430, 600, 768, 1024, 1100, 1280, 1440, 1920]) {
       const page = await open(w < 768 ? { ...PHONE, width: w } : { width: w, height: 900 });
-      ph.push([w, await page.evaluate(() => { const i = document.querySelector("#search-input"); const c = document.createElement("canvas").getContext("2d"); const s = getComputedStyle(i, "::placeholder"); c.font = `${s.fontWeight} ${s.fontSize} ${s.fontFamily}`; const cs = getComputedStyle(i); return { text: i.placeholder, fits: c.measureText(i.placeholder).width <= i.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), aria: i.getAttribute("aria-label"), size: s.fontSize }; })]);
+      // 3.6: from 1100px the field sits in the header at a fixed width (it no longer widens on focus);
+      // it shows the longest wording that fits. best = the longest of the site's wordings that fits.
+      const measure = () => { const i = document.querySelector("#search-input"); const c = document.createElement("canvas").getContext("2d"); const s = getComputedStyle(i, "::placeholder"); c.font = `${s.fontWeight} ${s.fontSize} ${s.fontFamily}`; const cs = getComputedStyle(i); const room = i.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight); const list = typeof SiteSearch !== "undefined" ? SiteSearch.PLACEHOLDERS : []; return { text: i.placeholder, fits: c.measureText(i.placeholder).width <= room, best: list.find(t => c.measureText(t).width <= room) || list[list.length - 1], aria: i.getAttribute("aria-label"), size: s.fontSize, width: Math.round(i.getBoundingClientRect().width) }; };
+      const rest = await page.evaluate(measure);
+      if (w >= 1100) { await page.focus("#search-input"); await page.keyboard.type("Val"); await sleep(400); rest.focused = await page.evaluate(measure); }
+      ph.push([w, rest]);
       await page.close();
     }
-    check("placeholder: the full wording on tablets and desktops (600–1920px)", ph.filter(([w]) => w >= 600).every(([, p]) => p.text === FULL), short(ph.filter(([w, p]) => w >= 600 && p.text !== FULL)));
-    check("placeholder: never cut off (320–1920px), 16px kept on phones (no iOS zoom)", ph.every(([, p]) => p.fits && p.size === "16px"), short(ph.filter(([, p]) => !p.fits || p.size !== "16px")));
-    check("placeholder: phones from 375px still mention eftirlitsmaður; aria-label always the full wording",
-      ph.filter(([w]) => w >= 375).every(([, p]) => /eftirlitsm/.test(p.text)) && ph.every(([, p]) => p.aria === "Leita að dómara, liði, keppni eða eftirlitsmanni"), short(ph.map(([w, p]) => [w, p.text])));
+    check("placeholder: the full wording on tablets and small desktops (600–1099px); the header field (1100–1920px) shows the longest wording that fits", ph.filter(([w]) => w >= 600).every(([w, p]) => w < 1100 ? p.text === FULL : p.text === p.best && p.best), short(ph.filter(([w]) => w >= 600).map(([w, p]) => [w, p.text, p.best])));
+    check("placeholder: the header field keeps its width while typing (no widening on focus)", ph.filter(([w]) => w >= 1100).every(([, p]) => p.focused && p.focused.width === p.width), short(ph.filter(([w]) => w >= 1100).map(([w, p]) => [w, p.width, p.focused?.width])));
+    check("placeholder: never cut off (320–1920px), 16px kept everywhere (no iOS zoom)", ph.every(([, p]) => p.fits && p.size === "16px" && (!p.focused || p.focused.size === "16px")), short(ph.filter(([, p]) => !p.fits || p.size !== "16px")));
+    check("placeholder: from 375px to 1099px it still mentions eftirlitsmaður; aria-label always the full wording",
+      ph.filter(([w]) => w >= 375 && w < 1100).every(([, p]) => /eftirlitsm/.test(p.text)) && ph.every(([, p]) => p.aria === "Leita að dómara, liði, keppni eða eftirlitsmanni"), short(ph.map(([w, p]) => [w, p.text])));
 
     // ---------------------------------------------------------------
     // 7. Search results filter (real data, all seasons)

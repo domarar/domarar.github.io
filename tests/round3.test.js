@@ -162,7 +162,21 @@ const SIM = simJson();
 
     // search field never turns white
     const field = await p.evaluate(() => ({
-      box: getComputedStyle(document.querySelector(".search-box")).backgroundColor,
+      // 3.6: on desktop the field is a translucent tint in the header – the
+      // colour actually painted (composited over what is behind it) is checked
+      box: (() => {
+        const parse = c => { const v = (c.match(/[\d.]+/g) || []).map(Number); return { r: v[0] || 0, g: v[1] || 0, b: v[2] || 0, a: v.length > 3 ? v[3] : 1 }; };
+        const layers = [];
+        for (let el = document.querySelector(".search-box"); el; el = el.parentElement) {
+          const c = parse(getComputedStyle(el).backgroundColor);
+          if (c.a > 0) layers.push(c);
+          if (c.a >= 1) break;
+        }
+        if (!layers.length || layers[layers.length - 1].a < 1) layers.push(parse(getComputedStyle(document.documentElement).backgroundColor || "rgb(0, 0, 0)"));
+        let out = layers.pop();
+        while (layers.length) { const c = layers.pop(); out = { r: c.r * c.a + out.r * (1 - c.a), g: c.g * c.a + out.g * (1 - c.a), b: c.b * c.a + out.b * (1 - c.a), a: 1 }; }
+        return `rgb(${Math.round(out.r)}, ${Math.round(out.g)}, ${Math.round(out.b)})`;
+      })(),
       input: getComputedStyle(document.querySelector("#search-input")).backgroundColor,
       scheme: getComputedStyle(document.body).colorScheme,
       autocomplete: document.querySelector("#search-input").getAttribute("autocomplete"),

@@ -484,16 +484,27 @@ body.v3 .rp-event {
     text-align: center;
 }
 
+/* 3.6: Gul / leik and Rauð / leik – no coloured tile background: in
+   dark the neutral surface below, in light exactly Víti / leik's neutral
+   tint (owner's review); the card icon carries the colour.
+   Card colours: css/style.css (#f6c945 / #e74c4c). */
 body.v3 .rp-event.is-highlight {
-    background: rgba(240, 199, 64, 0.1);
+    background: var(--v3-surface-3);
 }
 
-body.v3 .rp-event.is-highlight.is-red {
-    background: rgba(229, 72, 77, 0.1);
+html[data-theme="light"] body.v3 .rp-event.is-highlight.is-yellow,
+html[data-theme="light"] body.v3 .rp-event.is-highlight.is-red {
+    background: var(--rp-neutral-tint);
 }
 
 body.v3 .rp-event.is-highlight.is-penalty {
-    background: rgb(var(--v3-ink) / 0.05);
+    background: var(--v3-surface-3);
+}
+
+body.v3 .rp-event.is-highlight .event-card-icon {
+    width: 14px;
+    height: 19px;
+    border-radius: 3px;
 }
 
 body.v3 .rp-event.is-highlight .rp-event-icon {
@@ -833,6 +844,21 @@ body.v3 .rp-fact-date {
     font-size: 12px;
     font-weight: 600;
     white-space: nowrap;
+}
+
+/* 3.6: the person's role in a record match (Spjaldamesti leikurinn),
+   the same badge as Síðustu leikir */
+body.v3 .rp-fact-role {
+    display: inline-block;
+    margin-left: 8px;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: var(--v3-accent-soft);
+    color: var(--v3-accent-text);
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.5;
+    vertical-align: 1px;
 }
 
 body.v3 .rp-fact-tag {

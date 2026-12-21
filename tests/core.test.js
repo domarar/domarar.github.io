@@ -167,7 +167,8 @@ const SIM = simJson();
   check("desktop filter: reset restores 'Allir leikir' and all cards", (await snapshot(p)).cards === s.cards && reset.label === "Allir leikir" && !reset.active && reset.g === "all" && reset.c === "all", JSON.stringify(reset));
 
   const dayHeader = await p.$eval(".day-header", e => e.textContent.replace(/\s+/g, " ").trim());
-  check("day header shows label + count", /Í dag .* \d+ leik/.test(dayHeader), dayHeader);
+  // 3.6: the day heading names the day and the date only – no match count (owner's request)
+  check("day header shows label + date, no match count", /Í dag .*\d+\. \S+/.test(dayHeader) && !/\d+ leik/.test(dayHeader) && !(await p.$(".day-header .day-count")), dayHeader);
 
   const sidebar = await p.evaluate(() => {
     const mins = t => { const [h, m] = t.split(":").map(Number); return h * 60 + m; };
@@ -370,8 +371,15 @@ const SIM = simJson();
           getComputedStyle(document.querySelector(".standings-icon-button")).display === "none",
         oldControlsHidden: getComputedStyle(document.querySelector(".top-controls-row")).display === "none" &&
           getComputedStyle(document.querySelector(".competition-filter")).display === "none",
+        // 3.6: from 1100px the search is in the header and the day tabs take
+        // its place at the top of the page; below that, directly under the search
         daysUnderSearch: (() => {
           const s = document.querySelector(".search-row").getBoundingClientRect(), t = document.querySelector(".date-tabs").getBoundingClientRect();
+          if (innerWidth >= 1100) {
+            const h = document.querySelector(".site-header").getBoundingClientRect();
+            return Boolean(document.querySelector(".site-header .search-row")) && s.bottom <= h.bottom &&
+              document.querySelector("main.app").firstElementChild === document.querySelector(".date-tabs") && t.top >= h.bottom && t.top - h.bottom <= 32;
+          }
           return t.top >= s.bottom && t.top - s.bottom <= 24;
         })(),
         dayFilterVisible: !!document.querySelector(".day-filter")?.getClientRects().length,
@@ -389,7 +397,7 @@ const SIM = simJson();
     check("desktop card: every referee name is clickable", cardInfo.links === cardInfo.officialsInData, `${cardInfo.links}/${cardInfo.officialsInData}`);
     // Round 3: stacked scoreboard rows use 34px logos (was 48px in round 2) – intentional design change.
     check("desktop card: club logos shown at scoreboard size (≥ 32px)", cardInfo.logo >= 32, `${cardInfo.logo}px`);
-    check("desktop: mobile icons hidden, day selector directly under search, filters in one dropdown",
+    check("desktop: mobile icons hidden, search in the header and the day selector at the top of the page (3.6), filters in one dropdown",
       cardInfo.mobileControlsHidden && cardInfo.oldControlsHidden && cardInfo.daysUnderSearch && cardInfo.dayFilterVisible);
 
     // contrast of secondary text (WCAG relative luminance)
@@ -443,7 +451,7 @@ const SIM = simJson();
         filterLabel: document.querySelector("#filter-toggle").getAttribute("aria-label"),
         controlsHidden: getComputedStyle(document.querySelector(".top-controls-row")).display === "none" && getComputedStyle(document.querySelector(".competition-filter")).display === "none",
         footerHidden: !document.querySelector(".site-footer") || getComputedStyle(document.querySelector(".site-footer")).display === "none",
-        aboutHasFooterInfo: /Útgáfa 3\.4/.test(document.querySelector(".about-content").textContent) && /KSÍ/.test(document.querySelector(".about-content").textContent),
+        aboutHasFooterInfo: /Útgáfa 3\.6/.test(document.querySelector(".about-content").textContent) && /KSÍ/.test(document.querySelector(".about-content").textContent),
         indicator: document.querySelector("#filter-toggle").classList.contains("is-active"),
         cards: document.querySelectorAll(".fixture-card").length,
       };

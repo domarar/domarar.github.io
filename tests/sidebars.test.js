@@ -350,7 +350,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   // Pinned to the 3.2.2 values (3.2.1 had 11.5px --v3-text-3 headings,
   // no divider and no indent); the baseline is 3.2.2 itself from 3.2.3 on
   check("rail: Karlar / Konur headings larger and brighter (3.2.2: 12px, --v3-text-2)", same(now.titles.slice(0, 2), ["Karlar", "Konur"]) && now.size >= 12 && now.lum >= 195 && now.size >= was.size && now.lum >= was.lum, short({ size: [was.size, now.size], lum: [Math.round(was.lum), Math.round(now.lum)] }));
-  check("rail: more space and a faint divider between the groups; competitions indented under their heading", now.gap >= 34 && now.gap >= was.gap && now.divider.every(b => b === "1px") && now.indent >= 8 && now.indent > now.titleLeft - 1, short({ gap: [was.gap, now.gap], divider: now.divider, indent: [was.indent, now.indent], titleLeft: now.titleLeft }));
+  check("rail: more space between the groups, no divider line (3.6: thin outlines removed); competitions indented under their heading", now.gap >= 34 && now.gap >= was.gap && now.divider.every(b => b === "0px") && now.indent >= 8 && now.indent > now.titleLeft - 1, short({ gap: [was.gap, now.gap], divider: now.divider, indent: [was.indent, now.indent], titleLeft: now.titleLeft }));
   // 3.3: the active competition is solid KSÍ blue (was a green gradient)
   check("rail: active competition solid KSÍ blue with white text (3.3), the rows' colours unchanged, no borders added", now.activeBg === "none" && now.activeFill === now.accentSolid && now.activeColor === "rgb(255, 255, 255)" && now.itemColor === was.itemColor && now.borders === "0px", short({ now: [now.activeBg, now.activeFill, now.accentSolid, now.activeColor, now.itemColor], was: [was.activeBg, was.itemColor] }));
 
@@ -362,13 +362,16 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
       rail: getComputedStyle(document.querySelector(".stats-rail")).display,
       // 3.2.3 regrouped the heading / season / filter wrappers (DOM order
       // changed); every visible element must still be exactly where it was
-      boxes: [...document.querySelectorAll(".stats-app *")].filter(e => e.getClientRects().length && !e.matches(".stats-heading h2, .stats-heading-text, .stats-heading-text *") && !/^(stats-heading|stats-heading-text|stats-layout|stats-main|stats-filters|sr-only)$/.test(String(e.className))).map(e => { const r = e.getBoundingClientRect(); return `${e.className}:${Math.round(r.x)},${Math.round(r.y)},${Math.round(r.width)}x${Math.round(r.height)}`; }).sort(),
+      boxes: [...document.querySelectorAll(".stats-app *")].filter(e => e.getClientRects().length && !e.matches("#statsRoleTabs > button") && !e.matches(".stats-heading h2, .stats-heading-text, .stats-heading-text *") && !/^(stats-heading|stats-heading-text|stats-layout|stats-main|stats-filters|sr-only)$/.test(String(e.className))).map(e => { const r = e.getBoundingClientRect(); return `${e.className}:${Math.round(r.x)},${Math.round(r.y)},${Math.round(r.width)}x${Math.round(r.height)}`; }).sort(),
+      // 3.6: the role buttons size to their labels ("Aðstoðardómarar" in full) – checked as a bar below
+      tabs: [...document.querySelectorAll("#statsRoleTabs > button")].map(e => { const r = e.getBoundingClientRect(); return { l: Math.round(r.left), r: Math.round(r.right), t: Math.round(r.top), h: Math.round(r.height), text: e.textContent.trim() }; }),
     }));
     await p.close();
     return out;
   };
   const pNow = await phone(PREVIEW), pWas = await phone(BASELINE);
-  check("phones: Hverjir dæma hvar? layout identical to production, rail hidden", pNow.rail === "none" && same(pNow.boxes, pWas.boxes), same(pNow.boxes, pWas.boxes) ? `${pNow.boxes.length} boxes compared` : short({ count: [pWas.boxes.length, pNow.boxes.length], first: pNow.boxes.map((b, i) => [b, pWas.boxes[i]]).filter(([a, b]) => !same(a, b)).slice(0, 3) }));
+  const tabsOk = pNow.tabs.length === 4 && pNow.tabs.every(t => t.t === pWas.tabs[0].t && t.h === pWas.tabs[0].h) && Math.abs(pNow.tabs[0].l - pWas.tabs[0].l) <= 1 && Math.abs(pNow.tabs[3].r - pWas.tabs[3].r) <= 1 && pNow.tabs.every((t, i) => !i || t.l >= pNow.tabs[i - 1].r - 1);
+  check("phones: Hverjir dæma hvar? layout identical to production, rail hidden; the role bar's buttons fill the same bar in one row (3.6 labels)", pNow.rail === "none" && same(pNow.boxes, pWas.boxes) && tabsOk, same(pNow.boxes, pWas.boxes) ? `${pNow.boxes.length} boxes compared; tabs ${short(pNow.tabs)}` : short({ count: [pWas.boxes.length, pNow.boxes.length], first: pNow.boxes.map((b, i) => [b, pWas.boxes[i]]).filter(([a, b]) => !same(a, b)).slice(0, 3) }));
 
   check("no page errors", errors.length === 0, short(errors));
   await browser.close();

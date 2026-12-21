@@ -52,7 +52,8 @@ body.v3 .sh-head {
     align-items: end;
     gap: 12px 16px;
     padding: 16px 22px 16px;
-    border-bottom: 1px solid rgb(var(--v3-ink) / 0.06);
+    /* 3.6: no hairline under the heading */
+    border-bottom: 0;
 }
 
 /* Til baka: the same soft pill as Leikskýrsla */
@@ -137,7 +138,8 @@ body.v3 .sh-match {
     grid-template-columns: 84px minmax(0, 1fr);
     grid-template-areas:
         "date teams"
-        ". tags";
+        ". tags"
+        ". crew";
     align-items: center;
     column-gap: 12px;
     padding: 10px 12px;
@@ -299,7 +301,8 @@ body.v3 .sh-empty {
         grid-template-areas:
             "date"
             "teams"
-            "tags";
+            "tags"
+            "crew";
         row-gap: 6px;
         padding: 10px;
     }
@@ -367,4 +370,151 @@ body.v3 .sh-filter-chip.is-active:hover {
 body.v3 .sh-filter-chip:focus-visible {
     outline: 2px solid var(--v3-accent);
     outline-offset: 2px;
+}
+
+
+/* =====================================================
+   3.6 – Dómarateymi in Leikjasaga and Leikskýrsla
+   (js/match-history.js): a quiet button under the tags,
+   collapsed by default; opened, the assigned officials in
+   two aligned columns (role · name). Theme variables only.
+   ===================================================== */
+body.v3 .sh-crew {
+    grid-area: crew;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 0;
+}
+
+body.v3 .sh-crew-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-top: 6px;
+    height: 26px;
+    padding: 0 6px 0 10px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--v3-text-2);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 650;
+    cursor: pointer;
+    transition: background-color 140ms ease, color 140ms ease;
+}
+
+body.v3 .sh-crew-toggle .v3-chevron {
+    width: 16px;
+    height: 16px;
+}
+
+@media (hover: hover) {
+    body.v3 .sh-crew-toggle:hover {
+        background: var(--v3-surface-2);
+        color: var(--v3-text);
+    }
+}
+
+body.v3 .sh-crew-toggle[aria-expanded="true"] {
+    color: var(--v3-text);
+}
+
+body.v3 .sh-crew-toggle:focus-visible,
+body.v3 .sh-crew-name.is-link:focus-visible {
+    outline: 2px solid var(--v3-accent);
+    outline-offset: 2px;
+}
+
+body.v3 .sh-crew-list {
+    display: grid;
+    grid-template-columns: max-content minmax(0, auto);
+    column-gap: 16px;
+    row-gap: 4px;
+    margin: 6px 0 2px;
+    padding: 10px 14px;
+    border-radius: 12px;
+    background: var(--v3-surface-2);
+    max-width: 100%;
+}
+
+body.v3 .sh-crew-list[hidden] {
+    display: none;
+}
+
+body.v3 .sh-crew-person {
+    display: contents;
+}
+
+body.v3 .sh-crew-role {
+    align-self: center;
+    color: var(--v3-accent-text);
+    font-size: 11px;
+    font-weight: 750;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+body.v3 .sh-crew-list dd {
+    margin: 0;
+    min-width: 0;
+}
+
+body.v3 .sh-crew-name {
+    display: inline;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--v3-text);
+    font: inherit;
+    font-size: 13.5px;
+    font-weight: 600;
+    text-align: left;
+    overflow-wrap: anywhere;
+}
+
+body.v3 .sh-crew-name.is-link {
+    cursor: pointer;
+}
+
+@media (hover: hover) {
+    body.v3 .sh-crew-name.is-link:hover {
+        color: var(--v3-accent-text);
+        text-decoration: underline;
+        text-underline-offset: 2px;
+    }
+}
+
+/* Leikskýrsla: under the score, before the timeline */
+body.v3 .sh-crew.is-report {
+    margin: 4px 0 14px;
+}
+
+/* Phones: the collapsed row stays compact (the row's own gap is enough) */
+@media (max-width: 767px) {
+    body.v3 .sh-crew-toggle {
+        margin-top: -2px;
+        height: 24px;
+    }
+}
+
+/* Phones: role over name, so long names are not squeezed */
+@media (max-width: 420px) {
+    body.v3 .sh-crew-list {
+        grid-template-columns: minmax(0, 1fr);
+        row-gap: 2px;
+        width: 100%;
+    }
+
+    body.v3 .sh-crew-person {
+        display: block;
+        padding: 3px 0;
+    }
+
+    body.v3 .sh-crew-role {
+        display: block;
+        font-size: 10.5px;
+    }
 }

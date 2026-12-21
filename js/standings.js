@@ -557,7 +557,7 @@ function standingsLogoHtml(team, logoFor) {
         <span class="st-logo${logo ? "" : " is-initials"}" data-st-team="${standingsEscape(team)}" aria-hidden="true">
             ${logo
                 ? `<img src="${standingsEscape(logo)}" alt="" loading="lazy">`
-                : standingsInitials(team)}
+                : standingsInitials(teamDisplayName(team))}
         </span>
     `;
 }
@@ -680,7 +680,7 @@ function standingsTableBody(data) {
                 <td class="st-col-team">
                     <span class="st-team">
                         ${standingsLogoHtml(team.team, logoFor)}
-                        <span class="st-team-name">${standingsEscape(team.team)}</span>
+                        <span class="st-team-name">${standingsEscape(teamDisplayName(team.team))}</span>
                         ${team.isLive ? `
                             <span class="st-live">
                                 <span class="st-live-dot"></span>

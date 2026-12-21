@@ -360,20 +360,20 @@ a.menu-item:active {
 
     padding: 34px 28px 28px;
 
-    background:
-        linear-gradient(
-            180deg,
-            rgba(24, 38, 40, 0.98),
-            rgba(12, 21, 24, 0.99)
-        );
+    /* 3.6: the theme's surface on every page (was a hard-coded dark
+       gradient, which the Hverjir dæma hvar? page kept in light mode
+       because css/v3.css only overrode it on Leikir) */
+    background: var(--v3-surface, #14181c);
+    color: var(--v3-text, #f3f5f6);
 
-    border: 1px solid rgb(var(--v3-ink, 255 255 255) / 0.10);
+    border: 0;
 
     border-radius: 22px;
 
-    box-shadow:
-        0 24px 70px rgba(0, 0, 0, 0.48),
-        0 0 28px rgba(65, 200, 110, 0.06);
+    box-shadow: var(--v3-shadow-pop, 0 20px 50px rgba(0, 0, 0, 0.5));
+
+    scrollbar-width: thin;
+    scrollbar-color: var(--v3-surface-3, #262c33) transparent;
 
     transform: translateY(18px) scale(0.98);
 
@@ -416,8 +416,17 @@ a.menu-item:active {
 }
 
 .about-close:hover {
-    background: rgb(var(--v3-ink, 255 255 255) / 0.04);
-    color: #4cd964;
+    background: rgb(var(--v3-ink, 255 255 255) / 0.06);
+    color: var(--v3-text, #fff);
+}
+
+.about-card::-webkit-scrollbar {
+    width: 8px;
+}
+
+.about-card::-webkit-scrollbar-thumb {
+    border-radius: 8px;
+    background: var(--v3-surface-3, #262c33);
 }
 
 .about-content h2 {

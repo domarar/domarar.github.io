@@ -98,7 +98,7 @@
 
         rel="stylesheet"
 
-        href="css/menu.css?v=6"
+        href="css/menu.css?v=7"
 
     >
 
@@ -112,9 +112,9 @@
 
     >
 
-    <link rel="stylesheet" href="css/v3.css?v=35">
-    <link rel="stylesheet" href="css/v3-stats.css?v=17">
-    <link rel="stylesheet" href="css/v3-history.css?v=3">
+    <link rel="stylesheet" href="css/v3.css?v=36">
+    <link rel="stylesheet" href="css/v3-stats.css?v=18">
+    <link rel="stylesheet" href="css/v3-history.css?v=4">
 
 
 
@@ -124,7 +124,7 @@
 
 
 
-<body class="v3 referee-stats-page">
+<body class="v3 referee-stats-page search-in-header">
 
 
 
@@ -138,6 +138,31 @@
                     <img src="images/brand/domarar-wordmark.svg?v=1" alt="Dómarar" width="169" height="38">
                 </h1>
             </a>
+
+            <!-- 3.6: the header search of every main page (desktop ≥ 1100px;
+                 hidden on phones and tablets). The suggestions come from
+                 the match data, loaded on the first letter typed; a
+                 suggestion or Enter opens the results on Leikir
+                 (js/site-search.js). -->
+            <section class="search-row">
+                <div class="search-bar">
+                    <label class="search-box">
+                        <span aria-hidden="true">⌕</span>
+                        <input
+                            id="search-input"
+                            type="search"
+                            placeholder="Leita að dómara, liði, keppni eða eftirlitsmanni…"
+                            aria-label="Leita að dómara, liði, keppni eða eftirlitsmanni"
+                            enterkeyhint="search"
+                            autocomplete="off"
+                            autocapitalize="off"
+                            spellcheck="false"
+                        >
+                        <button id="search-clear" class="search-clear" type="button" aria-label="Hreinsa leit" hidden>×</button>
+                    </label>
+                </div>
+                <div id="search-suggestions" class="search-suggestions" hidden></div>
+            </section>
 
             <nav class="site-nav" aria-label="Aðalvalmynd">
                 <a class="site-nav-link" href="index.html">Leikir</a>
@@ -174,6 +199,8 @@
         </div>
     </header>
 
+    <div id="search-backdrop" class="search-backdrop" hidden></div>
+
     <main class="app stats-app">
 
         <!-- PAGE HEADING: the active header tab names the page, so the
@@ -206,7 +233,7 @@
                     <!-- Desktop: above the figures. Mobile: a floating bar at the bottom -->
                     <div class="stats-role-tabs" id="statsRoleTabs" role="group" aria-label="Hlutverk">
                         <button class="is-active" type="button" data-role="referees">Dómari</button>
-                        <button type="button" data-role="assistants">AD</button>
+                        <button type="button" data-role="assistants">Aðstoðardómarar</button>
                         <button type="button" data-role="fourthOfficials">Fjórði</button>
                         <button type="button" data-role="topTen">TOPP 10</button>
                     </div>
@@ -302,127 +329,54 @@
             <div class="about-content">
 
 
-
-
-
                 <h2>
-
                     Um Dómarar
-
                 </h2>
 
 
-
-
-
                 <p>
-
-                    Dómarar er verkefni gert til gamans fyrir
-
-                    knattspyrnudómara og aðra sem hafa áhuga á
-
-                    dómgæslu.
-
+                    <strong>Dómarar</strong> er verkefni gert til gamans fyrir
+                    knattspyrnudómara og aðra sem hafa áhuga á dómgæslu.
                 </p>
 
 
-
-
-
                 <p>
-
-                    Hugmyndin er fyrst og fremst að gera það
-
-                    einfalt og fljótlegt að skoða leiki dagsins,
-
-                    með algjörum fókus á að sjá hvaða dómarateymi
-
-                    er á hverjum leik.
-
+                    Hugmyndin er fyrst og fremst að gera það einfalt og fljótlegt
+                    að skoða leiki dagsins, með algjörum fókus á að sjá hvaða
+                    dómarateymi er á hverjum leik.
                 </p>
 
 
-
-
-
                 <p>
-
-                    Einnig er hægt að skoða næstu leiki, fyrri leiki
-
-                    og kalla fram atvik úr leikskýrslum, ásamt stöðu
-
-                    liða í deildum til að setja komandi leiki í betra
-
-                    samhengi.
-
+                    Einnig er hægt að skoða næstu leiki, fyrri leiki og kalla fram
+                    atvik úr leikskýrslum, ásamt stöðu liða í deildum til að setja
+                    komandi leiki í betra samhengi.
                 </p>
 
 
-
-
-
                 <p>
-
-                    Markmiðið er einfaldlega að safna saman
-
-                    gagnlegum upplýsingum fyrir dómara á einn stað
-
-                    og birta þær á skýran og aðgengilegan hátt.
-
-                </p>
-
-
-
-
-
-                <p>
-
                     Á síðunni eru aðgengileg gögn frá og með tímabilinu
-
-                    2023.
-
+                    <strong>2022</strong>.
                 </p>
-
-
-
 
 
                 <p>
-
-                    Dómarar er sjálfstætt verkefni og er ekki
-
-                    opinber vefur Knattspyrnusambands Íslands (KSÍ).
-
+                    <strong>
+                        Dómarar er sjálfstætt verkefni og höfundur setur fram
+                        fyrirvara um áreiðanleika gagnanna. Enda er hann sjálfur
+                        tækniheftur með öllu.
+                    </strong>
                 </p>
-
-
-
 
 
                 <p>
-
-                    Upplýsingar um leiki og dómgæslu byggja á
-
-                    gögnum sem birt eru af KSÍ og öðrum opinberum
-
-                    heimildum.
-
+                    Upplýsingar um leiki og dómgæslu byggja á gögnum sem birt eru af KSÍ.
                 </p>
 
 
-
-
-
-                <p>
-
-                    Dómarar er sjálfstætt verkefni og höfundur
-
-                    setur fram fyrirvara um áreiðanleika gagnanna.
-
+                <p class="about-meta">
+                    Dómarar · Útgáfa 3.6
                 </p>
-
-
-
 
 
             </div>
@@ -456,14 +410,15 @@
     <script src="js/theme.js?v=1"></script>
     <script src="js/competitions.js?v=4"></script>
     <script src="js/ksi-corrections.js?v=1"></script>
-    <script src="js/profile-facts.js?v=4"></script>
-    <script src="js/match-history.js?v=2"></script>
-    <script src="js/referee-profile.js?v=29"></script>
+    <script src="js/site-search.js?v=1"></script>
+    <script src="js/profile-facts.js?v=5"></script>
+    <script src="js/match-history.js?v=3"></script>
+    <script src="js/referee-profile.js?v=30"></script>
 
-    <script src="js/referee-stats.js?v=15"></script>
+    <script src="js/referee-stats.js?v=16"></script>
 
-    <script src="js/match-report.js?v=6"></script>
-    <script src="js/stats-history.js?v=8"></script>
+    <script src="js/match-report.js?v=7"></script>
+    <script src="js/stats-history.js?v=9"></script>
 
     <script src="js/v3-stats.js?v=4"></script>
 

@@ -365,10 +365,11 @@ function renderRanking() {
   const league = isOverall ? null : currentLeague();
   if (!isOverall && !league) return;
   if (isOverall && !overallArchiveGames) {
-    // 3.3: "Aðstoðardómarar" in full on larger screens, "AD" on phones (css/v3-stats.css)
-    const loadingLabel = { referees: "Dómari", assistants: '<span class="stats-role-long">Aðstoðardómarar</span><span class="stats-role-short">AD</span>', fourthOfficials: "Fjórði", topTen: "TOPP 20" }[state.role];
+    // 3.6: "Aðstoðardómarar" in full on every screen
+    const loadingLabel = { referees: "Dómari", assistants: "Aðstoðardómarar", fourthOfficials: "Fjórði", topTen: "TOPP 20" }[state.role];
     els.title.innerHTML = `Allar keppnir <span>· ${loadingLabel} · ${escapeHtml(state.year)}</span>`;
-    els.coverage.textContent = "Allir spilaðir leikir · Dómari + AD + Fjórði";
+    // 3.6: no explanatory subtitle under the Allar keppnir rankings
+    els.coverage.textContent = "";
     els.ranking.innerHTML = '<p class="stats-empty">Sæki leikjagögn…</p>';
     loadOverallArchive();
     return;
@@ -387,28 +388,17 @@ const maximum = people[0]?.appearances || 1;
 const ranks = people.map(person => 1 + people.filter(other => other.appearances > person.appearances).length);
 const roleLabel = {
   referees: "Dómari",
-  // 3.3: in full on larger screens, "AD" on phones (css/v3-stats.css)
-  assistants: '<span class="stats-role-long">Aðstoðardómarar</span><span class="stats-role-short">AD</span>',
+  // 3.6: in full on every screen
+  assistants: "Aðstoðardómarar",
   fourthOfficials: "Fjórði",
   topTen: isOverall ? "TOPP 20" : "TOPP 10"
 }[state.role];
 els.title.innerHTML =
   `${isOverall ? "Allar keppnir" : escapeHtml(league.name)} <span>· ${roleLabel}${isOverall ? ` · ${escapeHtml(state.year)}` : ""}</span>`;
-els.coverage.textContent = isOverall
-  ? {
-      referees: "Allar keppnir · leikir sem dómari.",
-      assistants: "Allar keppnir · leikir sem aðstoðardómari.",
-      fourthOfficials: "Allar keppnir · fjórði dómari og varadómari.",
-      topTen: "Allir leikir og hlutverk tekin saman og sett í röð eftir fjölda leikja",
-    }[state.role]
-  // Referees: report coverage is explained under the figures (js/v3-stats.js)
-  : isReferee
-    ? ""
-    : state.role === "assistants"
-      ? ""
-      : state.role === "fourthOfficials"
-        ? "Fjórði dómari / varadómari er í Bestu deildum karla og kvenna."
-        : "Öll hlutverk lögð saman · 10 leikjahæstu dómararnir.";
+// 3.6: no ranking (Dómari, AD, Fjórði, TOPP 10 / TOPP 20; a competition
+// or Allar keppnir) has an explanatory subtitle – the heading says what it
+// is. Referees' report coverage is explained under the figures (js/v3-stats.js).
+els.coverage.textContent = "";
   if (!people.length) {
     els.ranking.innerHTML = '<p class="stats-empty">Engar upplýsingar fundust.</p>';
     return;
@@ -494,8 +484,18 @@ async function start() {
     els.ranking.innerHTML = '<p class="stats-empty">Ekki tókst að sækja tölfræði.</p>';
   }
 }
+// 3.6: a new season keeps the competition and role where that season has
+// them (4. deild karla 2024 → 2025 stays on 4. deild karla); otherwise it
+// falls back as before (first competition; Dómari when the role is empty)
 els.years.addEventListener("change", () => {
-    selectYear(els.years.value);
+  const year = els.years.value;
+  const leagues = state.data.seasons[year] || [];
+  const league = state.league === ALL_LEAGUES ? null : leagues.find(item => item.name === state.league);
+  const keep = state.league === ALL_LEAGUES || Boolean(league);
+  const role = !keep || state.role === "topTen" || state.league === ALL_LEAGUES || (league[state.role] || []).length
+    ? state.role
+    : "referees";
+  selectYear(year, keep ? { league: state.league, role } : null);
 });
 els.league.addEventListener("change", () => {
   state.league = els.league.value;
@@ -552,3 +552,13 @@ const statsReady = start();
         window.location.assign(url.href);
     });
 })();
+// 3.6: the header search (desktop) – the Leikir suggestions from this
+// page's match archive, fetched on the first letter typed (the same file
+// Leikjasaga and Allar keppnir use, so at most once); a suggestion or
+// Enter opens the results on Leikir. js/site-search.js
+if (typeof SiteSearch !== "undefined") {
+  SiteSearch.attachLink({
+    loadGames: () => loadOverallArchive().then(() => overallArchiveGames || []),
+    beforeLeave: () => saveScroll(),
+  });
+}
